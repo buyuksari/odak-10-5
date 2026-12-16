@@ -1,0 +1,460 @@
+/**
+ * Odak Asistanı: deterministik, çevrimdışı ve salt okunur CRM yardımcı motoru.
+ * Ağ isteği ve dış model yoktur; her sayı verilen `data` üzerinden domain fonksiyonlarıyla hesaplanır.
+ *
+ * Sözleşme (ileride bir backend LLM aynı imzayla bağlanabilir):
+ *   buildShiftBriefing({ data, role, now })          -> [{ label, value, tone, action: { screenId, focus? } }]
+ *   suggestedQuestions(role)                         -> string[4]
+ *   answerAssistantQuery({ question, data, role, now })
+ *     -> { title, summary, metrics?: [{ label, value }], items?: [{ label, detail? }],
+ *          actions?: [{ label, screenId, focus? }], restricted?: boolean, suggestions?: string[] }
+ * tone: 'ok' | 'info' | 'warn' | 'alert'. now: offset içeren ISO 8601.
+ * RBAC ve KVKK kuralları burada uygulanır; arayüz yanıtı olduğu gibi gösterir.
+ */
+import { campaignAudience, computeRfm, computeSupport, RFM_SEGMENTS, ticketCategory, ticketSla } from '../domain/analytics.js';
+import { computeDashboard, DATA_FIRST_DAY, DATA_LAST_DAY, NIGHT_SHARE_TARGET, PRESETS } from '../domain/kpis.js';
+import { CAPACITY, LOCKER_IDS, resourceIds } from '../domain/constants.js';
+import { formatTL, maskCustomerForRole } from '../domain/rules.js';
+import { can, ROLES, screenAccess } from '../domain/roles.js';
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const SOON = 7 * DAY;
+
+const STATUS_LABELS = { active: 'Aktif', passive_risk: 'Pasifleşme riski', churned: 'Abonelik kaybı', anonymized: 'Anonim' };
+const PRIORITY_LABELS = { urgent: 'Acil', high: 'Yüksek', normal: 'Normal', low: 'Düşük' };
+const SCREEN_LABELS = {
+  overview: 'Yönetici Paneli', customers: 'Müşteriler', floors: 'Katlar & Dolaplar',
+  sales: 'Satış & Üyelikler', support: 'Destek & Şikâyetler', marketing: 'Pazarlama & Analitik',
+};
+const CHANNEL_LABELS = { sms: 'SMS', email: 'E-posta', phone: 'Telefon' };
+
+// ---- Biçim ------------------------------------------------------------------
+const num = (value) => value.toLocaleString('tr-TR');
+const percent = (value) => (value === null ? '—' : `%${(value * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`);
+const dayLabel = (iso) => new Date(Date.parse(iso) + 3 * HOUR).toISOString().slice(0, 10).split('-').reverse().join('.');
+
+/** Büyük/küçük harf ve Türkçe karakter duyarsız karşılaştırma metni. */
+const fold = (text) => String(text ?? '').toLocaleLowerCase('tr')
+  .replace(/[çğıöşüâîû]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[c])
+  .replace(/['’"?!,;()]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Rolün açamadığı ekrana aksiyon üretilmez. */
+const actionsFor = (role, ...list) => list
+  .filter(([screenId]) => screenAccess(role, screenId))
+  .map(([screenId, label = `${SCREEN_LABELS[screenId]} ekranını aç`, focus]) => ({ screenId, label, ...(focus && { focus }) }));
+
+const restricted = (role, subject) => ({
+  title: 'Yetki gerekli',
+  summary: `${role} rolü ${subject} bilgisini görüntüleyemez. Yetkili bir rol ile tekrar sorabilirsiniz.`,
+  restricted: true,
+});
+
+// ---- Canlı kesitler ---------------------------------------------------------
+const endingSoon = (rows, now) => {
+  const at = Date.parse(now);
+  return rows
+    .filter((r) => r.status === 'active' && Date.parse(r.endsAt) > at && Date.parse(r.endsAt) <= at + SOON)
+    .sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt));
+};
+
+const occupiedNow = (rows, at) => rows.filter((r) => Date.parse(r.startsAt) <= at && Date.parse(r.endsAt) > at);
+
+/** Şu anda boş kaynaklar (onaylı ve tamamlanan rezervasyonlar doluluk sayılır). */
+function freeResources(data, now, floor, type) {
+  const rows = data.Reservations.filter((r) => r.floor === floor && r.resourceType === type && (r.status === 'confirmed' || r.status === 'completed'));
+  const taken = new Set(occupiedNow(rows, Date.parse(now)).map((r) => r.resourceId));
+  return resourceIds(floor, type).filter((id) => !taken.has(id));
+}
+
+function lockerState(data, now) {
+  const at = Date.parse(now);
+  const full = new Set(data.LockerAssignments.filter((a) => a.status === 'active' && Date.parse(a.endsAt) > at).map((a) => a.lockerNo)).size;
+  return { full, free: LOCKER_IDS.length - full, ending: endingSoon(data.LockerAssignments, now) };
+}
+
+function openTickets(data, now) {
+  return data.Tickets
+    .filter((t) => t.status === 'open' || t.status === 'in_progress')
+    .map((t) => ({ ...t, sla: ticketSla(t, now) }))
+    .sort((a, b) => Number(b.sla.breached) - Number(a.sla.breached)
+      || Number(b.priority === 'urgent') - Number(a.priority === 'urgent')
+      || Date.parse(a.openedAt) - Date.parse(b.openedAt));
+}
+
+const segmentIds = (data, names) => computeRfm(data).customers.filter((c) => names.includes(c.segment)).map((c) => c.customerId);
+const RISK_SEGMENTS = ['Risk altında', 'Kaybetmemeliyiz'];
+const groupFocus = (label, ids) => ({ label, ids, at: Date.now() });
+
+/** SMS veya e-posta izni açık, anonim olmayan müşteriler. */
+const reachableIds = (data) => [...new Set(['sms', 'email']
+  .flatMap((consentChannel) => campaignAudience(data, { consentChannel, segment: 'Tüm müşteriler' }).eligible))];
+
+// ---- Vardiya brifingi -------------------------------------------------------
+export function buildShiftBriefing({ data, role, now }) {
+  if (role === ROLES.MARKETING) {
+    const risk = segmentIds(data, RISK_SEGMENTS);
+    const running = data.Campaigns.filter((c) => c.status === 'running').length;
+    return [
+      { label: 'Risk altında + Kaybetmemeliyiz', value: num(risk.length), tone: risk.length ? 'warn' : 'ok', action: { screenId: 'customers', focus: groupFocus('Risk altında + Kaybetmemeliyiz', risk) } },
+      { label: 'SMS/E-posta izinli müşteri', value: num(reachableIds(data).length), tone: 'info', action: { screenId: 'marketing' } },
+      { label: 'Aktif kampanya', value: num(running), tone: running ? 'ok' : 'info', action: { screenId: 'marketing' } },
+    ];
+  }
+  if (!screenAccess(role, 'floors')) return [];
+  const lockers = lockerState(data, now).ending.length;
+  const memberships = endingSoon(data.Memberships, now).length;
+  const tickets = openTickets(data, now).filter((t) => t.sla.breached || t.priority === 'urgent');
+  const rooms = freeResources(data, now, 2, 'grup_odasi').length;
+  return [
+    { label: '7 günde bitecek dolap', value: num(lockers), tone: lockers ? 'warn' : 'ok', action: { screenId: 'floors' } },
+    { label: '7 günde bitecek abonelik', value: num(memberships), tone: memberships ? 'warn' : 'ok', action: { screenId: 'sales' } },
+    { label: 'SLA ihlali / acil talep', value: num(tickets.length), tone: tickets.length ? 'alert' : 'ok', action: { screenId: 'support' } },
+    { label: 'Şu an boş grup odası', value: `${rooms} / ${CAPACITY.floor2.groupRooms}`, tone: rooms ? 'ok' : 'info', action: { screenId: 'floors' } },
+  ];
+}
+
+const SUGGESTIONS = {
+  [ROLES.ADMIN]: ['Vardiya özeti', 'Ekim cirosu ne?', 'Kaç dolap boş?', 'SLA ihlali var mı?'],
+  [ROLES.OPS]: ['Vardiya özeti', 'Boş grup odası var mı?', 'Biten dolaplar hangileri?', 'Acil talep var mı?'],
+  [ROLES.MARKETING]: ['Risk altında kaç öğrenci var?', 'SMS izni kaç kişide açık?', 'Şampiyonlar segmenti', 'Churn ile pasifleşme farkı nedir?'],
+};
+export const suggestedQuestions = (role) => [...(SUGGESTIONS[role] ?? SUGGESTIONS[ROLES.MARKETING])];
+
+// ---- Niyet yanıtları --------------------------------------------------------
+function briefingAnswer({ data, role, now }) {
+  const cards = buildShiftBriefing({ data, role, now });
+  return {
+    title: 'Vardiya özeti',
+    summary: `${dayLabel(now)} itibarıyla ${role} için öne çıkanlar.`,
+    metrics: cards.map(({ label, value }) => ({ label, value })),
+    actions: actionsFor(role, ...[...new Set(cards.map((c) => c.action.screenId))].map((id) => [id])),
+  };
+}
+
+function floorsAnswer({ data, role, now, text }) {
+  if (!screenAccess(role, 'floors')) return restricted(role, 'kat ve oda doluluğu');
+  const rooms = freeResources(data, now, 2, 'grup_odasi');
+  const exam = freeResources(data, now, 2, 'deneme').length;
+  const social = freeResources(data, now, 1, 'masa').length;
+  const deep = freeResources(data, now, 3, 'masa').length;
+  const floor = Number(text.match(/\b([123]) ?\.? ?kat/)?.[1] ?? 0);
+  const rows = [
+    { floor: 1, label: '1. Kat - Sosyal Odak', detail: `${social} / ${resourceIds(1, 'masa').length} konuşmalı masa boş` },
+    { floor: 2, label: '2. Kat - Üretim ve Sınav', detail: `Boş grup odaları: ${rooms.join(', ') || 'yok'} · ${exam} / ${resourceIds(2, 'deneme').length} deneme koltuğu boş` },
+    { floor: 3, label: '3. Kat - Derin Odak', detail: `${deep} / ${resourceIds(3, 'masa').length} sessiz masa boş · ${lockerState(data, now).free} boş dolap` },
+  ];
+  return {
+    title: floor ? rows[floor - 1].label : 'Kat ve oda durumu',
+    summary: floor && floor !== 2
+      ? `Şu an: ${rows[floor - 1].detail}.`
+      : rooms.length ? `Şu an ${rooms.length} grup odası boş: ${rooms.join(', ')}.` : 'Şu an boş grup odası yok.',
+    metrics: [{ label: 'Boş grup odası', value: `${rooms.length} / ${CAPACITY.floor2.groupRooms}` }],
+    items: rows.filter((r) => !floor || r.floor === floor).map(({ label, detail }) => ({ label, detail })),
+    actions: actionsFor(role, ['floors']),
+  };
+}
+
+function lockersAnswer({ data, role, now }) {
+  if (!screenAccess(role, 'floors')) return restricted(role, 'dolap doluluğu');
+  const { full, free, ending } = lockerState(data, now);
+  return {
+    title: 'Şifreli dolaplar',
+    summary: `${full} dolap dolu, ${free} dolap boş. ${ending.length ? `7 gün içinde bitecek: ${ending.map((a) => a.lockerNo).join(', ')}.` : '7 gün içinde biten dolap yok.'}`,
+    metrics: [{ label: 'Dolu', value: num(full) }, { label: 'Boş', value: num(free) }, { label: '7 günde bitecek', value: num(ending.length) }],
+    items: ending.map((a) => ({ label: a.lockerNo, detail: `Bitiş ${dayLabel(a.endsAt)}` })),
+    actions: actionsFor(role, ['floors']),
+  };
+}
+
+const MONTHS = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
+const MONTH_LABELS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** Sorudaki dönem; veri aralığı dışındaysa null. */
+function periodFrom(text, now) {
+  const year = text.match(/\b20\d\d\b/)?.[0];
+  if (year && year !== DATA_LAST_DAY.slice(0, 4)) return null;
+  const today = now.slice(0, 10);
+  const shift = (days) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
+  const monthRange = (index) => {
+    const month = String(index + 1).padStart(2, '0');
+    const from = `${DATA_LAST_DAY.slice(0, 4)}-${month}-01`;
+    if (from > DATA_LAST_DAY) return null;
+    const last = new Date(Date.UTC(Number(DATA_LAST_DAY.slice(0, 4)), index + 1, 0)).getUTCDate();
+    return { from, to: `${from.slice(0, 8)}${last}`, label: `${MONTH_LABELS[index]} ${DATA_LAST_DAY.slice(0, 4)}` };
+  };
+  const named = MONTHS.findIndex((m) => new RegExp(`\\b${m}(?![a-z]*tesi)`).test(text));
+  if (named >= 0) return monthRange(named);
+  if (/\bbugun/.test(text)) return { from: today, to: today, label: `Bugün (${dayLabel(now)})` };
+  if (/\bdun\b|\bdunku/.test(text)) return { from: shift(1), to: shift(1), label: 'Dün' };
+  if (/\bhafta/.test(text)) return { from: shift(6), to: today, label: 'Son 7 gün' };
+  if (/gecen ay|onceki ay/.test(text)) return monthRange(Number(today.slice(5, 7)) - 2);
+  if (/(son|3) ?(3|uc) ay|ceyrek/.test(text)) return PRESETS.find((p) => p.id === 'q');
+  if (/tum donem|toplam|bu yil|yillik|yilbasi/.test(text)) return { from: DATA_FIRST_DAY, to: DATA_LAST_DAY, label: PRESETS.find((p) => p.id === 'all').label };
+  return monthRange(Number(today.slice(5, 7)) - 1);
+}
+
+const NO_PERIOD = {
+  title: 'Bu dönem için veri yok',
+  summary: `Veri dönemi ${dayLabel(`${DATA_FIRST_DAY}T00:00:00+03:00`)} – ${dayLabel(`${DATA_LAST_DAY}T00:00:00+03:00`)}. Bu aralıktan bir ay sorabilirsiniz.`,
+};
+
+function financeAnswer({ data, role, now, text }) {
+  if (!can(role, 'viewFinance')) return restricted(role, 'finans (ciro, MRR, ortalama sipariş)');
+  const period = periodFrom(text, now);
+  if (!period) return NO_PERIOD;
+  const { current, deltas } = computeDashboard(data, { from: period.from, to: period.to });
+  const change = deltas.netSalesKurus.change;
+  const net = formatTL(current.netSalesKurus);
+  const aov = current.aovKurus === null ? '—' : formatTL(current.aovKurus);
+  let summary = `${period.label} net satış ${net}.`;
+  if (/\bmrr\b|yinelenen/.test(text)) summary = `${period.label} dönem sonu MRR ${formatTL(current.mrrKurus)}.`;
+  else if (/\baov\b|ortalama/.test(text)) summary = `${period.label} ortalama sipariş tutarı ${aov}.`;
+  if (change !== null) summary += ` Net satış önceki eş döneme göre ${change >= 0 ? '+' : ''}${change.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%.`;
+  return {
+    title: `Finans özeti · ${period.label}`,
+    summary,
+    metrics: [
+      { label: 'Net satış', value: net },
+      { label: 'MRR', value: formatTL(current.mrrKurus) },
+      { label: 'Ort. sipariş', value: aov },
+      { label: 'Geçerli sipariş', value: num(current.validOrderCount) },
+    ],
+    actions: actionsFor(role, ['overview']),
+  };
+}
+
+/** Finans yetkisi olmayan roller için tutar içermeyen adet sıralaması. */
+function quantityRanking(data, { from, to }) {
+  const fromMs = Date.parse(`${from}T00:00:00+03:00`);
+  const endMs = Date.parse(`${to}T00:00:00+03:00`) + DAY;
+  const orders = new Set(data.Orders
+    .filter((o) => (o.status === 'completed' || o.status === 'partial_refund') && Date.parse(o.createdAt) >= fromMs && Date.parse(o.createdAt) < endMs)
+    .map((o) => o.orderId));
+  const products = new Map(data.Products.map((p) => [p.id, p]));
+  const totals = new Map();
+  for (const item of data.OrderItems) {
+    if (!orders.has(item.orderId) || products.get(item.productId)?.revenueType === 'deposit') continue;
+    totals.set(item.productId, (totals.get(item.productId) ?? 0) + item.quantity);
+  }
+  return [...totals].sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([id, quantity]) => ({ name: products.get(id)?.name ?? id, quantity }));
+}
+
+function productsAnswer({ data, role, now, text }) {
+  if (!screenAccess(role, 'sales')) return restricted(role, 'satış ve ürün');
+  const period = periodFrom(text, now);
+  if (!period) return NO_PERIOD;
+  const dashboard = computeDashboard(data, { from: period.from, to: period.to });
+  const finance = can(role, 'viewFinance');
+  const top = finance ? dashboard.topProducts : quantityRanking(data, period);
+  const attach = dashboard.current.cafeAttachRate;
+  return {
+    title: `En çok satanlar · ${period.label}`,
+    summary: top.length
+      ? `${finance ? 'Net gelire' : 'Satış adedine'} göre ilk sırada ${top[0].name}. Kafe ek satış oranı ${percent(attach.value)}.`
+      : 'Bu dönemde geçerli satış yok.',
+    metrics: [{ label: 'Kafe ek satışı', value: percent(attach.value) }, { label: 'Kafeli ziyaret günü', value: `${num(attach.numerator)} / ${num(attach.denominator)}` }],
+    items: top.map((p, i) => ({ label: `${i + 1}. ${p.name}`, detail: `${num(p.quantity)} adet${finance ? ` · ${formatTL(p.netKurus)}` : ''}` })),
+    actions: actionsFor(role, ['sales']),
+  };
+}
+
+function nightAnswer({ data, role, now, text }) {
+  if (!screenAccess(role, 'overview')) return restricted(role, 'gece kullanımı');
+  const period = periodFrom(text.replace(/7 ?\/ ?24/g, ''), now);
+  if (!period) return NO_PERIOD;
+  const night = computeDashboard(data, { from: period.from, to: period.to }).current.nightShare;
+  const target = percent(NIGHT_SHARE_TARGET);
+  const met = night.value !== null && night.value >= NIGHT_SHARE_TARGET;
+  return {
+    title: `Gece 23.00–07.00 payı · ${period.label}`,
+    summary: night.value === null
+      ? 'Bu dönemde giriş kaydı yok; oran hesaplanamıyor.'
+      : `Girişlerin ${percent(night.value)} kadarı gece. Hedef ≥${target}: ${met ? 'karşılanıyor' : 'henüz karşılanmıyor'}.`,
+    metrics: [
+      { label: 'Gece payı', value: percent(night.value) },
+      { label: 'Gece / toplam giriş', value: `${num(night.numerator)} / ${num(night.denominator)}` },
+      { label: `Hedef ≥${target}`, value: night.value === null ? '—' : met ? 'Tamam' : 'Altında' },
+    ],
+    actions: actionsFor(role, ['overview']),
+  };
+}
+
+/** ID ('CUS-0001', 'musteri 42', '0042') veya ad ile müşteri. Referans yoksa null. */
+function customerReference(data, text) {
+  const match = text.match(/\bcus[- ]?0*(\d{1,6})\b/) ?? text.match(/\bmusteri[- ]?0*(\d{1,6})\b(?! ?(gun|kisi))/)
+    ?? text.match(/(?<![\d.,-])\b0(\d{3})\b(?![.:]\d)/);
+  if (match) {
+    const id = `CUS-${String(Number(match[1])).padStart(4, '0')}`;
+    return { id, customer: data.Customers.find((c) => c.customerId === id) ?? null };
+  }
+  const customer = data.Customers
+    .filter((c) => fold(c.fullName).includes(' ') && ` ${text} `.includes(` ${fold(c.fullName)} `))
+    .sort((a, b) => b.fullName.length - a.fullName.length)[0];
+  return customer ? { id: customer.customerId, customer } : null;
+}
+
+function customerAnswer({ data, role, now }, { id, customer }) {
+  if (!screenAccess(role, 'customers')) return restricted(role, 'müşteri kartı');
+  if (!customer) return { title: 'Müşteri bulunamadı', summary: `${id} numaralı bir kayıt yok.`, actions: actionsFor(role, ['customers']) };
+  const c = maskCustomerForRole(customer, role);
+  const at = Date.parse(now);
+  const products = new Map(data.Products.map((p) => [p.id, p.name]));
+  const own = (rows) => rows.filter((r) => r.customerId === c.customerId && r.status === 'active' && Date.parse(r.endsAt) > at);
+  const memberships = own(data.Memberships).filter((m) => Date.parse(m.startsAt) <= at);
+  const lockers = own(data.LockerAssignments);
+  const rfm = computeRfm(data).byId.get(c.customerId);
+  return {
+    title: `${c.fullName} · ${c.customerId}`,
+    summary: `Durum: ${STATUS_LABELS[c.status] ?? c.status}.`,
+    metrics: [
+      { label: 'Durum', value: STATUS_LABELS[c.status] ?? c.status },
+      { label: 'RFM segmenti', value: rfm?.segment ?? 'Alım yok' },
+    ],
+    items: [
+      { label: 'Aktif abonelik', detail: memberships.map((m) => `${products.get(m.productId) ?? m.productId} (bitiş ${dayLabel(m.endsAt)})`).join(', ') || 'Yok' },
+      { label: 'Dolap', detail: lockers.map((a) => `${a.lockerNo} (bitiş ${dayLabel(a.endsAt)})`).join(', ') || 'Yok' },
+      { label: 'Telefon', detail: c.phone || '—' },
+      { label: 'E-posta', detail: c.email || '—' },
+    ],
+    actions: actionsFor(role, ['customers', '360° Profili Aç', { customerId: c.customerId, at: Date.now() }]),
+  };
+}
+
+function supportAnswer({ data, role, now, text }) {
+  if (!screenAccess(role, 'support')) return restricted(role, 'destek ve şikâyet');
+  const open = openTickets(data, now);
+  const breached = open.filter((t) => t.sla.breached);
+  const urgent = open.filter((t) => t.priority === 'urgent');
+  const noise = open.filter((t) => ticketCategory(t.subject) === 'Akustik & Gürültü');
+  const stats = computeSupport(data, now);
+  const [title, rows] = /gurultu|akustik/.test(text) ? ['Açık gürültü şikâyetleri', noise]
+    : /\bsla\b|ihlal|gecik/.test(text) ? ['SLA ihlali olan açık talepler', breached]
+      : /\bacil/.test(text) ? ['Acil açık talepler', urgent]
+        : ['Açık destek talepleri', open];
+  return {
+    title,
+    summary: `${num(rows.length)} kayıt. Toplam ${num(open.length)} açık talepten ${num(breached.length)} tanesi SLA dışında, ${num(urgent.length)} tanesi acil.${rows.length > 5 ? ' İlk 5 kayıt listelendi.' : ''}`,
+    metrics: [
+      { label: 'Açık', value: num(open.length) },
+      { label: 'SLA ihlali', value: num(breached.length) },
+      { label: 'Acil', value: num(urgent.length) },
+      { label: 'Acil 2 saat uyumu', value: percent(stats.urgentCompliance.value) },
+    ],
+    items: rows.slice(0, 5).map((t) => ({
+      label: `${t.ticketId} · ${t.subject}`,
+      detail: `${PRIORITY_LABELS[t.priority]} · açılış ${dayLabel(t.openedAt)}${t.sla.breached ? ' · SLA ihlali' : ''}`,
+    })),
+    actions: actionsFor(role, ['support']),
+  };
+}
+
+const segmentMentioned = (text) => [
+  ['kaybetmemel', 'Kaybetmemeliyiz'], ['potansiyel', 'Potansiyel sadıklar'], ['sadik', 'Sadık müşteriler'], ['sampiyon', 'Şampiyonlar'],
+  ['risk altin', 'Risk altında'], ['riskli', 'Risk altında'], ['ilgi bekl', 'İlgi bekliyor'], ['uyumak uzere', 'Uyumak üzere'],
+  ['uykuda', 'Uykuda'], ['umut vad', 'Umut vadeden'], ['yeni musteriler', 'Yeni müşteriler'],
+].filter(([stem]) => text.includes(stem)).map(([, name]) => name);
+
+function marketingAnswer({ data, role, text }) {
+  if (!screenAccess(role, 'marketing')) return restricted(role, 'RFM segmenti ve kampanya kitlesi');
+  const names = segmentMentioned(text);
+  const consentChannel = /\bsms\b/.test(text) ? 'sms' : /e-? ?posta|e-?mail|\bmail/.test(text) ? 'email' : null;
+  const channels = consentChannel ? [consentChannel] : ['sms', 'email'];
+  const marketingAction = ['marketing'];
+
+  if (names.length) {
+    const ids = segmentIds(data, names);
+    const members = new Set(ids);
+    const granted = channels.map((channel) => ({
+      channel,
+      count: names.reduce((sum, segment) => sum + campaignAudience(data, { consentChannel: channel, segment }).eligible.filter((id) => members.has(id)).length, 0),
+    }));
+    const label = names.join(' + ');
+    return {
+      title: `RFM · ${label}`,
+      summary: `${label} segmentinde ${num(ids.length)} öğrenci var (yılbaşından dönemi). Kampanya yalnız izinli kanala gönderilebilir.`,
+      metrics: [{ label: 'Segment', value: num(ids.length) }, ...granted.map((g) => ({ label: `${CHANNEL_LABELS[g.channel]} izinli`, value: num(g.count) }))],
+      actions: actionsFor(role, ['customers', 'Segmenti Müşteriler’de aç', groupFocus(label, ids)], marketingAction),
+    };
+  }
+
+  const wantsConsent = consentChannel || /izin|izni|kvkk|kitle/.test(text);
+  const audiences = ['sms', 'email', 'phone'].map((channel) => ({
+    channel, count: campaignAudience(data, { consentChannel: channel, segment: 'Tüm müşteriler' }).eligible.length,
+  }));
+  if (wantsConsent) {
+    const shown = consentChannel ? audiences.filter((a) => a.channel === consentChannel) : audiences;
+    return {
+      title: 'KVKK izinli kitle',
+      summary: consentChannel
+        ? `${CHANNEL_LABELS[consentChannel]} izni açık ${num(shown[0].count)} müşteri var.`
+        : `SMS veya e-posta izni açık ${num(reachableIds(data).length)} müşteri var.`,
+      metrics: shown.map((a) => ({ label: `${CHANNEL_LABELS[a.channel]} izinli`, value: num(a.count) })),
+      actions: actionsFor(role, marketingAction),
+    };
+  }
+  const rfm = computeRfm(data);
+  return {
+    title: 'RFM segmentleri',
+    summary: `${num(rfm.customers.length)} müşteri segmentlendi; ${num(rfm.noPurchaseCustomers.length)} müşterinin dönemde alımı yok.`,
+    items: RFM_SEGMENTS.map((s) => ({ label: s.name, detail: `${num(rfm.segments.find((x) => x.name === s.name).count)} müşteri` })),
+    actions: actionsFor(role, marketingAction),
+  };
+}
+
+// ---- İş kuralları sözlüğü ---------------------------------------------------
+const HELP = [
+  {
+    test: (t) => /churn|pasifles|abonelik kaybi|kayip/.test(t) && /fark|nedir|ne demek|nasil|neden|churn.*pasif|pasif.*churn/.test(t),
+    title: 'Churn ve pasifleşme riski',
+    summary: 'Churn (gerçek kayıp): aboneliğin iptal edilmesi veya 7 gün içinde yenilenmemesidir. Pasifleşme riski: hiç aboneliği olmayan günlük/kafe müşterisinin 30 günden uzun süre gelmemesidir. İkisi ayrı ölçülür.',
+  },
+  {
+    test: (t) => /depozito/.test(t),
+    title: 'Depozito neden gelir değil?',
+    summary: 'Kurucu Üyelik Depozitosu iade edilebilecek bir yükümlülüktür, henüz kazanılmış bir satış değildir. Bu nedenle net satış, MRR ve ürün sıralamasına katılmaz.',
+  },
+  {
+    test: (t) => /anonimles|anonim|unutulma|musteri.*sil/.test(t),
+    title: 'KVKK anonimleştirme',
+    summary: 'Kayıt silinmez: ad maskelenir, telefon ve e-posta temizlenir, müşteri ID korunur. Böylece geçmiş sipariş ve finans kayıtları bozulmaz. Bu işlem yalnızca Yönetici tarafından yapılabilir.',
+  },
+  {
+    test: (t) => /grup odasi|oda dolulug/.test(t) && /hesapla|formul|nasil (olculur|bulunur)/.test(t),
+    title: 'Grup odası doluluğu',
+    summary: `Onaylı ve tamamlanan rezervasyon saatleri ÷ (${CAPACITY.floor2.groupRooms} oda × 14 saat (09.00–23.00) × dönemdeki gün sayısı).`,
+  },
+];
+
+const fallback = (role) => ({
+  title: 'Bunu yanıtlayamıyorum',
+  summary: 'Yalnızca CRM verisinden hesaplayabildiğim konuları yanıtlarım: vardiya özeti, kat ve dolaplar, finans, ürünler, gece payı, müşteri kartı, destek, RFM/KVKK ve iş kuralları. Şunlardan birini deneyebilirsiniz:',
+  suggestions: suggestedQuestions(role),
+});
+
+export function answerAssistantQuery({ question, data, role, now }) {
+  const text = fold(question);
+  const context = { data, role, now, text };
+
+  const reference = customerReference(data, text);
+  if (reference) return customerAnswer(context, reference);
+
+  const help = HELP.find((h) => h.test(text));
+  if (help) return { title: help.title, summary: help.summary };
+
+  const ticketWords = /sikayet|talep|talebi|\bsla\b|destek|gurultu|akustik|ariza|ticket/.test(text);
+  if (/vardiya|brifing|gunluk ozet|gun ozeti|acil ne var|bugun ne var/.test(text) || (/bugun.*(acil|ozet)/.test(text) && !ticketWords)) {
+    return briefingAnswer(context);
+  }
+  if (/en cok (satan|satilan)|cok satan|ek satis|populer urun|urun.*satis|kafe.*(satis|urun)/.test(text)) return productsAnswer(context);
+  if (/\bgece|7 ?\/ ?24|\b23[.:]00/.test(text)) return nightAnswer(context);
+  if (ticketWords || /\bacil/.test(text)) return supportAnswer(context);
+  if (/dolap|dolab/.test(text)) return lockersAnswer(context);
+  if (/\brfm\b|segment|\bsms\b|e-? ?posta|e-?mail|\bizin|\bizni|kvkk|kitle|kampanya/.test(text) || segmentMentioned(text).length) {
+    return marketingAnswer(context);
+  }
+  if (/ciro|satis|gelir|\bmrr\b|\baov\b|ortalama siparis|kazanc|hasilat/.test(text)) return financeAnswer(context);
+  if (/\boda(\b|si|lar|m)|\bkat(\b|lar|ta\b)|\bmasa|deneme/.test(text)) return floorsAnswer(context);
+  return fallback(role);
+}

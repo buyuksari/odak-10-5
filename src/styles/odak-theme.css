@@ -1,0 +1,335 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-odak-theme="dark"], [data-odak-theme="dark"] *));
+
+/* shadcn belirteçleri. :root, body altına açılan Radix portalları içindir. */
+:root,
+.odak-crm {
+  /* Gündüz Odak (varsayılan) */
+  --background: #efe8d8;
+  --foreground: #18222f;
+  --card: #faf7f0;
+  --card-foreground: #18222f;
+  --popover: #faf7f0;
+  --popover-foreground: #18222f;
+  --primary: #0f3d6e;
+  --primary-foreground: #faf7f0;
+  --secondary: #e6dec8;
+  --secondary-foreground: #18222f;
+  --muted: #e6dec8;
+  --muted-foreground: #4e5c6e;
+  --accent: #e6dec8;
+  --accent-foreground: #18222f;
+  --yesil: #1f5a48;
+  --border: #ddd3be;
+  --input: #ddd3be;
+  --ring: #c24100;
+  --sidebar: #0f3d6e;
+  --radius: 0.625rem;
+}
+
+[data-odak-theme="dark"],
+.odak-crm[data-theme="dark"] {
+  /* Gece Odak */
+  --background: #0a1220;
+  --foreground: #f4f7fb;
+  --card: #101b2e;
+  --card-foreground: #f4f7fb;
+  --popover: #16243b;
+  --popover-foreground: #f4f7fb;
+  --primary: #ee5406;
+  --primary-foreground: #0a1220;
+  --secondary: #16243b;
+  --secondary-foreground: #f4f7fb;
+  --muted: #1d2d48;
+  --muted-foreground: #8b9eb7;
+  --accent: #16243b;
+  --accent-foreground: #f4f7fb;
+  --yesil: #34b388;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #ee5406;
+  --sidebar: #070e1a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-turuncu: #ee5406;
+  --color-bakir: #b23c00;
+  --color-yesil: var(--yesil);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-odak: 'Manrope', system-ui, sans-serif;
+  --font-marka: 'Fraunces', Georgia, serif;
+}
+
+/* Tüm ekran kuralları .odak-crm altında. */
+.odak-crm {
+  --odak-turuncu: #ee5406;
+  --odak-lacivert: #0f3d6e;
+  --odak-krem: #e6dec8;
+  --odak-yesil: #1f5a48;
+  --odak-antrasit: #333f4c;
+
+  --odak-bakir: #c24100;
+  color-scheme: light;
+  --odak-zemin: #efe8d8;
+  --odak-yuzey: #faf7f0;
+  --odak-metin: #18222f;
+  --odak-cizgi: #ddd3be;
+  --odak-baslik: #0f3d6e;
+  --odak-vurgu-yuzey: color-mix(in srgb, var(--odak-zemin) 55%, var(--odak-yuzey));
+  --odak-notr-yuzey: var(--odak-krem);
+  --odak-link: var(--odak-lacivert);
+  --odak-vurgu-yesil: var(--odak-yesil);
+  --odak-vurgu-turuncu: #c24100;
+  --odak-grafik: var(--odak-lacivert);
+  --odak-isi: var(--odak-lacivert);
+  --isi-tavan: 42%;
+  --odak-dugme: var(--odak-lacivert);
+  --odak-secili: var(--odak-antrasit);
+  /* Grafik serileri: marka lacivert, turuncu, yeşil (sabit sıra). */
+  --grafik-1: #0f3d6e;
+  --grafik-2: #ee5406;
+  --grafik-3: #1f5a48;
+  --rozet-yesil: #14573f;
+  --rozet-mavi: #0f3d6e;
+  --rozet-bakir: #8f3900;
+  --rozet-kirmizi: #991b1b;
+  --rozet-notr: #465366;
+  --odak-font-baslik: 'Manrope', system-ui, sans-serif;
+  --odak-font-govde: 'Manrope', system-ui, sans-serif;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--odak-zemin);
+  color: var(--odak-metin);
+  font: 500 14px/1.55 var(--odak-font-govde);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+/* Gece Odak: yalnız değişkenler değişir. */
+.odak-crm[data-theme='dark'] {
+  color-scheme: dark;
+  --odak-zemin: #0a1220;
+  --odak-yuzey: #101b2e;
+  --odak-metin: #f4f7fb;
+  --odak-cizgi: rgba(255, 255, 255, 0.08);
+  --odak-baslik: #f4f7fb;
+  --odak-vurgu-yuzey: #16243b;
+  --odak-notr-yuzey: #16243b;
+  --odak-link: #9cc7f5;
+  --odak-vurgu-yesil: #6fd1b0;
+  --odak-vurgu-turuncu: #ff9a63;
+  --odak-grafik: #7fb2e8;
+  --odak-isi: #2a6cb8;
+  --isi-tavan: 94%;
+  --odak-dugme: #2b6cb0;
+  --odak-secili: #2c4266;
+  --grafik-1: #4a90d9;
+  --grafik-3: #2f9e78;
+  --rozet-yesil: #6ee7b7;
+  --rozet-mavi: #a5cdfb;
+  --rozet-bakir: #fbbd74;
+  --rozet-kirmizi: #fca5a5;
+  --rozet-notr: #b4c2d6;
+}
+/* Rozet gibi eski bileşenleri portal içinde kullanmak için: değişkenler gelir, kutu oluşmaz. */
+.odak-crm.odak-inline { display: contents; }
+
+/* Taban sıfırlamaları: base katmanında, böylece utilities her zaman üstün gelir. */
+@layer base {
+  .odak-crm *, .odak-crm *::before, .odak-crm *::after { box-sizing: border-box; }
+  /* Gömülü kullanım: :where() düşük özgüllükte kalır; .ok-* sınıfları bunları ezer. */
+  .odak-crm :where(*, *::before, *::after) { border-width: 0; border-style: solid; border-color: var(--odak-cizgi); }
+  .odak-crm :where(h1, h2, h3, h4, p, ol, ul, dl, dd, figure, fieldset) { margin: 0; padding: 0; }
+  .odak-crm :where(ol, ul) { list-style: none; }
+  .odak-crm :where(table) { border-collapse: collapse; text-indent: 0; }
+  .odak-crm :where(th, td) { padding: 0; }
+  .odak-crm :where(small) { font-size: 12px; }
+  .odak-crm :where(svg) { display: inline; vertical-align: middle; }
+  .odak-crm :where(a) { color: var(--odak-link); text-decoration: underline; }
+  .odak-crm :where(button) { margin: 0; padding: 0; border: 0; background: none; line-height: inherit; text-transform: none; cursor: pointer; }
+  .odak-crm :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) { margin: 0; padding: 8px 10px; border-width: 1px; border-radius: 8px; background-color: var(--odak-yuzey); line-height: 1.4; }
+  .odak-crm :where(input[type='checkbox'], input[type='radio']) { margin: 0; }
+  .odak-crm :where(h1, h2) { font-family: var(--odak-font-baslik); font-weight: 700; color: var(--odak-baslik); line-height: 1.25; }
+  .odak-crm :where(h1, h2, h3) { letter-spacing: -0.02em; }
+  .odak-crm :where(h1) { font-size: 22px; }
+  .odak-crm :where(h2) { font-size: 17px; }
+  .odak-crm :where(h3) { font-size: 14px; font-weight: 700; }
+  .odak-crm :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  .odak-crm ::selection { background: color-mix(in srgb, var(--odak-turuncu) 30%, transparent); }
+  .odak-crm { caret-color: var(--odak-vurgu-turuncu); scrollbar-color: color-mix(in srgb, var(--odak-metin) 25%, transparent) transparent; }
+  .odak-crm :focus-visible { outline: 3px solid var(--odak-turuncu); outline-offset: 2px; }
+  .odak-crm .ok-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Paylaşılan .ok-* sınıfları. Katmanda oldukları için Tailwind utilities bunları ezer. */
+@layer components {
+
+  /* Üst başlık altındaki içerik */
+  .odak-crm .ok-content { flex: 1; min-width: 0; width: 100%; max-width: 1440px; margin-inline: auto; padding: 24px; }
+  .odak-crm .ok-nav-scroll { scrollbar-width: none; }
+  .odak-crm .ok-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .odak-crm .ok-lead { font-weight: 700; }
+  .odak-crm .ok-note { padding: 8px 12px; border-radius: 8px; background: var(--odak-notr-yuzey); }
+
+  .odak-crm .ok-btn { border: 0; border-radius: 8px; padding: 8px 14px; background: var(--odak-dugme); color: #fff; font-weight: 700; }
+  .odak-crm .ok-link { border: 0; padding: 0; background: none; color: var(--odak-link); font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Kartlar */
+  .odak-crm .ok-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; padding: 18px; background: var(--odak-yuzey); border: 1px solid var(--odak-cizgi); border-radius: 12px; box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .odak-crm .ok-muted { font-size: 12.5px; opacity: .85; }
+  .odak-crm .ok-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
+  .odak-crm .ok-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 0; list-style: none; font-size: 12.5px; }
+  .odak-crm .ok-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+
+  /* Boş durum ve hata */
+  .odak-crm .ok-empty { display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+  .odak-crm .ok-empty p { max-width: 52ch; }
+  .odak-crm .ok-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 26px 26px 6px 6px; background: var(--odak-notr-yuzey); color: var(--odak-baslik); }
+  .odak-crm .ok-error { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 2px solid var(--odak-turuncu); border-radius: 10px; background: var(--odak-yuzey); }
+  .odak-crm .ok-error > div { flex: 1; }
+
+  /* Rozetler: yumuşak zemin, yüksek kontrastlı metin; renkler temaya göre --rozet-* */
+  .odak-crm .ok-badge { --ton: var(--rozet-notr); display: inline-flex; align-items: center; width: fit-content; padding: 1px 9px; border: 1px solid color-mix(in srgb, var(--ton) 26%, transparent); border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--ton) 11%, transparent); color: var(--ton); }
+  .odak-crm .ok-badge.is-good { --ton: var(--rozet-yesil); }
+  .odak-crm .ok-badge.is-info { --ton: var(--rozet-mavi); }
+  .odak-crm .ok-badge.is-warn { --ton: var(--rozet-bakir); }
+  .odak-crm .ok-badge.is-bad { --ton: var(--rozet-kirmizi); }
+  .odak-crm .ok-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; }
+  .odak-crm .ok-dl dt { font-weight: 700; }
+
+
+  /* Mobil */
+  @media (max-width: 900px) {
+    .odak-crm .ok-content { padding: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .odak-crm * { transition: none !important; }
+  }
+
+
+  /* Formlar, anahtarlar, zaman çizelgesi */
+  .odak-crm .ok-field { display: grid; gap: 4px; font-size: 12px; font-weight: 700; min-width: 0; }
+  .odak-crm .ok-field :where(input, select) { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--odak-cizgi); border-radius: 8px; background: var(--odak-yuzey); font-size: 14px; font-weight: 500; }
+  .odak-crm .ok-field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; align-items: end; }
+  .odak-crm .ok-form { display: grid; gap: 12px; }
+  .odak-crm .ok-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .odak-crm .ok-btn:disabled { opacity: .4; cursor: default; }
+  .odak-crm .ok-note.is-success { background: color-mix(in srgb, var(--odak-vurgu-yesil) 14%, var(--odak-yuzey)); color: var(--odak-vurgu-yesil); font-weight: 700; }
+  .odak-crm .ok-timeline { display: grid; gap: 0; max-height: 360px; overflow-y: auto; list-style: none; padding: 0; margin: 0; }
+  .odak-crm .ok-timeline li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0 8px 12px; border-left: 3px solid var(--odak-cizgi); border-bottom: 1px solid var(--odak-cizgi); }
+  .odak-crm .ok-switches { display: flex; flex-wrap: wrap; gap: 16px; }
+  .odak-crm .ok-switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+  .odak-crm .ok-switch input { width: 18px; height: 18px; accent-color: var(--odak-vurgu-yesil); }
+  .odak-crm .ok-order-line { display: grid; grid-template-columns: minmax(0, 1fr) 70px 100px auto; gap: 8px; align-items: end; }
+  @media (max-width: 600px) {
+    .odak-crm .ok-order-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .odak-crm .ok-timeline li { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* RFM haritası ve kohort ısı haritası */
+  .odak-crm .ok-rfm-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(min(100%, 260px), 2fr); gap: 18px; align-items: start; }
+  .odak-crm .ok-rfm { display: grid; grid-template-columns: 30px repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(68px, auto)) auto; gap: 4px; }
+  .odak-crm .ok-rfm-axis { display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--odak-baslik); }
+  .odak-crm .ok-rfm-region { display: grid; place-content: center; gap: 2px; min-width: 0; padding: 6px 3px; border: 2px solid transparent; border-radius: 8px; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; hyphens: auto; }
+  .odak-crm .ok-rfm-region strong { font: 650 20px var(--odak-font-baslik); }
+  .odak-crm .ok-rfm-region.is-strong { background: var(--odak-yesil); color: #fff; }
+  .odak-crm .ok-rfm-region.is-mid { background: var(--odak-notr-yuzey); color: var(--odak-baslik); }
+  .odak-crm .ok-rfm-region.is-risk { background: color-mix(in srgb, var(--odak-turuncu) 80%, var(--odak-yuzey)); color: #111; }
+  .odak-crm .ok-rfm-region.is-new { background: color-mix(in srgb, var(--odak-grafik) 18%, var(--odak-yuzey)); color: var(--odak-baslik); }
+  .odak-crm .ok-rfm-region { transition: filter .18s, border-color .18s; }
+  .odak-crm .ok-rfm:has([aria-pressed='true']) .ok-rfm-region[aria-pressed='false'] { filter: saturate(.45) brightness(1.04); }
+  .odak-crm .ok-rfm .ok-rfm-region[aria-pressed='false']:hover { filter: none; border-color: var(--odak-link); }
+  .odak-crm .ok-rfm-region[aria-pressed='true'] { border-color: var(--odak-metin); box-shadow: 0 0 0 3px var(--odak-turuncu); filter: saturate(1.15); }
+  .odak-crm .ok-heat { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 2px; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  .odak-crm .ok-heat td { padding: 6px 2px; border-radius: 4px; background: var(--odak-zemin); line-height: 1.3; }
+  .odak-crm .ok-heat td small { display: block; font-size: 11px; }
+  .odak-crm .ok-heat td.is-observed { background: color-mix(in srgb, var(--odak-isi) calc(6% + var(--oran) * var(--isi-tavan)), var(--odak-zemin)); }
+  @media (max-width: 1100px) { .odak-crm .ok-rfm-layout { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) {
+    .odak-crm .ok-rfm { grid-template-columns: 18px repeat(5, minmax(0, 1fr)); }
+    .odak-crm .ok-rfm-region { font-size: 10px; }
+  }
+
+  .odak-crm[data-theme='dark'] .ok-rfm-region.is-risk { background: var(--odak-vurgu-turuncu); color: #111; }
+
+  .odak-crm .ok-timeline .ok-badge { align-self: center; justify-self: start; }
+  .odak-crm .ok-btn { transition: filter .15s; }
+  .odak-crm .ok-btn:not(:disabled):hover { filter: brightness(1.14); }
+  /* Tablolarda bağlantı ve rozetler bölünmez */
+  .odak-crm table :where(.ok-link, .ok-badge) { white-space: nowrap; }
+
+  /* Klavye kısayolu etiketi */
+  .odak-crm kbd { padding: 0 5px; border: 1px solid var(--odak-cizgi); border-radius: 4px; font: 600 11px var(--odak-font-govde); }
+
+  /* Etkileşim notu */
+  .odak-crm .ok-field textarea { width: 100%; font-size: 14px; font-weight: 500; resize: vertical; }
+  .odak-crm .ok-note-text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+}
+
+/* Mikro etkileşimler. Katman dışı: Tailwind transition-* yardımcıları basma geri bildirimini silmesin. */
+.odak-crm button {
+  transition-property: color, background-color, border-color, opacity, filter, scale;
+  transition-duration: 140ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Dolaplar ve RFM bölgeleri: üstüne gelince yalnız opaklığı değişen ince bir perde. */
+.odak-crm :is(.ok-locker, .ok-rfm-region) { position: relative; }
+.odak-crm :is(.ok-locker, .ok-rfm-region)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity 140ms ease-out; pointer-events: none; }
+.odak-crm :is(.ok-locker, .ok-rfm-region):hover::after { opacity: .1; }
+@media (prefers-reduced-motion: no-preference) {
+  .odak-crm button:not(:disabled):active { scale: 0.98; }
+  /* Geniş kat kartlarında aynı oran sıçrama gibi görünür. */
+  .odak-crm button.ok-press-soft:active { scale: 0.995; }
+}
+
+/* Grafiğe fareyle tıklanınca odak çerçevesi çıkmasın; klavye odağı görünür kalır. */
+.odak-crm .recharts-wrapper :focus:not(:focus-visible) { outline: none; }
+
+/* Yönetici raporu: yazdır / PDF. Katman dışı; utilities ve tema değişkenlerini ezer. */
+@media print {
+  @page { margin: 12mm; }
+  /* Gece temasında da kâğıda açık renkler basılır. */
+  :root[data-odak-theme], .odak-crm[data-theme] {
+    color-scheme: light;
+    --background: #ffffff; --foreground: #18222f; --card: #ffffff; --card-foreground: #18222f;
+    --primary: #0f3d6e; --primary-foreground: #ffffff; --secondary: #f1ede2; --muted: #ece8dc; --accent: #ece8dc;
+    --muted-foreground: #4b586a; --border: #d5ccb8; --yesil: #1f5a48;
+    --odak-zemin: #ffffff; --odak-yuzey: #ffffff; --odak-metin: #18222f; --odak-cizgi: #d5ccb8;
+    --odak-baslik: #0f3d6e; --odak-link: #0f3d6e; --odak-notr-yuzey: #ece8dc; --odak-vurgu-yuzey: #f4f1e8; --odak-isi: #0f3d6e; --isi-tavan: 42%;
+    --grafik-1: #0f3d6e; --grafik-3: #1f5a48;
+    --rozet-yesil: #14573f; --rozet-mavi: #0f3d6e; --rozet-bakir: #8f3900; --rozet-kirmizi: #991b1b; --rozet-notr: #465366;
+  }
+  .odak-crm { display: block; min-height: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .odak-crm > header, .odak-crm > .ok-nav { display: none !important; }
+  .odak-crm .ok-content { max-width: none; padding: 0; }
+  .odak-crm .recharts-responsive-container, .odak-crm .recharts-wrapper { width: 100% !important; }
+  .odak-crm .recharts-surface { width: 100% !important; height: auto !important; }
+  .odak-crm .recharts-tooltip-wrapper { display: none; }
+}
