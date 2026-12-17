@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Download, RotateCcw, TriangleAlert, Upload } from 'lucide-react';
+import { Check, Download, Minus, RotateCcw, ShieldCheck, TriangleAlert, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import AnimatedNumber from '../components/AnimatedNumber.jsx';
 import { DataTable } from '../components/DataTable.jsx';
 import { ErrorBanner } from '../components/ErrorBanner.jsx';
 import { SearchFilterBar } from '../components/SearchFilterBar.jsx';
@@ -14,10 +15,14 @@ import { exportBackupJson, validateAndParseBackup } from '../services/persistenc
 import { PERMISSIONS, PERMISSION_LABELS, ROLE_LIST, can } from '../domain/roles.js';
 import { buildDataProfile, runDataQuality } from '../domain/dataQuality.js';
 
-const CARD = 'min-w-0 content-start gap-4 p-4 shadow-xs sm:p-5';
+const CARD = 'min-w-0 content-start gap-4 rounded-2xl p-4 shadow-xs sm:p-5';
 const RBAC_COLUMNS = [
   { key: 'label', label: 'Yetki' },
-  ...ROLE_LIST.map((role) => ({ key: role, label: role, render: (row) => (can(role, row.id) ? 'Var' : '—') })),
+  ...ROLE_LIST.map((role) => ({
+    key: role, label: role, render: (row) => (can(role, row.id)
+      ? <span className="ok-badge is-good gap-1"><Check className="size-3.5" aria-hidden="true" />Yetkili</span>
+      : <span className="ok-badge gap-1 opacity-60"><Minus className="size-3.5" aria-hidden="true" />Kapalı</span>),
+  })),
 ];
 const RBAC_ROWS = Object.keys(PERMISSIONS).map((id) => ({ id, label: PERMISSION_LABELS[id] }));
 
@@ -56,7 +61,10 @@ function AuditLog() {
 
   return (
     <Card className={CARD}>
-      <h2>Denetim Günlüğü ({rows.length.toLocaleString('tr-TR')})</h2>
+      <div>
+        <h2>Denetim Günlüğü ({rows.length.toLocaleString('tr-TR')})</h2>
+        <p className="text-xs text-muted-foreground">En yeni işlem üstte. Kayıtlar yalnızca eklenir, değiştirilemez.</p>
+      </div>
       <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Aktör, işlem, varlık veya kayıt no ara"
         filters={[{ id: 'action', label: 'İşlem', value: action, options: actions.map(actionLabel), onChange: setAction }]} />
       <DataTable columns={AUDIT} rows={rows} rowKey="logId" emptyTitle="Eşleşen işlem kaydı yok"
@@ -89,6 +97,42 @@ function ProfileCard({ title, label, rows, render }) {
   );
 }
 
+/** Canlı özet: test sonucu ve tablo/kayıt sayıları o anki veriden hesaplanır. */
+function HealthBand({ passed, total, tables }) {
+  const healthy = passed === total;
+  const records = tables.reduce((sum, t) => sum + t.count, 0);
+  const stats = [['Geçen test', passed], ['Toplam tablo', tables.length], ['Toplam kayıt', records]];
+  const Icon = healthy ? ShieldCheck : TriangleAlert;
+  return (
+    <Card className={CARD}>
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="flex items-center gap-3">
+          <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${healthy ? 'bg-(--odak-vurgu-yesil)/12 text-(--odak-vurgu-yesil)' : 'bg-turuncu/12 text-(--odak-vurgu-turuncu)'}`}>
+            <Icon className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="tabular-nums">{passed} / {total} Veri Sağlığı</h2>
+            <p className="text-xs text-muted-foreground">{healthy ? 'Tüm kalite testleri geçiyor.' : `${total - passed} test başarısız; ayrıntı aşağıdaki tabloda.`}</p>
+          </div>
+        </div>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          {stats.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+              <dd className="text-2xl font-bold leading-8 tracking-tight"><AnimatedNumber value={value} /></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-label="Geçen veri kalitesi testleri"
+        aria-valuemin={0} aria-valuemax={total} aria-valuenow={passed}>
+        <div className={`h-full rounded-full transition-[width] duration-500 ${healthy ? 'bg-(--odak-vurgu-yesil)' : 'bg-turuncu'}`}
+          style={{ width: `${total ? (passed / total) * 100 : 0}%` }} />
+      </div>
+    </Card>
+  );
+}
+
 function DataQuality() {
   const data = useStore();
   const results = useMemo(() => runDataQuality(data), [data]);
@@ -97,8 +141,9 @@ function DataQuality() {
 
   return (
     <>
+      <HealthBand passed={passed} total={results.length} tables={profile.tables} />
       <Card className={CARD}>
-        <h2>Veri Kalitesi: {passed}/{results.length} test geçti</h2>
+        <h2>Veri kalitesi testleri</h2>
         <DataTable caption="Veri kalitesi testleri" columns={RESULT_COLUMNS} rows={results} rowKey="id" />
       </Card>
       <div className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">

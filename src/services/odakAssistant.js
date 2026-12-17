@@ -5,6 +5,10 @@
  * Sözleşme (ileride bir backend LLM aynı imzayla bağlanabilir):
  *   buildShiftBriefing({ data, role, now })          -> [{ label, value, tone, action: { screenId, focus? } }]
  *   suggestedQuestions(role)                         -> string[4]
+ *   buildOverviewInsight({ dashboard, data, role, now }) -> { text, actions: [{ label, screenId, focus? }] }
+ *   buildCustomerInsight({ customer, rfm, orders, consents, locker, role, now, data? })
+ *     -> { text, badge: { label, tone: 'good' | 'warn' | 'neutral' } }
+ *     data verilmezse kampanya geçmişi canlı store'dan okunur.
  *   answerAssistantQuery({ question, data, role, now })
  *     -> { title, summary, metrics?: [{ label, value }], items?: [{ label, detail? }],
  *          actions?: [{ label, screenId, focus? }], restricted?: boolean, suggestions?: string[] }
@@ -13,9 +17,10 @@
  */
 import { campaignAudience, computeRfm, computeSupport, RFM_SEGMENTS, ticketCategory, ticketSla } from '../domain/analytics.js';
 import { computeDashboard, DATA_FIRST_DAY, DATA_LAST_DAY, NIGHT_SHARE_TARGET, PRESETS } from '../domain/kpis.js';
-import { CAPACITY, LOCKER_IDS, resourceIds } from '../domain/constants.js';
+import { CAPACITY, FLOORS, LOCKER_IDS, resourceIds } from '../domain/constants.js';
 import { formatTL, maskCustomerForRole } from '../domain/rules.js';
 import { can, ROLES, screenAccess } from '../domain/roles.js';
+import { store } from './store.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -114,8 +119,142 @@ export function buildShiftBriefing({ data, role, now }) {
   ];
 }
 
+// ---- Ambient içgörüler ------------------------------------------------------
+/** ▲ %43,9 · ▼ %4 · kıyas dönemi yoksa boş metin. */
+const trend = (change) => (change === null ? '' : `${change > 0 ? '▲' : change < 0 ? '▼' : '•'} %${Math.abs(change).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`);
+
+/** Tam takvim ayı "Aralık 2026", hazır dönem adı veya tarih aralığı. */
+function rangeLabel({ from, to }) {
+  const nextDay = new Date(Date.parse(`${to}T00:00:00Z`) + DAY).getUTCDate();
+  if (from === `${to.slice(0, 7)}-01` && nextDay === 1) return `${MONTH_LABELS[Number(to.slice(5, 7)) - 1]} ${to.slice(0, 4)}`;
+  const preset = PRESETS.find((p) => p.from === from && p.to === to);
+  return preset?.label ?? [from, to].map((d) => d.split('-').reverse().join('.')).join(' – ');
+}
+
+function nightPhrase({ value }) {
+  if (value === null) return 'gece girişi yok';
+  const state = value > NIGHT_SHARE_TARGET ? 'hedef üstü' : value === NIGHT_SHARE_TARGET ? 'hedefte' : 'hedef altı';
+  return `gece payı ${percent(value)} (${state})`;
+}
+
+/** Yönetici Paneli şeridi. Dönem rakamları `dashboard`dan, bekleyen işler şu anki kayıtlardan gelir. */
+export function buildOverviewInsight({ dashboard, data, role, now }) {
+  const actions = (...list) => list
+    .filter(([screenId]) => screenAccess(role, screenId))
+    .map(([screenId, label]) => ({ screenId, label }));
+
+  if (!screenAccess(role, 'overview')) {
+    if (!screenAccess(role, 'marketing')) return { text: '', actions: [] };
+    const risk = segmentIds(data, RISK_SEGMENTS).length;
+    return {
+      text: `${num(risk)} öğrenci risk segmentinde; SMS/E-posta izinli kitle ${num(reachableIds(data).length)} kişi.`,
+      actions: actions(['marketing', 'Pazarlama']),
+    };
+  }
+
+  const { current, deltas, periods } = dashboard;
+  const finance = can(role, 'viewFinance');
+  const open = openTickets(data, now);
+  const breached = open.filter((t) => t.sla.breached).length;
+  const tickets = `${num(open.length)} açık talep${breached ? ` (${num(breached)} SLA ihlali)` : ''}`;
+
+  const [metric, change, amount] = finance
+    ? ['net satış', deltas.netSalesKurus.change, formatTL(current.netSalesKurus)]
+    : ['geçerli sipariş', deltas.validOrderCount.change, num(current.validOrderCount)];
+  const sales = `${metric} ${change === null ? `${amount} (kıyas yok)` : trend(change)}`;
+
+  const pending = finance
+    ? `${tickets}, ${num(lockerState(data, now).ending.length)} dolap yenilemesi bekliyor`
+    : `${tickets}, ${num(freeResources(data, now, 2, 'grup_odasi').length)}/${CAPACITY.floor2.groupRooms} grup odası boş`;
+
+  return {
+    text: `${rangeLabel(periods.current)}: ${sales}, ${nightPhrase(current.nightShare)}; ${pending}.`,
+    actions: actions(['support', 'Destek talepleri'], ['floors', finance ? 'Dolaplar' : 'Grup odaları']),
+  };
+}
+
+const CONSENT_ORDER = ['sms', 'email', 'phone'];
+
+const WINBACK_WINDOW = 60 * DAY;
+const WINBACK_SEGMENTS = [...RISK_SEGMENTS, 'Uyumak üzere', 'Uykuda', 'Pasifleşme riski', 'Abonelik kaybı'];
+
+/** Müşteriye son 60 günde gönderilmiş geri dönüş temalı kampanyanın en yeni gönderim zamanı; yoksa null. */
+function recentWinback(data, customerId, at) {
+  const winback = new Set(data.Campaigns
+    .filter((c) => WINBACK_SEGMENTS.includes(c.segment) || /geri (don|gel|kazan)/.test(fold(c.name)))
+    .map((c) => c.campaignId));
+  const times = data.CampaignEvents
+    .filter((e) => e.customerId === customerId && e.type === 'sent' && winback.has(e.campaignId))
+    .map((e) => Date.parse(e.occurredAt))
+    .filter((time) => time <= at && at - time <= WINBACK_WINDOW);
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
+
+/** 360° profil için durum + önerilen sonraki adım. Tutar içermez; yalnız izinli kanal önerilir. */
+export function buildCustomerInsight({ customer, rfm, orders, consents, locker, role, now, data = store.getState() }) {
+  if (customer.status === 'anonymized') {
+    return {
+      text: 'KVKK gereği anonimleştirildi: kişisel alanlar maskeli, geçmiş kayıtlar korunuyor.',
+      badge: { label: 'Anonim', tone: 'neutral' },
+    };
+  }
+  const at = Date.parse(now);
+  const channels = CONSENT_ORDER
+    .filter((channel) => consents.some((c) => c.consentChannel === channel && c.granted))
+    .map((channel) => CHANNEL_LABELS[channel]);
+  const badge = channels.length
+    ? { label: `${channels.join(' · ')} izinli`, tone: 'good' }
+    : { label: 'İletişim izni yok', tone: 'warn' };
+
+  const last = Math.max(0, ...orders
+    .filter(({ order }) => order.status === 'completed' || order.status === 'partial_refund')
+    .map(({ order }) => Date.parse(order.createdAt))
+    .filter((time) => time <= at));
+  const days = last ? Math.floor((at - last) / DAY) : null;
+  const recency = days === null ? 'Henüz geçerli sipariş yok' : days === 0 ? 'Bugün sipariş verdi'
+    : days <= 30 ? `Son sipariş ${num(days)} gün önce` : `${num(days)} gündür sipariş yok`;
+  const lead = channels.length ? `${recency} · ${channels[0]} izni açık` : `${recency} · açık izin yok`;
+  const campaigns = can(role, 'manageCampaigns');
+
+  /** İzin yoksa mesaj önerilmez; izin yazabilen rol izni yüz yüze isteyebilir. */
+  const reach = (offer) => {
+    if (!channels.length) return `${lead}: mesaj göndermeyin, ${can(role, 'writeOperations') ? 'ziyarette izin isteyin' : 'kampanyaya eklemeyin'}.`;
+    return `${lead}: ${offer}.`;
+  };
+  const state = (text) => ({ text, badge });
+
+  const lockerLeft = locker ? Math.ceil((Date.parse(locker.endsAt) - at) / DAY) : null;
+  if (lockerLeft !== null && lockerLeft > 0 && lockerLeft <= SOON / DAY) {
+    return state(`${locker.lockerNo} dolabı ${num(lockerLeft)} gün içinde bitiyor: ${channels.length ? `${channels[0]} ile` : 'ziyarette yüz yüze'} yenileme hatırlatın.`);
+  }
+  /** Aynı teklif yinelenmez; sıradaki adım yalnız izinli kanalla ya da yüz yüze önerilir. */
+  const sentAt = recentWinback(data, customer.customerId, at);
+  const followUp = () => {
+    let step = 'aynı kampanyayı yinelemeyin, yanıtı izleyin';
+    if (can(role, 'writeOperations')) {
+      const phone = consents.some((c) => c.consentChannel === 'phone' && c.granted);
+      step = !channels.length ? 'mesaj göndermeyin, ziyarette izin isteyin'
+        : phone ? 'birebir resepsiyon/telefon takibi önerilir' : 'resepsiyonda birebir takip önerilir (telefon izni yok)';
+    }
+    return state(`Son 60 günde geri dönüş kampanyası gönderildi (${dayLabel(sentAt)}) · ${step}.`);
+  };
+  const lapsed = customer.status === 'churned' || customer.status === 'passive_risk'
+    || (days !== null && days > 30) || RISK_SEGMENTS.includes(rfm?.segment) || rfm?.segment === 'Uykuda';
+  if (lapsed && sentAt) return followUp();
+  if (customer.status === 'churned') return state(reach(campaigns ? 'yeniden üyelik kampanyası uygun' : 'yeniden üyelik teklifi uygun'));
+  if (customer.status === 'passive_risk' || (days !== null && days > 30) || RISK_SEGMENTS.includes(rfm?.segment)) {
+    return state(reach(campaigns ? 'geri dönüş kahvesi kampanyası uygun' : 'geri dönüş kahvesi teklifi uygun'));
+  }
+  if (days === null) return state(reach('ilk ziyaret daveti uygun'));
+  const next = ['Şampiyonlar', 'Sadık müşteriler'].includes(rfm?.segment) ? 'teşekkür ikramı yerinde olur' : 'sonraki ziyarette kafe ürünü önerin';
+  return state(`Aktif · son sipariş ${days === 0 ? 'bugün' : `${num(days)} gün önce`}${rfm ? ` · ${rfm.segment}` : ''}: ${next}.`);
+}
+
+/** Varsayılan panel ayının ciro sorusu ("Aralık cirosu ne?"). */
+export const REVENUE_QUESTION = `${PRESETS[0].label.split(' ')[0]} cirosu ne?`;
+
 const SUGGESTIONS = {
-  [ROLES.ADMIN]: ['Vardiya özeti', 'Ekim cirosu ne?', 'Kaç dolap boş?', 'SLA ihlali var mı?'],
+  [ROLES.ADMIN]: ['Vardiya özeti', REVENUE_QUESTION, 'Kaç dolap boş?', 'SLA ihlali var mı?'],
   [ROLES.OPS]: ['Vardiya özeti', 'Boş grup odası var mı?', 'Biten dolaplar hangileri?', 'Acil talep var mı?'],
   [ROLES.MARKETING]: ['Risk altında kaç öğrenci var?', 'SMS izni kaç kişide açık?', 'Şampiyonlar segmenti', 'Churn ile pasifleşme farkı nedir?'],
 };
@@ -138,17 +277,19 @@ function floorsAnswer({ data, role, now, text }) {
   const exam = freeResources(data, now, 2, 'deneme').length;
   const social = freeResources(data, now, 1, 'masa').length;
   const deep = freeResources(data, now, 3, 'masa').length;
-  const floor = Number(text.match(/\b([123]) ?\.? ?kat/)?.[1] ?? 0);
+  // Kullanıcının söylediği kat → iç numara: zemin/bahçe/kafe = 1, "1. kat" = 2, "2. kat" = 3.
+  const spoken = text.match(/\b([12]) ?\.? ?kat/)?.[1];
+  const floor = spoken ? Number(spoken) + 1 : /\bzemin|bahce|\bkafe/.test(text) ? 1 : 0;
   const rows = [
-    { floor: 1, label: '1. Kat - Sosyal Odak', detail: `${social} / ${resourceIds(1, 'masa').length} konuşmalı masa boş` },
-    { floor: 2, label: '2. Kat - Üretim ve Sınav', detail: `Boş grup odaları: ${rooms.join(', ') || 'yok'} · ${exam} / ${resourceIds(2, 'deneme').length} deneme koltuğu boş` },
-    { floor: 3, label: '3. Kat - Derin Odak', detail: `${deep} / ${resourceIds(3, 'masa').length} sessiz masa boş · ${lockerState(data, now).free} boş dolap` },
+    { floor: 1, label: FLOORS[0].name, detail: `${social} / ${resourceIds(1, 'masa').length} konuşmalı masa boş` },
+    { floor: 2, label: FLOORS[1].name, detail: `Boş grup odaları: ${rooms.join(', ') || 'yok'} · ${exam} / ${resourceIds(2, 'deneme').length} deneme koltuğu boş` },
+    { floor: 3, label: FLOORS[2].name, detail: `${deep} / ${resourceIds(3, 'masa').length} sessiz masa boş · ${lockerState(data, now).free} boş dolap` },
   ];
   return {
     title: floor ? rows[floor - 1].label : 'Kat ve oda durumu',
     summary: floor && floor !== 2
       ? `Şu an: ${rows[floor - 1].detail}.`
-      : rooms.length ? `Şu an ${rooms.length} grup odası boş: ${rooms.join(', ')}.` : 'Şu an boş grup odası yok.',
+      : rooms.length ? `Şu an 1. kattaki grup odalarından ${rooms.length} tanesi boş: ${rooms.join(', ')}.` : 'Şu an 1. kattaki grup odalarının hepsi dolu.',
     metrics: [{ label: 'Boş grup odası', value: `${rooms.length} / ${CAPACITY.floor2.groupRooms}` }],
     items: rows.filter((r) => !floor || r.floor === floor).map(({ label, detail }) => ({ label, detail })),
     actions: actionsFor(role, ['floors']),
@@ -160,7 +301,7 @@ function lockersAnswer({ data, role, now }) {
   const { full, free, ending } = lockerState(data, now);
   return {
     title: 'Şifreli dolaplar',
-    summary: `${full} dolap dolu, ${free} dolap boş. ${ending.length ? `7 gün içinde bitecek: ${ending.map((a) => a.lockerNo).join(', ')}.` : '7 gün içinde biten dolap yok.'}`,
+    summary: `2. kattaki ${LOCKER_IDS.length} dolap: ${full} dolu, ${free} boş. ${ending.length ? `7 gün içinde bitecek: ${ending.map((a) => a.lockerNo).join(', ')}.` : '7 gün içinde biten dolap yok.'}`,
     metrics: [{ label: 'Dolu', value: num(full) }, { label: 'Boş', value: num(free) }, { label: '7 günde bitecek', value: num(ending.length) }],
     items: ending.map((a) => ({ label: a.lockerNo, detail: `Bitiş ${dayLabel(a.endsAt)}` })),
     actions: actionsFor(role, ['floors']),
@@ -188,6 +329,7 @@ function periodFrom(text, now) {
   if (/\bbugun/.test(text)) return { from: today, to: today, label: `Bugün (${dayLabel(now)})` };
   if (/\bdun\b|\bdunku/.test(text)) return { from: shift(1), to: shift(1), label: 'Dün' };
   if (/\bhafta/.test(text)) return { from: shift(6), to: today, label: 'Son 7 gün' };
+  if (/\bbu ay/.test(text)) return monthRange(Number(today.slice(5, 7)) - 1);
   if (/gecen ay|onceki ay/.test(text)) return monthRange(Number(today.slice(5, 7)) - 2);
   if (/(son|3) ?(3|uc) ay|ceyrek/.test(text)) return PRESETS.find((p) => p.id === 'q');
   if (/tum donem|toplam|bu yil|yillik|yilbasi/.test(text)) return { from: DATA_FIRST_DAY, to: DATA_LAST_DAY, label: PRESETS.find((p) => p.id === 'all').label };
@@ -373,7 +515,7 @@ function marketingAnswer({ data, role, text }) {
     const label = names.join(' + ');
     return {
       title: `RFM · ${label}`,
-      summary: `${label} segmentinde ${num(ids.length)} öğrenci var (yılbaşından dönemi). Kampanya yalnız izinli kanala gönderilebilir.`,
+      summary: `${label} segmentinde ${num(ids.length)} öğrenci var (yıl başından bu yana). Kampanya yalnız izinli kanala gönderilebilir.`,
       metrics: [{ label: 'Segment', value: num(ids.length) }, ...granted.map((g) => ({ label: `${CHANNEL_LABELS[g.channel]} izinli`, value: num(g.count) }))],
       actions: actionsFor(role, ['customers', 'Segmenti Müşteriler’de aç', groupFocus(label, ids)], marketingAction),
     };
@@ -455,6 +597,6 @@ export function answerAssistantQuery({ question, data, role, now }) {
     return marketingAnswer(context);
   }
   if (/ciro|satis|gelir|\bmrr\b|\baov\b|ortalama siparis|kazanc|hasilat/.test(text)) return financeAnswer(context);
-  if (/\boda(\b|si|lar|m)|\bkat(\b|lar|ta\b)|\bmasa|deneme/.test(text)) return floorsAnswer(context);
+  if (/\boda(\b|si|lar|m)|\bkat(\b|lar|ta\b)|\bmasa|deneme|\b[12] ?\.? ?kat|\bzemin|bahce|\bkafe/.test(text)) return floorsAnswer(context);
   return fallback(role);
 }

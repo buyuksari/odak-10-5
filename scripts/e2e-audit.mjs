@@ -17,13 +17,13 @@ import { buildCustomersCsv, buildCustomerTimeline, customerOrders } from '../src
 import * as N from '../src/domain/analytics.js';
 
 const fresh = () => createStore(generateDataset());
-const at = (time) => () => `2026-10-31T${time}:00+03:00`;
+const at = (time) => () => `2026-12-31T${time}:00+03:00`;
 const ctx = (store, role = ROLES.ADMIN, time = '12:00', idempotencyKey) => ({ store, role, now: at(time), idempotencyKey });
 const ok = (r) => { assert.ok(r.ok, JSON.stringify(r)); return r.data; };
 const no = (r, code) => { assert.equal(r.ok, false, `beklenen hata: ${code}`); assert.equal(r.error.code, code, r.error.message); };
 const quality = (store) => assert.deepEqual(runDataQuality(store.getState()).filter((r) => r.status !== 'PASS'), []);
 const newCustomer = { fullName: 'Müşteri 0801', phone: '5000000801', email: 'musteri0801@ornek.invalid', channel: 'Resepsiyon' };
-const netOf = (store) => computeDashboard(store.getState(), { from: '2026-10-01', to: '2026-10-31' }).current.netSalesKurus;
+const netOf = (store) => computeDashboard(store.getState(), { from: '2026-12-01', to: '2026-12-31' }).current.netSalesKurus;
 
 /** Ders testi için izole mini veri seti. */
 function miniDataset() {
@@ -104,8 +104,8 @@ const SCENARIOS = [
   }],
   ['Rezervasyon ve dolap çakışması', () => {
     const s = fresh();
-    const slot = { floor: 3, resourceType: 'masa', resourceId: 'K3-M01', startsAt: '2026-10-31T00:00:00+03:00', endsAt: '2026-10-31T00:30:00+03:00' };
-    const busy = s.getState().Reservations.filter((r) => r.resourceId === 'K3-M01' && Date.parse(r.startsAt) < Date.parse(slot.endsAt) && Date.parse(r.endsAt) > Date.parse(slot.startsAt));
+    const slot = { floor: 3, resourceType: 'masa', resourceId: 'K2-M01', startsAt: '2026-12-31T00:00:00+03:00', endsAt: '2026-12-31T00:30:00+03:00' };
+    const busy = s.getState().Reservations.filter((r) => r.resourceId === 'K2-M01' && Date.parse(r.startsAt) < Date.parse(slot.endsAt) && Date.parse(r.endsAt) > Date.parse(slot.startsAt));
     assert.equal(busy.length, 0, 'test saati seed verisinde dolu');
     const { reservationId } = ok(A.createReservation(ctx(s), { ...slot, customerId: 'CUS-0001' }));
     no(A.createReservation(ctx(s), { ...slot, customerId: 'CUS-0002' }), 'CONFLICT');
@@ -155,9 +155,10 @@ const SCENARIOS = [
     assert.equal(rfm.segments.length, 10);
     assert.equal(rfm.segments.reduce((sum, x) => sum + x.count, 0) + rfm.noPurchaseCustomers.length, 800);
     assert.deepEqual([...new Set(rfm.customers.map((c) => c.f))].sort(), [1, 2, 3, 4, 5]);
+    assert.equal(N.COHORT_MONTHS.length, 12);
     N.computeCohorts(data).forEach((row, i) => {
       assert.equal(row.cells[0].count, row.size);
-      row.cells.forEach((c) => assert.equal(c.state, i + c.offset > 9 ? 'unobserved' : 'observed'));
+      row.cells.forEach((c) => assert.equal(c.state, i + c.offset >= N.COHORT_MONTHS.length ? 'unobserved' : 'observed'));
     });
   }],
   ['Yedekleme, kalıcılık, web adaptörü', async () => {
@@ -192,8 +193,8 @@ const SCENARIOS = [
     assert.equal(web.getState().Customers.length, 801);
     no(await createCrmAdapter(web).createCustomer(person, { idempotencyKey: 'web-musteri-0001' }), 'IDEMPOTENCY_KEY_REUSED');
     ok(await crm.createReservation({
-      customerId: created.customerId, floor: 2, resourceType: 'grup_odasi', resourceId: 'K2-O01',
-      startsAt: '2026-10-31T23:00:00+03:00', endsAt: '2026-10-31T23:30:00+03:00',
+      customerId: created.customerId, floor: 2, resourceType: 'grup_odasi', resourceId: 'K1-O01',
+      startsAt: '2026-12-31T23:00:00+03:00', endsAt: '2026-12-31T23:30:00+03:00',
     }, { idempotencyKey: 'web-rezervasyon-0001' }));
     ok(await crm.updateConsent({ customerId: created.customerId, consentChannel: 'sms', granted: true }, { idempotencyKey: 'web-izin-0001' }));
     assert.equal(web.getState().Reservations.at(-1).channel, 'Web');

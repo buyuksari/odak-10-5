@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Tabs as TabsRoot, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-/** tabs: [{ id, label, content }] */
-export function Tabs({ tabs, label }) {
-  const [active, setActive] = useState(tabs[0].id);
+/** tabs: [{ id, label, content }]. value/onValueChange verilirse aktif sekme dışarıdan yönetilir. */
+export function Tabs({ tabs, label, value, onValueChange }) {
+  const [inner, setInner] = useState(tabs[0].id);
+  const active = value ?? inner;
+  const setActive = (id) => { setInner(id); onValueChange?.(id); };
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
   return (
     <TabsRoot value={current.id} onValueChange={setActive} className="min-w-0 gap-4">

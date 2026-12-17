@@ -1,11 +1,12 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  Building2, Database, LayoutDashboard, LifeBuoy, Lock, Megaphone, Menu, Moon,
-  ReceiptText, Search, Settings, Sparkles, Sun, Users,
+  Building2, ChevronRight, Database, LayoutDashboard, LifeBuoy, Lock, Megaphone, Menu, Moon,
+  Printer, ReceiptText, Search, Settings, Sparkles, Sun, UserRound, Users,
 } from 'lucide-react';
-import { MotionConfig, motion } from 'motion/react';
+import { LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ROLES, ROLE_LIST, can, screenAccess } from './domain/roles.js';
+import { CustomerAvatar } from './components/CustomerAvatar.jsx';
 import { EmptyState } from './components/EmptyState.jsx';
 import { ErrorBoundary } from './components/ErrorBanner.jsx';
 import { StatusBadge } from './components/StatusBadge.jsx';
@@ -13,7 +14,8 @@ import { lower } from './components/format.js';
 import { maskCustomerForRole } from './domain/rules.js';
 import { useStore } from './services/useStore.js';
 import { isSaveFailing } from './services/store.js';
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { appNow } from './services/clock.js';
+import { FLOORS, LOCKER_IDS, floorTitle, resourceIds } from './domain/constants.js';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -29,6 +31,10 @@ const Marketing = lazy(() => import('./modules/Marketing.jsx'));
 const Admin = lazy(() => import('./modules/Admin.jsx'));
 // Ana parçayı 500 kB altında tutar; hemen indirilir ama ilk çizimi bekletmez.
 const OdakAssistant = lazy(() => import('./components/OdakAssistant.jsx').then((m) => ({ default: m.OdakAssistant })));
+const AnimatedNumber = lazy(() => import('./components/AnimatedNumber.jsx'));
+// cmdk de ana parçanın dışında kalır; kabuk çizilince önceden indirilir. React.lazy kullanılmaz:
+// Suspense gecikmesi, Ctrl+K'nin hemen ardından yazılan harfleri yutardı.
+const loadCommand = () => import('@/components/ui/command');
 
 const SCREENS = [
   { id: 'overview', label: 'Yönetici Paneli', icon: LayoutDashboard, Component: Overview },
@@ -40,10 +46,16 @@ const SCREENS = [
   { id: 'admin', label: 'Yönetim & Sistem', icon: Settings, Component: Admin },
 ];
 
+const GROUPS = [
+  { title: 'GENEL', ids: ['overview'] },
+  { title: 'OPERASYON', ids: ['customers', 'floors', 'sales', 'support'] },
+  { title: 'BÜYÜME & SİSTEM', ids: ['marketing', 'admin'] },
+];
+
 const ROLE_SHORT = { [ROLES.ADMIN]: 'Yönetici', [ROLES.OPS]: 'Operasyon', [ROLES.MARKETING]: 'Pazarlama' };
 
 const THEME_KEY = 'odak-crm:theme';
-const DESKTOP = '(min-width: 901px)';
+const DESKTOP = '(min-width: 960px)';
 
 /** Depo kapalıysa (gizli mod vb.) tema yalnız oturum boyunca tutulur. */
 function readTheme() {
@@ -54,138 +66,285 @@ function readTheme() {
   }
 }
 
-/** Dekoratif (alt=""): marka adı her kullanımda yanında yazılı. Fildişi rozet lacivert şeritte kontrast sağlar. */
+/** Dekoratif (alt=""): marka adı yanında yazılı. Fildişi rozet iki temada da amblemi okunur tutar. */
 function Emblem() {
-  return <img src="/odak-mark.png" alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg bg-[#faf7f0] object-contain p-0.5 ring-1 ring-white/15" />;
+  return <img src="/odak-mark.png" alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg bg-[#faf7f0] object-contain p-0.5 ring-1 ring-border" />;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
 const NAV_SPRING = { type: 'spring', stiffness: 420, damping: 34 };
 
-const DRAWER_BUTTON = 'flex h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-[13.5px] font-semibold text-white/70 transition-colors hover:bg-white/5 hover:text-white';
-/** Koyu marka şeridindeki araç düğmeleri. */
-const TOOL_BUTTON = 'flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold text-white/80 hover:bg-white/10 hover:text-white';
+const ICON_BUTTON = 'grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-foreground/5 hover:text-foreground';
+const NAV_BUTTON = 'relative flex h-[34px] [@media(max-height:760px)]:h-[29px] w-full cursor-pointer items-center rounded-lg px-2.5 text-left text-[13px] font-semibold text-muted-foreground hover:bg-foreground/4 hover:text-foreground';
+
+const subscribeDesktop = (notify) => {
+  const media = window.matchMedia(DESKTOP);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+};
+const useIsDesktop = () => useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches);
+
+/** Uygulama saatine göre şu anki doluluk; veri değişince ve dakikada bir yenilenir. */
+function useLivePulse({ Customers, Reservations, LockerAssignments, Tickets }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const now = Date.parse(appNow());
+  const taken = new Set(Reservations
+    .filter((r) => (r.status === 'confirmed' || r.status === 'completed') && Date.parse(r.startsAt) <= now && Date.parse(r.endsAt) > now)
+    .map((r) => r.resourceId));
+
+  return {
+    customers: Customers.length,
+    openTickets: Tickets.filter((t) => t.status === 'open' || t.status === 'in_progress').length,
+    freeRooms: resourceIds(2, 'grup_odasi').filter((id) => !taken.has(id)).length,
+    lockers: new Set(LockerAssignments.filter((a) => a.status === 'active' && Date.parse(a.endsAt) > now).map((a) => a.lockerNo)).size,
+  };
+}
+
+/**
+ * Kat payları: panelle aynı alan hesabı (computeDashboard). Dönem, Yönetici Paneli açıkken oradaki
+ * filtre; diğer ekranlarda varsayılan ay. KPI modülü ana parçayı şişirmesin diye sonradan yüklenir.
+ */
+function useFloorShares(data, period) {
+  const [kpis, setKpis] = useState(null);
+  useEffect(() => {
+    import('./domain/kpis.js').then(setKpis, () => {});
+  }, []);
+  return useMemo(() => {
+    if (!kpis) return { label: '', floors: [3, 2, 1].map((floor) => ({ floor, share: null })) };
+    const chosen = period ?? kpis.PRESETS[0];
+    return { label: chosen.label, floors: kpis.computeDashboard(data, chosen).focus.floorDistribution };
+  }, [kpis, data, period]);
+}
+
+/** Sayı geçişi ayrı parçada; inene kadar düz rakam görünür. */
+function Count({ value }) {
+  return (
+    <Suspense fallback={value.toLocaleString('tr-TR')}>
+      <AnimatedNumber value={value} />
+    </Suspense>
+  );
+}
+
+/** Menü satırının sağındaki canlı gösterge. */
+function NavMeta({ id, pulse }) {
+  if (id === 'customers') {
+    return (
+      <span className="rounded-full bg-foreground/7 px-1.5 text-[11px] font-bold leading-[18px] text-muted-foreground">
+        <Count value={pulse.customers} /><span className="sr-only"> müşteri</span>
+      </span>
+    );
+  }
+  if (id === 'floors') {
+    return (
+      <span className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground" title={`Şu an ${pulse.freeRooms} boş grup odası`}>
+        <span className={cn('size-1.5 rounded-full', pulse.freeRooms ? 'bg-yesil' : 'bg-muted-foreground/50')} aria-hidden="true" />
+        <Count value={pulse.freeRooms} /><span className="sr-only"> boş grup odası</span>
+      </span>
+    );
+  }
+  if (id === 'support' && pulse.openTickets > 0) {
+    return (
+      <span className="rounded-full bg-[#c24100] px-1.5 text-[11px] font-bold leading-[18px] text-white">
+        <Count value={pulse.openTickets} /><span className="sr-only"> açık talep</span>
+      </span>
+    );
+  }
+  return null;
+}
+
+const FLOOR_BAR = { 3: 'bg-(--kat-3)', 2: 'bg-(--kat-2)', 1: 'bg-(--kat-1)' };
+const sharePercent = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 1 });
+
+function Bar({ used, total, className, thin }) {
+  return (
+    <span className={cn('block overflow-hidden rounded-full bg-foreground/8', thin ? 'h-1' : 'h-1.5')} aria-hidden="true">
+      <span className={cn('block h-full origin-left rounded-full transition-transform duration-500', className)}
+        style={{ transform: `scaleX(${total ? used / total : 0})` }} />
+    </span>
+  );
+}
+
+/** İmza mini grafik: seçili dönemde katların rezerve saat payı ve anlık dolaplar. */
+function BuildingPulse({ pulse, shares, onOpen }) {
+  const text = (v) => (v === null ? '—' : sharePercent.format(v));
+  const summary = shares.floors.map((f) => `${floorTitle(f.floor)} ${text(f.share)}`).join(', ');
+  return (
+    <button type="button" onClick={onOpen}
+      aria-label={`Canlı Bina Nabzı, ${shares.label} rezerve saat payı: ${summary}; ${pulse.lockers}/${LOCKER_IDS.length} dolap dolu. Katlar & Dolaplar ekranını açar.`}
+      className="mt-auto grid w-full shrink-0 cursor-pointer gap-1.5 rounded-xl border border-border bg-background/55 p-2.5 text-left text-[11px] font-semibold text-muted-foreground hover:border-foreground/25">
+      <span className="flex items-center justify-between gap-2 text-xs font-bold text-foreground">
+        Canlı Bina Nabzı
+        <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      </span>
+      <span className="-mt-1 truncate text-[10.5px] font-medium">{shares.label} rezerve saat payı</span>
+      {shares.floors.map((f) => (
+        <span key={f.floor} className="grid grid-cols-[18px_minmax(0,1fr)_40px] items-center gap-2">
+          <span>{FLOORS.find((x) => x.no === f.floor).code}</span>
+          <Bar used={f.share ?? 0} total={1} className={FLOOR_BAR[f.floor]} />
+          <span className="text-right text-foreground">{text(f.share)}</span>
+        </span>
+      ))}
+      <span className="mt-0.5 grid gap-1 border-t border-border pt-1.5">
+        <span><strong className="text-foreground">{pulse.lockers}/{LOCKER_IDS.length}</strong> dolap dolu</span>
+        <Bar thin used={pulse.lockers} total={LOCKER_IDS.length} className="bg-foreground/45" />
+      </span>
+    </button>
+  );
+}
 
 /** Sentetik veri ve kalıcılık durumu; Yönetici için Yönetim & Sistem kısayolu. */
-function DataStatus({ count, onOpen, compact = false, className }) {
+function DataStatus({ count, onOpen }) {
   const failing = isSaveFailing();
-  const storage = failing ? 'Kaydedilemedi' : 'Tarayıcıda kalıcı';
+  const storage = failing ? 'Kaydedilemedi' : 'Kalıcı';
   const hint = failing
     ? 'Tarayıcı deposuna yazılamadı; değişiklikler sayfa yenilenince kaybolabilir.'
     : 'Değişiklikler bu tarayıcıda saklanır; başka cihazlarla paylaşılmaz.';
-  const data = `Sentetik · ${count.toLocaleString('tr-TR')} müşteri`;
   const Box = onOpen ? 'button' : 'div';
 
   return (
     <Box
       {...(onOpen ? { type: 'button', onClick: onOpen } : {})}
-      title={`${data} · ${storage}. ${hint}${onOpen ? ' Yönetim & Sistem ekranını açar.' : ''}`}
-      className={cn(
-        'min-w-0 items-center gap-1.5 border border-white/10 text-left text-[11.5px] font-medium leading-4 text-white/65',
-        onOpen && 'cursor-pointer hover:bg-white/5 hover:text-white',
-        className,
-      )}
+      title={`${hint}${onOpen ? ' Yönetim & Sistem ekranını açar.' : ''}`}
+      className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-md py-0.5 text-[11px] font-medium text-muted-foreground',
+        onOpen && 'cursor-pointer hover:text-foreground')}
     >
-      <Database className={cn('size-3.5 shrink-0', failing && 'text-turuncu')} aria-hidden="true" />
-      <span className={cn(compact && 'truncate')}>
-        {data}
-        {/* Dar masaüstünde yalnız hata görünür kalır; tam metin title'da. */}
-        <span className={cn(failing ? 'font-bold text-turuncu' : compact && 'hidden xl:inline')}> · {storage}</span>
+      <Database className={cn('size-3 shrink-0', failing && 'text-turuncu')} aria-hidden="true" />
+      <span className="truncate">
+        Sentetik · {count.toLocaleString('tr-TR')} · <span className={cn(failing && 'font-bold text-(--odak-vurgu-turuncu)')}>{storage}</span>
       </span>
     </Box>
   );
 }
 
-/** Mobilde Sheet içindeki ekran listesi. */
-function DrawerNav({ items, activeId, role, count, onGo }) {
+function ThemeButton({ dark, onToggle }) {
+  const label = dark ? 'Gündüz Odak temasına geç' : 'Gece Odak temasına geç';
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-sidebar px-3 py-3 text-white">
-      <div className="flex h-10 shrink-0 items-center gap-2.5 px-1">
-        <Emblem />
-        <span className="grid leading-tight">
-          <strong className="whitespace-nowrap font-marka text-[19px] font-semibold">Odak 10,5</strong>
-          <small className="text-[11px] font-semibold text-[#e6dec8]/80">Bandırma</small>
-        </span>
-      </div>
-      <nav aria-label="Ana menü" className="grid gap-0.5">
-        {items.map(({ id, label, menuLabel = label, icon: Icon }) => {
-          const active = id === activeId;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              title={label}
-              onClick={() => onGo(id)}
-              className={cn(DRAWER_BUTTON, active && 'bg-white/10 font-bold text-white hover:bg-white/10 [&>svg:first-child]:text-turuncu')}
-            >
-              <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{menuLabel}</span>
-              {!screenAccess(role, id) && <Lock className="size-3.5 shrink-0 opacity-60" aria-label="Bu rolde kapalı" />}
-            </button>
-          );
-        })}
-      </nav>
-      <DataStatus count={count} onOpen={can(role, 'manageSystem') ? () => onGo('admin') : null}
-        className="mt-auto flex w-full rounded-md px-3 py-2" />
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className={ICON_BUTTON} onClick={onToggle} aria-label={label}>
+          {dark ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
-/**
- * Yapışkan cam şerit. Masaüstünde ekran sekmeleri, mobilde yalnız aktif ekran adı.
- * layoutRoot: yapışkan kapta kayan çizgi sayfa kaydırmasından etkilenmez.
- */
-function NavStrip({ items, activeId, role, title, onGo }) {
+/** Sol panelin içeriği; masaüstünde yüzen panelde, mobilde Sheet çekmecesinde. */
+function RailContent({ items, activeId, role, pulse, shares, dark, onToggleTheme, onGo, onSearch, onAssistant, onRole }) {
   return (
-    <motion.div layoutRoot className="ok-nav sticky top-0 z-20 h-11 shrink-0 border-b border-border bg-card/85 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1440px] items-center px-3.5 min-[901px]:px-3">
-        <h1 className="min-w-0 truncate text-[15px]! text-foreground min-[901px]:sr-only" title={title}>{title}</h1>
-        <motion.nav layoutScroll aria-label="Ana menü" className="ok-nav-scroll hidden h-full min-w-0 flex-1 overflow-x-auto min-[901px]:flex">
-          {items.map(({ id, label, menuLabel = label, icon: Icon }) => {
-            const active = id === activeId;
+    <LayoutGroup>
+      <div className="flex shrink-0 items-center gap-2.5 px-3 pb-2 pt-3">
+        <Emblem />
+        <strong className="whitespace-nowrap font-marka text-[18px] font-semibold text-foreground">Odak 10,5</strong>
+        <span className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground" title="7/24 açık çalışma hedefi">
+          <span className="size-1.5 rounded-full bg-yesil" aria-hidden="true" />7/24
+        </span>
+        <span className="ml-auto"><ThemeButton dark={dark} onToggle={onToggleTheme} /></span>
+      </div>
+
+      {onSearch && (
+        <div className="shrink-0 px-3 pb-1">
+          <button type="button" onClick={onSearch} aria-label="Ara" aria-keyshortcuts="Control+K Meta+K"
+            className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-border bg-background/55 px-2.5 text-[13px] text-muted-foreground hover:border-foreground/25 hover:text-foreground">
+            <Search className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Ara…</span>
+            <kbd className="ml-auto">Ctrl+K</kbd>
+          </button>
+        </div>
+      )}
+
+      <motion.div layoutScroll className="ok-rail-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2">
+        <nav aria-label="Ana menü" className="grid shrink-0 gap-2.5 [@media(max-height:760px)]:gap-1">
+          {GROUPS.map((group) => {
+            const entries = group.ids.map((id) => items.find((s) => s.id === id)).filter(Boolean);
             return (
-              <button
-                key={id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                title={label}
-                onClick={() => onGo(id)}
-                className={cn(
-                  'relative flex h-full shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-offset-[-3px]! min-[1180px]:px-3 min-[1180px]:text-[13px]',
-                  active && 'font-bold text-foreground',
-                )}
-              >
-                <Icon className={cn('hidden size-4 shrink-0 min-[1180px]:block', active && 'text-turuncu')} aria-hidden="true" />
-                {menuLabel}
-                {!screenAccess(role, id) && <Lock className="size-3 shrink-0 opacity-60" aria-label="Bu rolde kapalı" />}
-                {active && (
-                  <motion.span layoutId="active-nav" transition={NAV_SPRING} aria-hidden="true"
-                    className="absolute inset-x-1.5 bottom-0 h-[2.5px] rounded-full bg-turuncu min-[1180px]:inset-x-3" />
-                )}
-              </button>
+              <div key={group.title} className="grid gap-px">
+                <p className="px-2.5 pb-0.5 text-[10.5px] font-bold tracking-[0.06em] text-muted-foreground">{group.title}</p>
+                {entries.map(({ id, label, menuLabel = label, icon: Icon }) => {
+                  const active = id === activeId;
+                  const locked = !screenAccess(role, id);
+                  return (
+                    <button key={id} type="button" aria-current={active ? 'page' : undefined} title={label} onClick={() => onGo(id)}
+                      className={cn(NAV_BUTTON, active && 'font-bold text-foreground hover:bg-transparent')}>
+                      {active && (
+                        <motion.span layoutId="rail-active" transition={NAV_SPRING} aria-hidden="true"
+                          className="absolute inset-0 rounded-lg bg-[#0f3d6e]/9 dark:bg-white/10" />
+                      )}
+                      <span className="relative flex w-full min-w-0 items-center gap-2.5">
+                        <Icon className={cn('size-4 shrink-0', active && 'text-turuncu')} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate">{menuLabel}</span>
+                        {locked
+                          ? <Lock className="size-3.5 shrink-0 opacity-60" aria-label="Bu rolde kapalı" />
+                          : <NavMeta id={id} pulse={pulse} />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
-        </motion.nav>
+        </nav>
+        {screenAccess(role, 'floors') && <BuildingPulse pulse={pulse} shares={shares} onOpen={() => onGo('floors')} />}
+      </motion.div>
+
+      <div className="grid shrink-0 gap-2 border-t border-border p-3 pb-2">
+        <button type="button" onClick={onAssistant} aria-label="Odak Asistanı" aria-keyshortcuts="Alt+A"
+          className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-turuncu/35 bg-turuncu/8 px-2.5 text-[13px] font-bold text-foreground hover:bg-turuncu/14">
+          <Sparkles className="size-3.5 shrink-0 text-turuncu" aria-hidden="true" />
+          Odak Asistanı
+          <kbd className="ml-auto text-muted-foreground">Alt+A</kbd>
+        </button>
+        <div className="grid grid-cols-[1fr_1.15fr_1.1fr] gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Rol seçici">
+          {ROLE_LIST.map((r) => (
+            <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === role} onClick={() => onRole(r)}
+              className="relative h-7 min-w-0 cursor-pointer rounded-md text-[11.5px] font-semibold text-muted-foreground hover:text-foreground aria-pressed:font-bold aria-pressed:text-foreground">
+              {r === role && (
+                <motion.span layoutId="active-role" transition={{ duration: 0.16, ease: EASE_OUT }} aria-hidden="true"
+                  className="absolute inset-0 rounded-md bg-card shadow-sm dark:bg-white/12" />
+              )}
+              <span className="relative">{ROLE_SHORT[r]}</span>
+            </button>
+          ))}
+        </div>
+        <DataStatus count={pulse.customers} onOpen={can(role, 'manageSystem') ? () => onGo('admin') : null} />
       </div>
-    </motion.div>
+    </LayoutGroup>
   );
 }
 
+const KEY_HINTS = [['↑↓', 'Gezin'], ['↵', 'Aç'], ['Esc', 'Kapat']];
+
 /**
- * Ctrl+K paleti: ad veya ID ile ilk 8 müşteri (role göre maskeli) ve ekran geçişi.
+ * Ctrl+K paleti: ad veya ID ile ilk 8 müşteri (role göre maskeli), ekran geçişi ve hızlı işlemler.
  * Süzme burada yapılır (Türkçe küçük harf), cmdk yalnız klavye gezinmesini sağlar.
  */
-function CommandPalette({ open, onOpenChange, container, theme, role, customers, screens, onPickCustomer, onPickScreen }) {
+function PaletteView({ ui, open, onOpenChange, container, theme, role, customers, screens, actions, onPickCustomer, onPickScreen }) {
+  const { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } = ui;
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState('');
+  // Palet kapalıyken de bağlı kalır (çıkış animasyonu için); her açılışta arama sıfırlanır.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setQuery('');
+      setPicked('');
+    }
+  }
   const q = lower(query);
   const matches = q
     ? customers.filter((c) => lower(c.fullName).includes(q) || lower(c.customerId).includes(q))
       .slice(0, 8).map((c) => maskCustomerForRole(c, role))
     : [];
   const pages = screens.filter((s) => !q || lower(s.label).includes(q));
-  const values = [...matches.map((c) => c.customerId), ...pages.map((s) => `screen:${s.id}`)];
+  const commands = actions.filter((a) => !q || lower(a.label).includes(q));
+  const values = [...matches.map((c) => c.customerId), ...pages.map((s) => `screen:${s.id}`), ...commands.map((a) => `action:${a.id}`)];
   // Sorgu değişince seçim ilk sonuca döner; Enter onu açar.
   const selected = values.includes(picked) ? picked : values[0] ?? '';
 
@@ -195,16 +354,17 @@ function CommandPalette({ open, onOpenChange, container, theme, role, customers,
       onOpenChange={onOpenChange}
       container={container}
       title="Hızlı arama"
-      description="Öğrenci adı, müşteri ID veya ekran adı yazın."
+      description="Öğrenci adı, müşteri ID, ekran veya işlem adı yazın."
       commandProps={{ shouldFilter: false, value: selected, onValueChange: setPicked }}
     >
-      <CommandInput value={query} onValueChange={(v) => { setQuery(v); setPicked(''); }} placeholder="Öğrenci adı, ID veya ekran…" />
+      <CommandInput value={query} onValueChange={(v) => { setQuery(v); setPicked(''); }} placeholder="Öğrenci, ID, ekran veya işlem…" />
       <CommandList>
-        <CommandEmpty>Eşleşen öğrenci veya ekran yok.</CommandEmpty>
+        <CommandEmpty>Eşleşen öğrenci, ekran veya işlem yok.</CommandEmpty>
         {matches.length > 0 && (
           <CommandGroup heading="Müşteriler">
             {matches.map((c) => (
               <CommandItem key={c.customerId} value={c.customerId} onSelect={() => onPickCustomer(c.customerId)}>
+                <span className="odak-crm odak-inline" data-theme={theme}><CustomerAvatar id={c.customerId} name={c.fullName} size="sm" /></span>
                 <span className="grid min-w-0 flex-1">
                   <span className="truncate font-semibold">{c.fullName} <span className="font-medium text-muted-foreground">· {c.customerId}</span></span>
                   <span className="truncate text-xs text-muted-foreground">{c.phone || '—'} · {c.email || '—'}</span>
@@ -224,7 +384,28 @@ function CommandPalette({ open, onOpenChange, container, theme, role, customers,
             ))}
           </CommandGroup>
         )}
+        {commands.length > 0 && (
+          <CommandGroup heading="Hızlı İşlemler">
+            {commands.map(({ id, label, icon: Icon, run }) => (
+              <CommandItem key={id} value={`action:${id}`} onSelect={run}>
+                <Icon className="text-muted-foreground" aria-hidden="true" />
+                {label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
       </CommandList>
+      <div className="flex items-center gap-2 border-t border-border px-4 py-2 text-[11px] font-medium text-muted-foreground">
+        {KEY_HINTS.map(([keys, label], i) => (
+          <Fragment key={label}>
+            {i > 0 && <span aria-hidden="true">·</span>}
+            <span className="flex items-center gap-1.5">
+              <kbd className="rounded border border-border bg-background/60 px-1.5 font-odak font-bold leading-4 text-foreground">{keys}</kbd>
+              {label}
+            </span>
+          </Fragment>
+        ))}
+      </div>
     </CommandDialog>
   );
 }
@@ -255,27 +436,34 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [focus, setFocus] = useState(null);
   const [theme, setTheme] = useState(readTheme);
-  /** null: kapalı. `host`: açık bir yerel <dialog> varsa palet onun içine açılır. */
-  const [search, setSearch] = useState(null);
+  /** `host`: açık bir yerel <dialog> varsa palet onun içine açılır; çıkış animasyonu boyunca korunur. */
+  const [search, setSearch] = useState({ open: false, host: undefined });
   const [assistantOpen, setAssistantOpen] = useState(false);
   const data = useStore();
   const { Customers } = data;
+  const desktop = useIsDesktop();
+  const pulse = useLivePulse(data);
+  const [period, setPeriod] = useState(null);
+  const shares = useFloorShares(data, period);
 
   const visible = SCREENS.filter((s) => s.id !== 'admin' || can(role, 'manageSystem'));
   const screen = visible.find((s) => s.id === screenId) ?? visible[0];
   const access = screenAccess(role, screen.id);
   const canSearch = Boolean(screenAccess(role, 'customers'));
-  const searchOpen = Boolean(search) && canSearch;
+  const searchOpen = search.open && canSearch;
+  const closeSearch = () => setSearch((s) => ({ ...s, open: false }));
+  // Seçimle ekran değişirse ev sahibi <dialog> DOM'dan kalkar; kopuk düğümde animasyon bitmeyeceği için palet hemen sökülür.
+  const dismissSearch = () => setSearch((s) => ({ open: false, host: s.host ? null : undefined }));
 
   const openSearch = () => {
     setDrawerOpen(false);
     setAssistantOpen(false);
-    setSearch({ host: Array.from(document.querySelectorAll('dialog[open]')).at(-1) });
+    setSearch({ open: true, host: Array.from(document.querySelectorAll('dialog[open]')).at(-1) });
   };
 
   const openAssistant = () => {
     setDrawerOpen(false);
-    setSearch(null);
+    closeSearch();
     setAssistantOpen(true);
   };
 
@@ -290,18 +478,21 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const media = window.matchMedia(DESKTOP);
-    const onChange = () => media.matches && setDrawerOpen(false);
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
+    if (desktop) setDrawerOpen(false);
+  }, [desktop]);
+
+  const [commandUi, setCommandUi] = useState(null);
+  useEffect(() => {
+    // İndirme başarısız olursa bir sonraki açma isteğinde yeniden denenir.
+    if (!commandUi) loadCommand().then(setCommandUi, () => {});
+  }, [commandUi, search]);
 
   useEffect(() => {
     if (!canSearch) return undefined;
     const onKey = (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k') return;
       e.preventDefault();
-      if (searchOpen) setSearch(null);
+      if (searchOpen) closeSearch();
       else openSearch();
     };
     window.addEventListener('keydown', onKey);
@@ -312,17 +503,16 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.code !== 'KeyA') return;
-      if (!assistantOpen && !search && document.querySelector('dialog[open]')) return;
+      if (!assistantOpen && !searchOpen && document.querySelector('dialog[open]')) return;
       e.preventDefault();
       if (assistantOpen) setAssistantOpen(false);
       else openAssistant();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [assistantOpen, search]);
+  }, [assistantOpen, searchOpen]);
 
   const dark = theme === 'dark';
-  const themeLabel = dark ? 'Gündüz Odak temasına geç' : 'Gece Odak temasına geç';
   const toggleTheme = () => {
     const next = dark ? 'light' : 'dark';
     setTheme(next);
@@ -335,7 +525,7 @@ export default function App() {
 
   const changeRole = (next) => {
     setRole(next);
-    setSearch(null);
+    closeSearch();
     setFocus(null);
     if (screenId === 'admin' && !can(next, 'manageSystem')) setScreenId('overview');
   };
@@ -346,111 +536,122 @@ export default function App() {
     setDrawerOpen(false);
   };
 
+  // Rapor, Yönetici Paneli çizilip palet kapandıktan sonra yazdırılır (en çok 5 sn beklenir).
+  const [printPending, setPrintPending] = useState(false);
+  useEffect(() => {
+    if (!printPending) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const ready = document.querySelector('[data-report="overview"] .recharts-surface') && !document.querySelector('[cmdk-root]');
+      tries += 1;
+      if (!ready && tries < 50) return;
+      clearInterval(timer);
+      setPrintPending(false);
+      if (ready) window.print();
+    }, 100);
+    return () => clearInterval(timer);
+  }, [printPending]);
+
+  const quickActions = [
+    { id: 'theme', label: dark ? 'Gündüz Odak temasına geç' : 'Gece Odak temasına geç', icon: dark ? Sun : Moon,
+      run: () => { closeSearch(); toggleTheme(); } },
+    // Açık bir yerel <dialog> asistan panelinin üstünde kalacağından o sırada sunulmaz.
+    !search.host && { id: 'assistant', label: 'Odak Asistanı’nı aç', icon: Sparkles, run: openAssistant },
+    ...ROLE_LIST.filter((r) => r !== role).map((r) => (
+      { id: `role-${r}`, label: `Rol değiştir: ${ROLE_SHORT[r]}`, icon: UserRound, run: () => { dismissSearch(); changeRole(r); } }
+    )),
+    screenAccess(role, 'overview') && { id: 'print', label: 'Yönetici Raporu Yazdır / PDF', icon: Printer,
+      run: () => { dismissSearch(); if (screen.id !== 'overview') go('overview'); setPrintPending(true); } },
+  ].filter(Boolean);
+
+  const rail = (
+    <RailContent items={visible} activeId={screen.id} role={role} pulse={pulse} shares={shares} dark={dark} onToggleTheme={toggleTheme} onGo={go}
+      onSearch={canSearch ? openSearch : null} onAssistant={openAssistant} onRole={changeRole} />
+  );
+
   return (
     <MotionConfig reducedMotion="user">
     <TooltipProvider>
-      <div className="odak-crm" data-theme={theme}>
-        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-          <SheetContent side="left" className="w-60 border-r-0">
-            <SheetTitle className="sr-only">Ana menü</SheetTitle>
-            <SheetDescription className="sr-only">Ekranlar arasında geçiş yapın.</SheetDescription>
-            <DrawerNav items={visible} activeId={screen.id} role={role} count={Customers.length} onGo={go} />
-          </SheetContent>
-        </Sheet>
+      <div className="odak-crm ok-shell" data-theme={theme}>
+        {desktop ? (
+          // layoutRoot: yapışkan panelde kayan vurgu sayfa kaydırmasından etkilenmez.
+          <motion.aside layoutRoot aria-label="Kenar paneli"
+            className="ok-rail sticky top-3 m-3 mr-0 flex h-[calc(100vh-24px)] w-[264px] shrink-0 flex-col rounded-2xl border border-border bg-card/95 shadow-sm backdrop-blur-md">
+            {rail}
+          </motion.aside>
+        ) : (
+          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <SheetContent side="left" className="w-[min(288px,88vw)]"
+              onOpenAutoFocus={(e) => { e.preventDefault(); e.currentTarget.focus(); }}>
+              <SheetTitle className="sr-only">Ana menü</SheetTitle>
+              <SheetDescription className="sr-only">Ekran, rol ve tema seçimi.</SheetDescription>
+              <div className="odak-crm odak-inline" data-theme={theme}>{rail}</div>
+            </SheetContent>
+          </Sheet>
+        )}
 
-        <header className="flex h-12 shrink-0 flex-nowrap items-center gap-1.5 bg-sidebar px-2 text-white sm:gap-2 sm:px-4">
-          <button type="button" className={cn(TOOL_BUTTON, 'w-8 min-[901px]:hidden')} onClick={() => setDrawerOpen(true)} aria-label="Menüyü aç">
-            <Menu className="size-5" aria-hidden="true" />
-          </button>
-          <div className="flex shrink-0 items-center gap-2">
-            <Emblem />
-            <strong className="whitespace-nowrap font-marka text-[15px] font-semibold max-[359px]:sr-only sm:text-[17px]">Odak 10,5</strong>
-          </div>
-          <DataStatus compact count={Customers.length} onOpen={can(role, 'manageSystem') ? () => go('admin') : null}
-            className="ml-1 hidden h-6 rounded-full px-2.5 min-[901px]:flex" />
-
-          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
-            <div className="hidden shrink-0 gap-0.5 rounded-lg bg-white/10 p-0.5 sm:flex" role="group" aria-label="Rol seçici">
-              {ROLE_LIST.map((r) => (
-                <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === role} onClick={() => changeRole(r)}
-                  className="relative h-7 cursor-pointer whitespace-nowrap rounded-md px-2.5 text-xs font-semibold text-white/70 hover:text-white aria-pressed:text-[#0f3d6e]">
-                  {r === role && (
-                    <motion.span layoutId="active-role" transition={{ duration: 0.16, ease: EASE_OUT }} aria-hidden="true"
-                      className="absolute inset-0 rounded-md bg-white shadow-sm" />
-                  )}
-                  <span className="relative">{ROLE_SHORT[r]}</span>
-                </button>
-              ))}
-            </div>
-            <select aria-label="Rol seçici" title={role} value={role} onChange={(e) => changeRole(e.target.value)}
-              className="h-8 shrink-0 rounded-md border-white/20 bg-sidebar px-1.5 py-0 text-xs font-semibold text-white sm:hidden">
-              {ROLE_LIST.map((r) => <option key={r} value={r}>{ROLE_SHORT[r]}</option>)}
-            </select>
-
-            {canSearch && (
-              <button type="button" className={cn(TOOL_BUTTON, 'w-8 sm:w-auto sm:px-2.5')} onClick={openSearch}
-                aria-label="Ara" aria-keyshortcuts="Control+K Meta+K">
-                <Search className="size-3.5" aria-hidden="true" />
-                <span className="hidden md:inline">Ara</span>
-                <kbd className="hidden rounded border border-white/25 px-1 font-odak text-[10.5px] font-semibold text-white/70 lg:inline">Ctrl+K</kbd>
+        <div className="flex w-full min-w-0 flex-1 flex-col self-stretch">
+          {!desktop && (
+            <header className="ok-topbar sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b border-border bg-card/90 px-2 backdrop-blur-md">
+              <button type="button" className={ICON_BUTTON} onClick={() => setDrawerOpen(true)} aria-label="Menüyü aç">
+                <Menu className="size-5" aria-hidden="true" />
               </button>
-            )}
-
-            <button type="button" className={cn(TOOL_BUTTON, 'w-8 sm:w-auto sm:px-2.5')} onClick={openAssistant}
-              aria-label="Odak Asistanı" aria-keyshortcuts="Alt+A" title="Odak Asistanı (Alt+A)">
-              <Sparkles className="size-3.5 text-turuncu" aria-hidden="true" />
-              <span className="hidden md:inline">Asistan</span>
-            </button>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button type="button" className={cn(TOOL_BUTTON, 'w-8')} onClick={toggleTheme} aria-label={themeLabel}>
-                  {dark ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+              <Emblem />
+              <strong className="ml-1 whitespace-nowrap font-marka text-[16px] font-semibold">Odak 10,5</strong>
+              <span className="ml-auto" />
+              {canSearch && (
+                <button type="button" className={ICON_BUTTON} onClick={openSearch} aria-label="Ara" aria-keyshortcuts="Control+K Meta+K">
+                  <Search className="size-4" aria-hidden="true" />
                 </button>
-              </TooltipTrigger>
-              <TooltipContent>{themeLabel}</TooltipContent>
-            </Tooltip>
-          </div>
-        </header>
+              )}
+              <button type="button" className={ICON_BUTTON} onClick={openAssistant} aria-label="Odak Asistanı" aria-keyshortcuts="Alt+A">
+                <Sparkles className="size-4 text-turuncu" aria-hidden="true" />
+              </button>
+              <ThemeButton dark={dark} onToggle={toggleTheme} />
+            </header>
+          )}
 
-        <NavStrip items={visible} activeId={screen.id} role={role} title={screen.label} onGo={go} />
-
-        <main className="ok-content">
-          <ErrorBoundary key={`${screen.id}-${role}`}>
-            {/* Geçiş Suspense içinde: ekran parçası yüklendikten sonra oynar. */}
-            <Suspense fallback={<p className="py-10 text-center text-sm text-muted-foreground" role="status">Ekran yükleniyor…</p>}>
-              <motion.div key={`${screen.id}-${role}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}>
-                {access ? (
-                  <screen.Component key={focus?.ids ? focus.at : 'screen'} role={role} readOnly={access === 'read'} onNavigate={go} focus={focus} animate={chartAnimation} />
-                ) : (
-                  <EmptyState
-                    icon={Lock}
-                    title="Bu ekran rolünüze kapalı"
-                    description={`${role} rolü ${screen.label} ekranını görüntüleyemez. Üst bardan yetkili bir role geçebilirsiniz.`}
-                  />
-                )}
-              </motion.div>
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+          <main className="ok-content">
+            <h1 className="mb-4 text-balance text-[20px]! min-[960px]:text-[24px]! print:hidden">{screen.label}</h1>
+            <ErrorBoundary key={`${screen.id}-${role}`}>
+              {/* Geçiş Suspense içinde: ekran parçası yüklendikten sonra oynar. */}
+              <Suspense fallback={<p className="py-10 text-center text-sm text-muted-foreground" role="status">Ekran yükleniyor…</p>}>
+                <motion.div key={`${screen.id}-${role}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}>
+                  {access ? (
+                    <screen.Component key={focus?.ids ? focus.at : 'screen'} role={role} readOnly={access === 'read'} onNavigate={go} focus={focus} animate={chartAnimation} onPeriodChange={setPeriod}
+                      onOpenAssistant={() => setAssistantOpen(true)} />
+                  ) : (
+                    <EmptyState
+                      icon={Lock}
+                      title="Bu ekran rolünüze kapalı"
+                      description={`${role} rolü ${screen.label} ekranını görüntüleyemez. Rol seçiciden yetkili bir role geçebilirsiniz.`}
+                    />
+                  )}
+                </motion.div>
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
 
         {/* key={role}: rol değişince önceki rolün sohbeti tamamen silinir. */}
         <Suspense fallback={null}>
           <OdakAssistant key={role} open={assistantOpen} onOpenChange={setAssistantOpen} data={data} role={role} onNavigate={go} />
         </Suspense>
 
-        {searchOpen && (
-          <CommandPalette
-            open
-            onOpenChange={(open) => !open && setSearch(null)}
+        {commandUi && search.host !== null && (
+          <PaletteView
+            ui={commandUi}
+            open={searchOpen}
+            onOpenChange={(open) => !open && closeSearch()}
             container={search.host}
             theme={theme}
             role={role}
             customers={Customers}
             screens={visible.filter((s) => screenAccess(role, s.id))}
-            onPickCustomer={(customerId) => { setSearch(null); go('customers', { customerId, at: Date.now() }); }}
-            onPickScreen={(id) => { setSearch(null); go(id); }}
+            actions={quickActions}
+            onPickCustomer={(customerId) => { dismissSearch(); go('customers', { customerId, at: Date.now() }); }}
+            onPickScreen={(id) => { dismissSearch(); go(id); }}
           />
         )}
       </div>

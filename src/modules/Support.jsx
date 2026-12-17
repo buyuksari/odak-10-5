@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import AnimatedNumber from '../components/AnimatedNumber.jsx';
+import { CustomerAvatar } from '../components/CustomerAvatar.jsx';
 import { CustomerPicker } from '../components/CustomerPicker.jsx';
 import { DataTable } from '../components/DataTable.jsx';
+import EChart from '../components/EChart.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { SearchFilterBar } from '../components/SearchFilterBar.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
-import { fmtDateTime } from '../components/format.js';
+import { fmtDateTime, lower } from '../components/format.js';
 import { useAction } from '../components/useAction.jsx';
 import { useStore } from '../services/useStore.js';
 import { createTicket, newIdempotencyKey, transitionTicket } from '../services/crmActions.js';
@@ -33,6 +37,73 @@ const SLA_ROWS = PRIORITIES.map((p) => ({
   id: p, priority: PRIORITY_LABELS[p], response: `${SLA_POLICY[p].response} sa`, resolution: `${SLA_POLICY[p].resolution} sa`,
 }));
 
+/** Canvas CSS değişkeni okuyamaz; seri renkleri temaya göre burada seçilir. */
+const subscribeTheme = (notify) => {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributeFilter: ['data-odak-theme'] });
+  return () => observer.disconnect();
+};
+const useDark = () => useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.odakTheme === 'dark');
+const OPEN_COLOR = '#ee5406';
+const DONE_COLORS = ['#1f5a48', '#34b388'];
+
+/** Yığılmış yatay bar: açık + çözülen = kategori toplamı. Seçim varken diğer satırlar soluklaşır. */
+function categoryOption(categories, selected, dark) {
+  const bar = (name, color, pick) => ({
+    name, type: 'bar', stack: 'total', barWidth: 18, cursor: 'pointer',
+    data: categories.map((c) => ({ value: pick(c), itemStyle: { color, opacity: selected && selected !== c.name ? 0.3 : 1 } })),
+  });
+  return {
+    grid: { left: 4, right: 36, top: 4, bottom: 4 },
+    xAxis: { type: 'value', show: false },
+    yAxis: {
+      type: 'category', inverse: true, triggerEvent: true, data: categories.map((c) => c.name),
+      axisLine: { show: false },
+      axisLabel: { color: dark ? '#f4f7fb' : '#18222f', fontSize: 12, fontWeight: 600 },
+    },
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
+    series: [
+      bar('Açık / İşlemde', OPEN_COLOR, (c) => c.open),
+      {
+        ...bar('Çözüldü / Kapalı', DONE_COLORS[dark ? 1 : 0], (c) => c.count - c.open),
+        label: {
+          show: true, position: 'right', color: dark ? '#f4f7fb' : '#18222f', fontWeight: 700,
+          formatter: ({ dataIndex }) => String(categories[dataIndex].count),
+        },
+      },
+    ],
+  };
+}
+
+function CategoryCard({ categories, selected, onSelect }) {
+  const dark = useDark();
+  const option = useMemo(() => categoryOption(categories, selected, dark), [categories, selected, dark]);
+  const toggle = (name) => onSelect(selected === name ? '' : name);
+  return (
+    <Card className={CARD}>
+      <div>
+        <h2>Kategori dağılımı</h2>
+        <p className="text-xs text-muted-foreground">Kategoriye tıklayınca kayıtlar süzülür; tekrar tıklayınca süzme kalkar.</p>
+      </div>
+      <EChart option={option} height={230} label="Kategoriye göre açık ve çözülen destek kayıtları"
+        onChartClick={(p) => toggle(p.componentType === 'yAxis' ? p.value : p.name)} />
+      <ul className="ok-legend">
+        <li><i style={{ background: OPEN_COLOR }} aria-hidden="true" />Açık / İşlemde</li>
+        <li><i style={{ background: DONE_COLORS[dark ? 1 : 0] }} aria-hidden="true" />Çözüldü / Kapalı</li>
+      </ul>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kategoriye göre süz">
+        {categories.map((c) => (
+          <button key={c.name} type="button" aria-pressed={selected === c.name} onClick={() => toggle(c.name)}
+            className="rounded-full border border-border px-2.5 py-1 text-xs tabular-nums hover:border-foreground/30 aria-pressed:border-foreground aria-pressed:bg-foreground/8 aria-pressed:font-bold">
+            {c.name} · {percent(c.share)} · {c.open} açık
+          </button>
+        ))}
+      </div>
+      <p className="mt-auto text-xs text-muted-foreground">Kategori konu ön ekinden türetilir. Destek kaydında kat bilgisi tutulmaz.</p>
+    </Card>
+  );
+}
+
 function Metric({ label, value, hint }) {
   return (
     <div className="grid min-w-0 content-start gap-1">
@@ -43,7 +114,7 @@ function Metric({ label, value, hint }) {
   );
 }
 
-function TicketForm({ role, onDone }) {
+function TicketForm({ role, onDone, onCancel }) {
   const { Customers } = useStore();
   const { run, notice, clear } = useAction(role);
   const [key] = useState(newIdempotencyKey);
@@ -77,7 +148,10 @@ function TicketForm({ role, onDone }) {
       <label className="ok-field">Konu<input required value={form.detail} onChange={(e) => set({ detail: e.target.value })} placeholder="Örn. sessiz katta konuşma" /></label>
       <p className="ok-muted">Konuya kişisel veri yazmayın.</p>
       {notice}
-      <div><Button type="submit" disabled={!form.customerId}>Talebi kaydet</Button></div>
+      <div className="ok-actions">
+        <Button type="submit" disabled={!form.customerId}>Talebi kaydet</Button>
+        <Button variant="outline" onClick={onCancel}>Vazgeç</Button>
+      </div>
     </form>
   );
 }
@@ -85,6 +159,7 @@ function TicketForm({ role, onDone }) {
 export default function Support({ role, onNavigate }) {
   const data = useStore();
   const { run, notice } = useAction(role);
+  const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
   const [category, setCategory] = useState('');
@@ -95,36 +170,38 @@ export default function Support({ role, onNavigate }) {
   const stats = useMemo(() => computeSupport(data, appNow()), [data]);
   const names = useMemo(() => new Map(data.Customers.map((c) => [c.customerId, c.fullName])), [data.Customers]);
 
+  const q = lower(query);
   const rows = data.Tickets
     .map((t) => ({ ...t, category: ticketCategory(t.subject), sla: ticketSla(t, now) }))
     .filter((t) => (!status || t.status === status) && (!priority || t.priority === priority)
-      && (!category || t.category === category) && (!onlyBreached || t.sla.breached))
+      && (!category || t.category === category) && (!onlyBreached || t.sla.breached)
+      && (lower(t.subject).includes(q) || lower(t.ticketId).includes(q) || lower(names.get(t.customerId)).includes(q)))
     .sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt));
 
-  const select = (label, value, onChange, options) => (
-    <label className="ok-field">{label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Tümü</option>
-        {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-      </select>
-    </label>
-  );
+  const dirty = Boolean(query || status || priority || category || onlyBreached);
+  const resetFilters = () => { setQuery(''); setStatus(''); setPriority(''); setCategory(''); setOnlyBreached(false); };
 
   const columns = [
-    { key: 'ticketId', label: 'No' },
+    { key: 'ticketId', label: 'No', sortable: true },
     { key: 'subject', label: 'Konu' },
     {
-      key: 'customerId', label: 'Müşteri', render: (t) => {
+      key: 'customerId', label: 'Müşteri', sortValue: (t) => names.get(t.customerId), render: (t) => {
         const name = names.get(t.customerId);
-        if (!name || !onNavigate || !screenAccess(role, 'customers')) return name ?? '—';
+        if (!name) return '—';
         return (
-          <button type="button" className="ok-link" onClick={() => onNavigate('customers', { customerId: t.customerId, at: Date.now() })}>{name}</button>
+          <span className="flex items-center gap-2">
+            <CustomerAvatar id={t.customerId} name={name} />
+            {onNavigate && screenAccess(role, 'customers')
+              ? <button type="button" className="ok-link" onClick={() => onNavigate('customers', { customerId: t.customerId, at: Date.now() })}>{name}</button>
+              : name}
+          </span>
         );
       },
     },
-    { key: 'priority', label: 'Öncelik', render: (t) => <StatusBadge status={t.priority} /> },
-    { key: 'status', label: 'Durum', render: (t) => <StatusBadge status={t.status} /> },
-    { key: 'openedAt', label: 'Açılış', render: (t) => fmtDateTime(t.openedAt) },
+    // Artan: Düşük → Acil; durum iş akışı sırasıyla.
+    { key: 'priority', label: 'Öncelik', sortValue: (t) => PRIORITIES.length - PRIORITIES.indexOf(t.priority), render: (t) => <StatusBadge status={t.priority} /> },
+    { key: 'status', label: 'Durum', sortValue: (t) => STATUS.ticket.indexOf(t.status), render: (t) => <StatusBadge status={t.status} /> },
+    { key: 'openedAt', label: 'Açılış', sortValue: (t) => Date.parse(t.openedAt), render: (t) => fmtDateTime(t.openedAt) },
     {
       key: 'sla', label: 'SLA', render: (t) => (
         <>
@@ -135,7 +212,7 @@ export default function Support({ role, onNavigate }) {
         </>
       ),
     },
-    { key: 'satisfactionScore', label: 'Memnuniyet', render: (t) => (t.satisfactionScore ? `${t.satisfactionScore}/5` : 'Ölçülmedi') },
+    { key: 'satisfactionScore', label: 'Memnuniyet', sortValue: (t) => t.satisfactionScore ?? -1, render: (t) => (t.satisfactionScore ? `${t.satisfactionScore}/5` : 'Ölçülmedi') },
     {
       key: 'actions', label: 'İşlem', render: (t) => (NEXT[t.status] ? (
         <Button size="sm" className="h-7 px-2.5 text-xs" onClick={() => {
@@ -161,49 +238,35 @@ export default function Support({ role, onNavigate }) {
           </div>
           <DataTable caption="SLA politikası" columns={SLA_COLUMNS} rows={SLA_ROWS} rowKey="id" />
           <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <Metric label="Acil SLA uyum oranı" value={percent(stats.urgentCompliance.value)}
+            <Metric label="Acil SLA uyum oranı"
+              value={<AnimatedNumber value={stats.urgentCompliance.value} format={{ style: 'percent', maximumFractionDigits: 1 }} />}
               hint={`${stats.urgentCompliance.numerator} / ${stats.urgentCompliance.denominator} acil kayıtta ilk yanıt ≤ ${SLA_POLICY.urgent.response} sa`} />
             <Metric label="Gürültü şikâyeti / 1.000 ziyaret"
-              value={stats.noisePerThousand.value === null ? '—' : one.format(stats.noisePerThousand.value)}
+              value={<AnimatedNumber value={stats.noisePerThousand.value} format={{ maximumFractionDigits: 1 }} />}
               hint={`Fizibilite göstergesi · ${stats.noisePerThousand.numerator} şikâyet / ${stats.noisePerThousand.denominator.toLocaleString('tr-TR')} ziyaret (müşteri-günü)`} />
           </dl>
         </Card>
-        <Card className={CARD}>
-          <h2>Kategori dağılımı</h2>
-          <ul className="grid gap-3.5">
-            {stats.categories.map((c) => (
-              <li key={c.name} className="grid gap-1">
-                <div className="flex justify-between gap-3 text-[13px]">
-                  <strong className="min-w-0">{c.name}</strong>
-                  <span className="whitespace-nowrap tabular-nums">{c.count} · {percent(c.share)}</span>
-                </div>
-                <span className="block h-2 overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
-                  <i className="block h-full rounded-full bg-(--odak-grafik)" style={{ width: `${(c.share ?? 0) * 100}%` }} />
-                </span>
-                <span className="text-xs text-muted-foreground">{c.open} açık kayıt</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-auto text-xs text-muted-foreground">Kategori konu ön ekinden türetilir. Destek kaydında kat bilgisi tutulmaz.</p>
-        </Card>
+        <CategoryCard categories={stats.categories} selected={category} onSelect={setCategory} />
       </div>
 
-      <Card className={CARD}>
+      <Card className={`${CARD} ok-dense`}>
         <h2>Destek kayıtları ({rows.length.toLocaleString('tr-TR')})</h2>
-        <div className="grid items-end gap-2.5 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
-          {select('Durum', status, setStatus, STATUS.ticket.map((s) => [s, STATUS_LABELS[s]]))}
-          {select('Öncelik', priority, setPriority, PRIORITIES.map((p) => [p, PRIORITY_LABELS[p]]))}
-          {select('Kategori', category, setCategory, TICKET_CATEGORIES.map((c) => [c.name, c.name]))}
-          <label className="ok-switch h-9"><input type="checkbox" checked={onlyBreached} onChange={(e) => setOnlyBreached(e.target.checked)} />Yalnız SLA ihlali</label>
-        </div>
+        <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Konu, no veya müşteri ara"
+          filters={[
+            { id: 'status', label: 'Durum', value: status, options: STATUS.ticket.map((s) => [s, STATUS_LABELS[s]]), onChange: setStatus },
+            { id: 'priority', label: 'Öncelik', value: priority, options: PRIORITIES.map((p) => [p, PRIORITY_LABELS[p]]), onChange: setPriority },
+            { id: 'category', label: 'Kategori', value: category, options: TICKET_CATEGORIES.map((c) => c.name), onChange: setCategory },
+          ]}
+          extra={<label className="ok-switch whitespace-nowrap"><input type="checkbox" checked={onlyBreached} onChange={(e) => setOnlyBreached(e.target.checked)} />Yalnız SLA ihlali</label>}
+          onReset={dirty ? resetFilters : undefined} />
         {message && <p className="ok-note is-success" role="status">{message}</p>}
         {notice}
-        <DataTable caption="Destek kayıtları" columns={columns} rows={rows} rowKey="ticketId"
+        <DataTable resetKey={`${query}|${status}|${priority}|${category}|${onlyBreached}`} caption="Destek kayıtları" columns={columns} rows={rows} rowKey="ticketId"
           emptyTitle="Eşleşen destek kaydı yok" emptyText="Filtreleri değiştirin." />
       </Card>
 
       <Modal wide open={creating} title="Yeni talep" onClose={() => setCreating(false)}>
-        {creating && <TicketForm role={role} onDone={(text) => { setCreating(false); setMessage(text); }} />}
+        {creating && <TicketForm role={role} onCancel={() => setCreating(false)} onDone={(text) => { setCreating(false); setMessage(text); }} />}
       </Modal>
     </div>
   );

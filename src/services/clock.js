@@ -1,10 +1,10 @@
 /**
- * Uygulama saati. Veri dönemi 31.10.2026'da bittiği için yazma işlemleri dönem sonu
+ * Uygulama saati. Veri dönemi 31.12.2026'da bittiği için yazma işlemleri dönem sonu
  * gününe (12:00) sabitlenir ve gerçek geçen süre kadar ilerler; dönemi aşmaz.
  */
 import { DATA_PERIOD } from '../domain/constants.js';
 
-let base = Date.parse('2026-10-31T12:00:00+03:00');
+let base = Date.parse('2026-12-31T12:00:00+03:00');
 const LOADED = Date.now();
 const TZ = 3 * 3_600_000;
 

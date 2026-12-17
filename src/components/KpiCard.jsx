@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import AnimatedNumber from './AnimatedNumber.jsx';
 
 const number = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -14,7 +15,7 @@ const TONES = {
 };
 
 /** delta: { kind: 'percent' | 'point', change: number | null }. */
-function Delta({ delta, previousLabel, goodWhen }) {
+export function Delta({ delta, previousLabel, goodWhen }) {
   if (delta.change === null) {
     return <p className="text-[11.5px] text-muted-foreground">Kıyas yok{previousLabel ? ` · Önceki ${previousLabel}` : ''}</p>;
   }
@@ -52,7 +53,7 @@ function Sparkline({ points, label }) {
 }
 
 /** Formül ve kaynak: üzerine gelince veya dokununca açılır; kart boyu değişmez. */
-function InfoTip({ label, info, hint }) {
+export function InfoTip({ label, info, hint }) {
   const [open, setOpen] = useState(false);
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
@@ -75,8 +76,9 @@ function InfoTip({ label, info, hint }) {
 /**
  * value null/undefined ise "—" gösterilir; hesaplama çağıran tarafta canlı veriden yapılır.
  * hint kart gövdesinde yer almaz: ⓘ içinde (ve ipucu basılamadığı için yalnız çıktıda) görünür.
+ * flow: { value, format } verilirse sayı, değişince akarak güncellenir; value yine metin karşılığıdır.
  */
-export function KpiCard({ label, value, hint, info, delta, previousLabel, goodWhen, flat, trend, badge, className, children }) {
+export function KpiCard({ label, value, hint, info, delta, previousLabel, goodWhen, flat, trend, badge, flow, className, children }) {
   const missing = value === null || value === undefined;
   const Box = flat ? 'article' : Card;
   return (
@@ -87,7 +89,7 @@ export function KpiCard({ label, value, hint, info, delta, previousLabel, goodWh
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className={cn('whitespace-nowrap font-odak font-bold tracking-tight tabular-nums text-foreground', flat ? 'text-xl leading-7' : 'text-2xl leading-8', missing && 'opacity-45')}>
-        {missing ? '—' : value}
+        {missing ? '—' : flow ? <AnimatedNumber value={flow.value} format={flow.format} /> : value}
         </p>
         {badge}
       </div>

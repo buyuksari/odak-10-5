@@ -129,7 +129,7 @@ erDiagram
 | OrderItems | Birim fiyat satış anında sabitlenir; `discountKurus` satır toplamına uygulanır. |
 | Memberships | Yenileme yeni satırdır (`renewsMembershipId`). İptal/yenilememe = churn. |
 | Reservations | Kat–kaynak uyumu: 1 ve 3 → `masa`, 2 → `grup_odasi`/`deneme`. Aynı kat + `resourceId` için `confirmed/completed` kayıtlar çakışamaz; uç uca saatler serbesttir. `no_show` ayrı raporlanır. |
-| LockerAssignments | Dolaplar 3. kattadır; aynı dolaba tarih çakışan atama yapılamaz (`dataQuality.js` kontrol eder). |
+| LockerAssignments | Dolaplar 2. kattadır (`floor: 3`); aynı dolaba tarih çakışan atama yapılamaz (`dataQuality.js` kontrol eder). |
 | Interactions | Temas kaydı (kanal, tür, zaman). |
 | Tickets | `urgent` kayıtlarda ilk yanıt ≤ 2 saat. `satisfactionScore` yalnızca müşteri verdiyse dolar. |
 | Campaigns / CampaignEvents | Yalnızca ilgili kanalda izni açık, anonim olmayan müşteri hedeflenir. |

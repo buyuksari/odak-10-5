@@ -42,9 +42,9 @@ function validOrders(data) {
 
 // ---- RFM ---------------------------------------------------------------------
 export const RFM_PERIODS = Object.freeze([
-  { id: 'ytd', label: 'Yılbaşından', from: '2026-01-01', to: '2026-10-31' },
-  { id: '6m', label: 'Son 6 Ay', from: '2026-05-01', to: '2026-10-31' },
-  { id: '3m', label: 'Son 3 Ay', from: '2026-08-01', to: '2026-10-31' },
+  { id: 'ytd', label: 'Yılbaşından', from: DATA_PERIOD.start.slice(0, 10), to: DATA_PERIOD.end.slice(0, 10) },
+  { id: '6m', label: 'Son 6 Ay', from: '2026-07-01', to: '2026-12-31' },
+  { id: '3m', label: 'Son 3 Ay', from: '2026-10-01', to: '2026-12-31' },
 ]);
 
 /** R: son alışverişten bu yana tam gün (üst sınır dahil). */

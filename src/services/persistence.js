@@ -5,10 +5,11 @@
 import { SCHEMA, validateRecord } from '../domain/schema.js';
 import { runDataQuality } from '../domain/dataQuality.js';
 import { DEFAULT_SEED } from '../data/generator.js';
+import { resourceIds } from '../domain/constants.js';
 
 export const STORAGE_KEY = 'odak_crm_v1';
 const FORMAT = 'odak-crm-backup';
-const VERSION = 1;
+const VERSION = 2;
 
 const defaultStorage = () => {
   try {
@@ -47,6 +48,10 @@ function parseStructure(jsonText) {
     }
   }
   if (errors.length) return { ok: false, errors };
+
+  // Eski kaynak kodlu (ör. K3-M01) kayıtlar geçersizdir: açılışta temiz sentetik veriye düşülür.
+  const unknown = backup.data.Reservations.find((r) => !resourceIds(r.floor, r.resourceType).includes(r.resourceId));
+  if (unknown) return { ok: false, errors: [`Reservations: tanınmayan kaynak kodu ${unknown.resourceId} (${unknown.reservationId})`] };
 
   const data = Object.fromEntries(tables.map((t) => [t, backup.data[t]]));
   for (const table of tables.filter((t) => SCHEMA[t].appendOnly)) data[table].forEach(Object.freeze);

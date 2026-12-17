@@ -8,7 +8,7 @@ const DialogPortal = DialogPrimitive.Portal;
 const DialogClose = DialogPrimitive.Close;
 
 function DialogOverlay({ className, ...props }) {
-  return <DialogPrimitive.Overlay className={cn('fixed inset-0 z-50 bg-black/55', className)} {...props} />;
+  return <DialogPrimitive.Overlay className={cn('odak-overlay fixed inset-0 z-50 bg-black/45 backdrop-blur-[3px]', className)} {...props} />;
 }
 
 /** `container`: açık bir yerel <dialog> üstünde göstermek için portal hedefi. */
@@ -17,7 +17,7 @@ function DialogContent({ className, children, container, showCloseButton = true,
     <DialogPortal container={container}>
       <DialogOverlay />
       <DialogPrimitive.Content
-        className={cn('fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-popover p-5 text-left font-odak text-popover-foreground shadow-2xl outline-none', className)}
+        className={cn('odak-dialog fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-border bg-popover p-5 text-left font-odak text-popover-foreground shadow-2xl outline-none', className)}
         {...props}
       >
         {children}

@@ -5,4 +5,11 @@ dist
 
 .claude/settings.local.json
 
-.claude/settings.local.json
+# Playwright geçici görüntüleri
+.playwright-mcp/
+
+# Tasarım inceleme kareleri
+.impeccable/review/
+
+# Referans kat fotoğrafları (build dışı)
+referans-katlar/

@@ -58,9 +58,9 @@ const reservation = await crm.createReservation(
     customerId,
     floor: 2,
     resourceType: 'grup_odasi', // masa | grup_odasi | deneme
-    resourceId: 'K2-O01',       // K1-M01..12, K2-O01..04, K2-DNM01..30, K3-M01..40
-    startsAt: '2026-10-31T18:00:00+03:00',
-    endsAt: '2026-10-31T19:00:00+03:00',
+    resourceId: 'K1-O01',       // floor 1: ZK-M01..12 · floor 2: K1-O01..04, K1-DNM01..30 · floor 3: K2-M01..40
+    startsAt: '2026-12-31T18:00:00+03:00',
+    endsAt: '2026-12-31T19:00:00+03:00',
   },
   { idempotencyKey: `web-rezervasyon-${crypto.randomUUID()}` },
 );
@@ -74,7 +74,7 @@ await crm.updateConsent(
 
 Sınırlar:
 
-- Uygulama saati ve rezervasyonlar örnek veri dönemine (en geç `2026-10-31`) bağlıdır.
+- Uygulama saati ve rezervasyonlar örnek veri dönemine (en geç `2026-12-31`) bağlıdır.
 - Sentetik olmayan ad/telefon girilirse 1. veri kalitesi testi kalır ve o durumun yedeği geri yüklenemez.
 
 ## 3. Canlıya geçmeden sunucuya taşınması gerekenler

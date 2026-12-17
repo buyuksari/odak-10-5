@@ -3,9 +3,9 @@
 ## Proje Kimliği
 - Marka: **Odak 10,5** (Bandırma'da 7/24 hedefli 3 katlı çalışma kütüphanesi & kafe; çalışma biçimine göre ayrıştırılmış odak deneyimi).
 - Katlar (kanonik adlar):
-  - `1. Kat - Sosyal Odak`: kafe, konuşmalı masalar, bahçe
-  - `2. Kat - Üretim ve Sınav`: yalıtımlı grup odaları, YKS/KPSS deneme oturumları
-  - `3. Kat - Derin Odak`: sessiz bireysel masalar, ücretli şifreli dolaplar
+  - `Zemin Kat - Kafe & Bahçe` (kod `ZK`, iç `floor: 1`): kafe, konuşmalı masalar, bahçe
+  - `1. Kat - Üretim ve Sınav` (kod `K1`, iç `floor: 2`): yalıtımlı grup odaları, YKS/KPSS deneme oturumları
+  - `2. Kat - Derin Odak` (kod `K2`, iç `floor: 3`): sessiz bireysel masalar, ücretli şifreli dolaplar
 - Dil: Arayüz ve dokümantasyon tamamen Türkçe.
 
 ## Marka Renkleri ve İzole Tema
@@ -29,7 +29,7 @@
 7. Yönetim & Sistem (yalnızca `Yönetici` rolünde görünür: RBAC matrisi, Audit Log, Veri Kalitesi, JSON Yedekleme)
 
 ## Veri Bütünlüğü, Muhasebe ve KVKK Kuralları
-- Tarihler: Standart **ISO 8601** (UTC/offset tutarlı). Veri dönemi `2026-01-01` – `2026-10-31`; varsayılan panel dönemi Ekim 2026.
+- Tarihler: Standart **ISO 8601** (UTC/offset tutarlı). Veri dönemi `2026-01-01` – `2026-12-31` (01.01–31.12.2026); varsayılan panel dönemi Aralık 2026.
 - Para: Tüm tutarlar **kuruş cinsinden tamsayı (`integer`)** saklanır, arayüzde TL olarak biçimlendirilir.
 - İşlem ayrımları: `completed`, `cancelled`, `refunded`, `partial_refund` ve rezervasyonda `no_show` ayrı tutulur. İptaller net satışa katılmaz; iade net gelirden düşülür; aynı iptal/iade iki kez düşülmez.
 - Kayıp ayrımı: Abonelik iptali/yenilememe = **gerçek kayıp (churn)**; sözleşmesiz günlük/kafe müşterisinin uzun süre gelmemesi = **pasifleşme riski**.

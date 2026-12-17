@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Coffee, Plus, Trash2 } from 'lucide-react';
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import AnimatedNumber from '../components/AnimatedNumber.jsx';
+import { CustomerAvatar } from '../components/CustomerAvatar.jsx';
 import { CustomerPicker } from '../components/CustomerPicker.jsx';
 import { DataTable } from '../components/DataTable.jsx';
+import EChart from '../components/EChart.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { SearchFilterBar } from '../components/SearchFilterBar.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -17,7 +20,7 @@ import { useStore } from '../services/useStore.js';
 import {
   cancelMembership, cancelOrder, createOrder, newIdempotencyKey, refundOrder, renewMembership, updateProductPrice,
 } from '../services/crmActions.js';
-import { CATEGORIES } from '../domain/catalog.js';
+import { CATEGORIES, getProduct } from '../domain/catalog.js';
 import { CHANNELS } from '../domain/constants.js';
 import { can, screenAccess } from '../domain/roles.js';
 import { calcLineTotal, calcOrderNet, formatTL, safeRatio } from '../domain/rules.js';
@@ -47,14 +50,15 @@ function CustomerLink({ customerId, role, onNavigate, children }) {
   );
 }
 
-function Select({ label, value, options, onChange }) {
+/** Tablo hücresi: avatar + müşteri adı; kayıtsız satışta nötr kafe ikonu. */
+function CustomerCell({ customerId, name, role, onNavigate }) {
   return (
-    <label className="ok-field">{label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Tümü</option>
-        {Object.entries(options).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-      </select>
-    </label>
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      {customerId
+        ? <CustomerAvatar id={customerId} name={name ?? ''} />
+        : <span className="ok-avatar" aria-hidden="true"><Coffee className="size-3.5" /></span>}
+      <CustomerLink customerId={customerId} role={role} onNavigate={onNavigate}>{name}</CustomerLink>
+    </span>
   );
 }
 
@@ -62,26 +66,106 @@ function Summary({ role }) {
   const data = useStore();
   const current = usePanelKpis(data);
   const month = data.Orders.filter((o) => o.createdAt.slice(0, 7) === PANEL.from.slice(0, 7));
-  const count = (n) => n.toLocaleString('tr-TR');
+  const money = (kurus) => ({ value: Number.isInteger(kurus) ? kurus / 100 : null, format: { style: 'currency', currency: 'TRY' } });
   const stats = [
-    ['Geçerli sipariş', count(current.validOrderCount)],
-    ['İptal edilen', count(month.filter((o) => o.status === 'cancelled').length)],
-    ['Aktif abonelik', count(data.Memberships.filter((m) => m.status === 'active').length)],
+    ['Geçerli sipariş', { value: current.validOrderCount }],
+    ['İptal edilen', { value: month.filter((o) => o.status === 'cancelled').length }],
+    ['Aktif abonelik', { value: data.Memberships.filter((m) => m.status === 'active').length }],
     ...(can(role, 'viewFinance')
-      ? [['Net satış', formatTL(current.netSalesKurus)], ['Ortalama sipariş', formatTL(current.aovKurus)], ['MRR', formatTL(current.mrrKurus)]]
+      ? [['Net satış', money(current.netSalesKurus)], ['Ortalama sipariş', money(current.aovKurus)], ['MRR', money(current.mrrKurus)]]
       : []),
   ];
   return (
-    <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {stats.map(([label, value]) => (
-          <Card key={label} className="min-w-0 gap-1 border-border/80 p-4 shadow-xs">
-            <h3 className="text-xs font-medium text-muted-foreground">{label}</h3>
-            <p className="break-words text-2xl font-bold leading-8 tracking-tight tabular-nums">{value}</p>
-          </Card>
-        ))}
-      </div>
-    </>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {stats.map(([label, number]) => (
+        <Card key={label} className="min-w-0 gap-1 border-border/80 p-4 shadow-xs">
+          <h3 className="text-xs font-medium text-muted-foreground">{label}</h3>
+          <p className="text-lg font-bold leading-8 tracking-tight tabular-nums sm:text-2xl"><AnimatedNumber {...number} /></p>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+const monthShort = new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: 'UTC' });
+
+/** Veri döneminin her ayı için ay sonu kesiti. MRR yalnız finans yetkisinde hesaplanır. */
+function monthEnds(data, finance) {
+  const year = Number(PANEL.from.slice(0, 4));
+  const recurring = new Set(data.Memberships.map((m) => m.productId)
+    .filter((id) => data.Products.find((p) => p.id === id)?.recurring || getProduct(id)?.recurring));
+  return Array.from({ length: Number(PANEL.to.slice(5, 7)) }, (_, i) => {
+    const mm = String(i + 1).padStart(2, '0');
+    const lastDay = new Date(Date.UTC(year, i + 1, 0)).getUTCDate();
+    const end = Date.parse(`${year}-${mm}-${lastDay}T23:59:59.999+03:00`);
+    return {
+      month: monthShort.format(new Date(Date.UTC(year, i, 1))),
+      active: data.Memberships.filter((m) => recurring.has(m.productId)
+        && Date.parse(m.startsAt) <= end && Date.parse(m.cancelledAt ?? m.endsAt) > end).length,
+      mrrKurus: finance ? computeDashboard(data, { from: `${year}-${mm}-01`, to: `${year}-${mm}-${lastDay}` }).current.mrrKurus : null,
+    };
+  });
+}
+
+/** MRR ve adet ayrı panellerdedir (ortak ay ekseni); iki ölçek tek eksene bindirilmez. */
+function trendOption(rows, finance) {
+  const panels = [
+    ...(finance ? [{ name: 'MRR', data: rows.map((r) => r.mrrKurus / 100), format: (v) => `₺${compact.format(v)}` }] : []),
+    { name: 'Aktif abonelik', data: rows.map((r) => r.active), format: (v) => v.toLocaleString('tr-TR') },
+  ];
+  const grids = finance ? [{ top: 26, height: 130 }, { top: 196, height: 74 }] : [{ top: 26, bottom: 26 }];
+  return {
+    grid: grids.map((g) => ({ ...g, left: 48, right: 14 })),
+    xAxis: panels.map((_, i) => ({
+      type: 'category', gridIndex: i, boundaryGap: false, data: rows.map((r) => r.month),
+      axisLabel: { show: i === panels.length - 1, interval: 0, fontSize: 10.5 },
+    })),
+    yAxis: panels.map((p, i) => ({
+      type: 'value', gridIndex: i, splitNumber: finance && i ? 2 : 3, minInterval: 1,
+      // Panel başlığı eksen adıdır: paylaşılan sarmalayıcıda title bileşeni yok.
+      name: finance && i === 0 ? 'MRR (TL)' : 'Aktif abonelik (adet)', nameGap: 10,
+      nameTextStyle: { align: 'left', padding: [0, 0, 0, -44], fontSize: 11, fontWeight: 700 },
+      axisLabel: { fontSize: 11, formatter: p.format },
+    })),
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    tooltip: {
+      trigger: 'axis', confine: true,
+      formatter: (points) => {
+        const r = rows[points[0].dataIndex];
+        return [`${r.month} sonu`, finance ? `MRR <strong>${formatTL(r.mrrKurus)}</strong>` : null,
+          `<strong>${r.active.toLocaleString('tr-TR')}</strong> aktif abonelik`].filter(Boolean).join('<br/>');
+      },
+    },
+    series: panels.map((p, i) => ({
+      name: p.name, type: 'line', xAxisIndex: i, yAxisIndex: i, data: p.data,
+      symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.5 }, areaStyle: { opacity: 0.14 },
+    })),
+  };
+}
+
+function SubscriptionTrend({ finance, animate }) {
+  const data = useStore();
+  const rows = useMemo(() => monthEnds(data, finance), [data, finance]);
+  const option = useMemo(() => trendOption(rows, finance), [rows, finance]);
+  const year = PANEL.from.slice(0, 4);
+  const title = finance ? 'Aylık Abonelik & MRR Trendi' : 'Aylık Abonelik Trendi';
+  return (
+    <Card className="min-w-0 gap-3">
+      <CardHeader>
+        <h2 className="text-sm!">{title}</h2>
+        <p className="text-xs text-muted-foreground">Oca–Ara {year} · her ay sonunda süren yinelenen (aylık) abonelikler</p>
+      </CardHeader>
+      <CardContent>
+        <EChart option={option} height={finance ? 296 : 220} animate={animate} label={`${title}, Oca–Ara ${year}`} />
+        <table className="ok-sr-only">
+          <caption>{title}</caption>
+          <thead><tr><th scope="col">Ay</th><th scope="col">Aktif abonelik</th>{finance && <th scope="col">MRR</th>}</tr></thead>
+          <tbody>
+            {rows.map((r) => <tr key={r.month}><th scope="row">{r.month}</th><td>{r.active}</td>{finance && <td>{formatTL(r.mrrKurus)}</td>}</tr>)}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -215,13 +299,28 @@ function Insights({ role, onNavigate, animate }) {
   );
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="min-w-0 lg:col-span-2"><SubscriptionTrend finance={finance} animate={animate} /></div>
       <TopProducts finance={finance} rows={top} animate={animate} />
       <CustomerEconomy role={role} finance={finance} dashboard={dashboard} onNavigate={onNavigate} />
     </div>
   );
 }
 
-function OrderForm({ role, onDone }) {
+/** Kritik işlem: ilk tık yalnız satır içi onayı açar. Odak güvenli seçenekte (Vazgeç) başlar; Esc onayı kapatır. */
+function ConfirmButton({ children, onConfirm, ...props }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Button {...props} onClick={() => setAsking(true)}>{children}</Button>;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`${children} onayı`}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAsking(false); } }}>
+      <strong className="text-[13px]">Emin misiniz?</strong>
+      <Button size="sm" className={ACCENT} aria-label={`Evet, ${children}`} onClick={() => { setAsking(false); onConfirm(); }}>Evet</Button>
+      <Button size="sm" variant="outline" autoFocus onClick={() => setAsking(false)}>Vazgeç</Button>
+    </span>
+  );
+}
+
+function OrderForm({ role, onDone, onCancel }) {
   const { Customers, Products } = useStore();
   const { run, notice, clear } = useAction(role);
   const [key] = useState(newIdempotencyKey);
@@ -301,7 +400,10 @@ function OrderForm({ role, onDone }) {
       </div>
       <p className="ok-lead">Toplam: {formatTL(total)}</p>
       {notice}
-      <div><Button type="submit" disabled={!lines.every(productOf)}>Siparişi kaydet</Button></div>
+      <div className="ok-actions">
+        <Button type="submit" disabled={!lines.every(productOf)}>Siparişi kaydet</Button>
+        <Button variant="outline" onClick={onCancel}>Vazgeç</Button>
+      </div>
     </form>
   );
 }
@@ -357,12 +459,12 @@ function OrderDetail({ orderId, role, onNavigate }) {
             </label>
             <div className="ok-actions">
               <Button disabled={!amount.trim()} onClick={() => refund(parseTL(amount) ?? -1)}>Kısmi İade</Button>
-              <Button className={ACCENT} onClick={() => refund(undefined)}>Tam İade</Button>
+              <ConfirmButton className={ACCENT} onConfirm={() => refund(undefined)}>Tam İade</ConfirmButton>
             </div>
           </div>
           <div>
-            <Button variant="outline" disabled={order.status !== 'completed'}
-              onClick={() => run(cancelOrder, { orderId }, 'Sipariş iptal edildi')}>İptal Et</Button>
+            <ConfirmButton variant="outline" disabled={order.status !== 'completed'}
+              onConfirm={() => run(cancelOrder, { orderId }, 'Sipariş iptal edildi')}>İptal Et</ConfirmButton>
           </div>
           <p className="ok-muted">
             {order.status === 'completed'
@@ -403,28 +505,30 @@ function Orders({ role, onNavigate }) {
 
   return (
     <section className="ok-card">
-      <div>
-        <Button onClick={() => { setMessage(''); setCreating(true); }}>
-          <Plus className="size-3.5" aria-hidden="true" /> Yeni sipariş
-        </Button>
-      </div>
-      <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Sipariş no veya müşteri ara" />
-      <div className="ok-field-pair">
-        <Select label="Durum" value={status} options={ORDER_STATUS} onChange={setStatus} />
-        <Select label="Kanal" value={channel} options={Object.fromEntries(CHANNELS.map((c) => [c, c]))} onChange={setChannel} />
-      </div>
+      <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Sipariş no veya müşteri ara"
+        filters={[
+          { id: 'status', label: 'Durum', value: status, options: Object.entries(ORDER_STATUS), onChange: setStatus },
+          { id: 'channel', label: 'Kanal', value: channel, options: CHANNELS, onChange: setChannel },
+        ]}
+        count={`${rows.length.toLocaleString('tr-TR')} sipariş`}
+        onReset={query || status || channel ? () => { setQuery(''); setStatus(''); setChannel(''); } : undefined}
+        actions={(
+          <Button onClick={() => { setMessage(''); setCreating(true); }}>
+            <Plus className="size-3.5" aria-hidden="true" /> Yeni sipariş
+          </Button>
+        )} />
       {message && <p className="ok-note is-success" role="status">{message}</p>}
-      <DataTable caption="Siparişler" rows={rows} rowKey="orderId" emptyTitle="Eşleşen sipariş yok" emptyText="Aramayı veya filtreleri değiştirin."
+      <DataTable resetKey={`${query}|${status}|${channel}`} caption="Siparişler" rows={rows} rowKey="orderId" emptyTitle="Eşleşen sipariş yok" emptyText="Aramayı veya filtreleri değiştirin."
         columns={[
-          { key: 'orderId', label: 'Sipariş', render: (o) => <button type="button" className="ok-link" onClick={() => setSelected(o.orderId)}>{o.orderId}</button> },
-          { key: 'createdAt', label: 'Tarih', render: (o) => fmtDateTime(o.createdAt) },
-          { key: 'customerId', label: 'Müşteri', render: (o) => <CustomerLink customerId={o.customerId} role={role} onNavigate={onNavigate}>{nameOf(o)}</CustomerLink> },
-          { key: 'channel', label: 'Kanal' },
-          { key: 'net', label: 'Net', align: 'right', render: (o) => formatTL(amounts.get(o.orderId)) },
-          { key: 'status', label: 'Durum', render: (o) => <StatusBadge status={o.status} /> },
+          { key: 'orderId', label: 'Sipariş', sortable: true, render: (o) => <button type="button" className="ok-link" onClick={() => setSelected(o.orderId)}>{o.orderId}</button> },
+          { key: 'createdAt', label: 'Tarih', sortValue: (o) => Date.parse(o.createdAt), render: (o) => fmtDateTime(o.createdAt) },
+          { key: 'customerId', label: 'Müşteri', sortValue: nameOf, render: (o) => <CustomerCell customerId={o.customerId} name={nameOf(o)} role={role} onNavigate={onNavigate} /> },
+          { key: 'channel', label: 'Kanal', sortable: true },
+          { key: 'net', label: 'Net', align: 'right', sortValue: (o) => amounts.get(o.orderId), render: (o) => formatTL(amounts.get(o.orderId)) },
+          { key: 'status', label: 'Durum', sortValue: (o) => ORDER_STATUS[o.status], render: (o) => <StatusBadge status={o.status} /> },
         ]} />
       <Modal wide open={creating} title="Yeni sipariş" onClose={() => setCreating(false)}>
-        {creating && <OrderForm role={role} onDone={(text) => { setCreating(false); setMessage(text); }} />}
+        {creating && <OrderForm role={role} onCancel={() => setCreating(false)} onDone={(text) => { setCreating(false); setMessage(text); }} />}
       </Modal>
       <Modal wide open={Boolean(selected)} title={`Sipariş ${selected ?? ''}`} onClose={() => setSelected(null)}>
         {selected && <OrderDetail key={selected} orderId={selected} role={role} onNavigate={onNavigate} />}
@@ -436,32 +540,42 @@ function Orders({ role, onNavigate }) {
 function Subscriptions({ role, onNavigate }) {
   const data = useStore();
   const { run, notice } = useAction(role);
+  const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
-  const churn = usePanelKpis(data).subscriptionChurnRate;
-  const { mrrKurus } = usePanelKpis(data);
+  const { subscriptionChurnRate: churn, mrrKurus } = usePanelKpis(data);
   const names = new Map(data.Customers.map((c) => [c.customerId, c.fullName]));
   const products = new Map(data.Products.map((p) => [p.id, p.name]));
   const renewed = new Set(data.Memberships.filter((m) => m.renewsMembershipId && m.status !== 'cancelled').map((m) => m.renewsMembershipId));
-  const rows = data.Memberships.filter((m) => !status || m.status === status)
+  const q = lower(query);
+  const rows = data.Memberships.filter((m) => (!status || m.status === status)
+    && (lower(m.membershipId).includes(q) || lower(names.get(m.customerId)).includes(q) || lower(m.customerId).includes(q)))
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
 
   return (
-    <section className="ok-card">
-      <p>
-        <strong>{PANEL.label} churn (gerçek kayıp): </strong>
-        {churn.value === null ? '—' : `%${(churn.value * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`} ({churn.numerator}/{churn.denominator})
-        {can(role, 'viewFinance') && <> · <strong>MRR: </strong>{formatTL(mrrKurus)}</>}
-      </p>
-      <div className="ok-field-pair"><Select label="Durum" value={status} options={MEMBERSHIP_STATUS} onChange={setStatus} /></div>
+    <section className="ok-card ok-dense">
+      <ul className="flex flex-wrap gap-2" aria-label="Abonelik göstergeleri">
+        <li>
+          <Badge variant="secondary" className="gap-1.5 text-xs">
+            {PANEL.label} churn (gerçek kayıp) <strong className="tabular-nums">{percent(churn.value)} ({churn.numerator}/{churn.denominator})</strong>
+          </Badge>
+        </li>
+        {can(role, 'viewFinance') && (
+          <li><Badge variant="secondary" className="gap-1.5 text-xs">MRR <strong className="tabular-nums">{formatTL(mrrKurus)}</strong></Badge></li>
+        )}
+      </ul>
+      <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Abonelik no veya müşteri ara"
+        filters={[{ id: 'status', label: 'Durum', value: status, options: Object.entries(MEMBERSHIP_STATUS), onChange: setStatus }]}
+        count={`${rows.length.toLocaleString('tr-TR')} abonelik`}
+        onReset={query || status ? () => { setQuery(''); setStatus(''); } : undefined} />
       {notice}
-      <DataTable caption="Abonelikler" rows={rows} rowKey="membershipId" emptyTitle="Abonelik yok" emptyText="Filtreyi değiştirin."
+      <DataTable resetKey={`${query}|${status}`} caption="Abonelikler" rows={rows} rowKey="membershipId" emptyTitle="Abonelik yok" emptyText="Aramayı veya filtreyi değiştirin."
         columns={[
-          { key: 'membershipId', label: 'Abonelik' },
-          { key: 'customerId', label: 'Müşteri', render: (m) => <CustomerLink customerId={m.customerId} role={role} onNavigate={onNavigate}>{names.get(m.customerId)}</CustomerLink> },
-          { key: 'productId', label: 'Ürün', render: (m) => products.get(m.productId) },
-          { key: 'startsAt', label: 'Başlangıç', render: (m) => fmtDate(m.startsAt) },
-          { key: 'endsAt', label: 'Bitiş', render: (m) => fmtDate(m.endsAt) },
-          { key: 'status', label: 'Durum', render: (m) => <StatusBadge status={m.status} /> },
+          { key: 'membershipId', label: 'Abonelik', sortable: true },
+          { key: 'customerId', label: 'Müşteri', sortValue: (m) => names.get(m.customerId), render: (m) => <CustomerCell customerId={m.customerId} name={names.get(m.customerId)} role={role} onNavigate={onNavigate} /> },
+          { key: 'productId', label: 'Ürün', sortValue: (m) => products.get(m.productId), render: (m) => products.get(m.productId) },
+          { key: 'startsAt', label: 'Başlangıç', sortValue: (m) => Date.parse(m.startsAt), render: (m) => fmtDate(m.startsAt) },
+          { key: 'endsAt', label: 'Bitiş', sortValue: (m) => Date.parse(m.endsAt), render: (m) => fmtDate(m.endsAt) },
+          { key: 'status', label: 'Durum', sortValue: (m) => MEMBERSHIP_STATUS[m.status], render: (m) => <StatusBadge status={m.status} /> },
           {
             key: 'actions', label: 'İşlem', render: (m) => (
               <span className="flex items-center gap-1.5">
@@ -512,11 +626,11 @@ function Catalog({ role }) {
   const q = lower(query);
   const rows = Products.filter((p) => (!category || p.category === category) && lower(p.name).includes(q));
   const columns = [
-    { key: 'name', label: 'Ürün' },
+    { key: 'name', label: 'Ürün', sortable: true },
     { key: 'id', label: 'Kod' },
-    { key: 'category', label: 'Kategori' },
+    { key: 'category', label: 'Kategori', sortable: true },
     { key: 'revenueType', label: 'Muhasebe', render: (p) => (p.revenueType === 'deposit' ? 'Depozito (gelir sayılmaz)' : 'Satış geliri') },
-    { key: 'priceKurus', label: 'Fiyat', align: 'right', render: (p) => formatTL(p.priceKurus) },
+    { key: 'priceKurus', label: 'Fiyat', align: 'right', sortValue: (p) => p.priceKurus, render: (p) => formatTL(p.priceKurus) },
     ...(can(role, 'manageSystem')
       ? [{ key: 'edit', label: 'İşlem', render: (p) => <Button variant="outline" size="sm" onClick={() => { setMessage(''); setSelected(p); }}>Fiyat güncelle</Button> }]
       : []),
@@ -526,9 +640,10 @@ function Catalog({ role }) {
     <section className="ok-card">
       <h2>Ürün kataloğu ({rows.length}/{Products.length})</h2>
       <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Ürün ara"
-        filters={[{ id: 'category', label: 'Kategori', value: category, options: Object.values(CATEGORIES), onChange: setCategory }]} />
+        filters={[{ id: 'category', label: 'Kategori', value: category, options: Object.values(CATEGORIES), onChange: setCategory }]}
+        onReset={query || category ? () => { setQuery(''); setCategory(''); } : undefined} />
       {message && <p className="ok-note is-success" role="status">{message}</p>}
-      <DataTable columns={columns} rows={rows} rowKey="id" emptyTitle="Eşleşen ürün yok" emptyText="Aramayı veya kategori filtresini değiştirin." />
+      <DataTable resetKey={`${query}|${category}`} caption="Ürün kataloğu" columns={columns} rows={rows} rowKey="id" emptyTitle="Eşleşen ürün yok" emptyText="Aramayı veya kategori filtresini değiştirin." />
       <Modal open={Boolean(selected)} title={selected?.name ?? ''} onClose={() => setSelected(null)}>
         {selected && <PriceForm product={selected} role={role} onDone={(text) => { setSelected(null); setMessage(text); }} />}
       </Modal>

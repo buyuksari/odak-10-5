@@ -3,11 +3,11 @@
  * aynı seed her zaman birebir aynı veri setini üretir.
  */
 import { CATALOG, getProduct } from '../domain/catalog.js';
-import { CAPACITY, CONSENT_CHANNELS, DATA_PERIOD, URGENT_SLA_HOURS } from '../domain/constants.js';
+import { CAPACITY, CONSENT_CHANNELS, DATA_PERIOD, resourceIds, URGENT_SLA_HOURS } from '../domain/constants.js';
 import { ROLES } from '../domain/roles.js';
 import { calcLineTotal } from '../domain/rules.js';
 
-export const DEFAULT_SEED = 20261120;
+export const DEFAULT_SEED = 20261231;
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -15,16 +15,70 @@ const DAY = 24 * HOUR;
 const TZ = 3 * HOUR;
 const START = Date.parse(DATA_PERIOD.start);
 const END = Date.parse(DATA_PERIOD.end);
-const CONFIRMED_FROM = Date.parse('2026-10-27T00:00:00+03:00');
-const PASSIVE_CUTOFF = Date.parse('2026-09-25T00:00:00+03:00');
-/** Sınav dönemleri (Ocak, Mayıs, Haziran, Ekim) daha yoğun. */
-const MONTH_WEIGHT = [1.35, 0.85, 0.9, 1, 1.4, 1.45, 0.7, 0.75, 1, 1.35];
-const EXAM_MONTHS = [0, 4, 5, 9];
+/** Canlı an: uygulama saatiyle aynı. Satış, etkileşim ve destek kayıtları bu andan sonraya düşmez. */
+const NOW = Date.parse('2026-12-31T12:00:00+03:00');
+const LIVE_DAY = Date.parse('2026-12-31T00:00:00+03:00');
+const LAST_MONTH_FROM = Date.parse('2026-12-01T00:00:00+03:00');
+const AUTUMN_FROM = Date.parse('2026-09-01T00:00:00+03:00');
+const CONFIRMED_FROM = Date.parse('2026-12-28T00:00:00+03:00');
+const PASSIVE_CUTOFF = Date.parse('2026-11-25T00:00:00+03:00');
+/** Sınav dönemleri (Ocak, Mayıs, Haziran, Kasım, Aralık) daha yoğun. */
+const MONTH_WEIGHT = [1.25, 0.85, 0.9, 1, 1.35, 1.45, 0.7, 0.75, 1.05, 1.2, 1.35, 1.45];
+const EXAM_MONTHS = [0, 4, 5, 10, 11];
+/** Giriş, oda ve üyelik satışlarına kafe ürünü eklenme olasılığı. */
+const CAFE_ADDON = 0.31;
+/** Müşteri karması (toplam 800). */
+const SEGMENT_MIX = { one_off: 120, regular: 500, loyal: 90, passive: 90 };
+
+/** 31.12 canlı gün planı: [kaynak sırası, başlangıç saati, bitiş saati]. */
+const span = (numbers, from, to) => numbers.map((n) => [n, from, to]);
+const LIVE_PLAN = [
+  { floor: 3, resourceType: 'masa', slots: [
+    // 12.00'de dolu 17 sessiz masa; K2-M01 gece testi için boş.
+    ...span([2, 5, 9, 14, 21], 9, 13), ...span([3, 7, 11, 18], 10, 14), ...span([12, 16, 25, 29], 11, 15),
+    ...span([23, 31, 34, 38], 8, 14),
+    ...span([4, 8, 15], 8, 11), ...span([6, 10, 19, 27], 14, 18), ...span([13, 22], 18, 22),
+  ] },
+  // 8 oda bloğu; 12.00'de K1-O01 ve K1-O03 dolu, K1-O02 ve K1-O04 boş.
+  { floor: 2, resourceType: 'grup_odasi', slots: [
+    [1, 11, 13], [1, 15, 17], [2, 9, 11], [2, 14, 16], [3, 10, 13], [3, 18, 20], [4, 13, 15], [4, 19, 21],
+  ] },
+  { floor: 2, resourceType: 'deneme', slots: span([1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 17, 20, 23, 26], 10, 13) },
+  { floor: 1, resourceType: 'masa', slots: [
+    ...span([1, 4, 7], 10, 13), ...span([2, 9], 11, 14), ...span([3, 5], 14, 17), ...span([6], 9, 11),
+  ] },
+];
 
 const iso = (ms) => `${new Date(ms + TZ).toISOString().slice(0, 19)}+03:00`;
 const local = (ms) => new Date(ms + TZ); // getUTC* ile yerel saat okunur
 const pad = (n, w = 2) => String(n).padStart(w, '0');
-const clampEnd = (ms) => Math.min(ms, END);
+const clampEnd = (ms) => Math.min(ms, NOW);
+
+// Kurgusal ad-soyad havuzu. Uzunluklar (40, 41) aralarında asaldır: ilk 1.640 sırada çift tekrar etmez.
+const FIRST_NAMES = [
+  'Defne', 'Zeynep', 'Elif', 'Ecrin', 'Azra', 'Nehir', 'Ela', 'İrem', 'Sude', 'Ceren',
+  'Melis', 'Büşra', 'İlayda', 'Yağmur', 'Simge', 'Beyza', 'Gizem', 'Damla', 'Ece', 'Şevval',
+  'Yusuf', 'Eymen', 'Emir', 'Kerem', 'Mert', 'Arda', 'Berk', 'Efe', 'Kaan', 'Onur',
+  'Burak', 'Oğuz', 'Çağan', 'Barış', 'Umut', 'Ege', 'Alp', 'Tuna', 'Deniz', 'Furkan',
+];
+const LAST_NAMES = [
+  'Yılmaz', 'Kaya', 'Demir', 'Çelik', 'Şahin', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir',
+  'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek',
+  'Polat', 'Korkmaz', 'Çakır', 'Erdoğan', 'Acar', 'Güneş', 'Aktaş', 'Güler', 'Yalçın', 'Bulut',
+  'Keskin', 'Ünal', 'Turan', 'Gül', 'Işık', 'Kaplan', 'Avcı', 'Sarı', 'Tekin', 'Taş',
+  'Köse',
+];
+const ASCII = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
+
+/** Sıra numarasından deterministik sentetik kimlik; PRNG akışını kullanmaz. */
+export function syntheticIdentity(sequence) {
+  const i = sequence - 1;
+  const n = String(sequence).padStart(4, '0');
+  const fullName = `${FIRST_NAMES[(i * 7 + 3) % FIRST_NAMES.length]} ${LAST_NAMES[(i * 13 + 5) % LAST_NAMES.length]}`;
+  const slug = fullName.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (ch) => ASCII[ch]).replaceAll(' ', '.');
+  // 500 öneki gerçek operatöre ait değildir
+  return { fullName, phone: `500000${n}`, email: `${slug}${n}@ornek.invalid` };
+}
 
 /** mulberry32 */
 function createRandom(seed) {
@@ -71,15 +125,14 @@ export function generateDataset(seed = DEFAULT_SEED) {
 
   // ---- Müşteriler ----------------------------------------------------------
   const segments = rnd.shuffle([
-    ...Array(230).fill('one_off'), ...Array(310).fill('regular'),
-    ...Array(120).fill('loyal'), ...Array(140).fill('passive'),
+    ...Object.entries(SEGMENT_MIX).flatMap(([name, size]) => Array(size).fill(name)),
   ]);
   const people = segments
     .map((segment) => {
       const latest = { one_off: END - 2 * DAY, regular: END - 30 * DAY, loyal: END - 90 * DAY, passive: PASSIVE_CUTOFF - 40 * DAY }[segment];
       // Sadık ve düzenli müşterilerin bir bölümü yıl başından beri kayıtlı.
-      const createdAt = segment !== 'one_off' && rnd.chance(0.3) ? timeBetween(START, START + 45 * DAY, 0) : timeBetween(START, latest, 0.05);
-      const lastActive = segment === 'passive' ? Math.min(createdAt + rnd.int(20, 120) * DAY, PASSIVE_CUTOFF) : END;
+      const createdAt = segment !== 'one_off' && rnd.chance(0.45) ? timeBetween(START, START + 45 * DAY, 0) : timeBetween(START, latest, 0.05);
+      const lastActive = segment === 'passive' ? Math.min(createdAt + rnd.int(20, 120) * DAY, PASSIVE_CUTOFF) : NOW;
       return { segment, createdAt, lastActive };
     })
     .sort((a, b) => a.createdAt - b.createdAt);
@@ -87,9 +140,7 @@ export function generateDataset(seed = DEFAULT_SEED) {
     const n = pad(i + 1, 4);
     p.record = {
       customerId: `CUS-${n}`,
-      fullName: `Müşteri ${n}`,
-      phone: `500000${n}`, // 500 öneki gerçek operatöre ait değildir
-      email: `musteri${n}@ornek.invalid`,
+      ...syntheticIdentity(i + 1),
       channel: rnd.pick(['Web', 'Web', 'Resepsiyon', 'Resepsiyon', 'Resepsiyon', 'Telefon', 'WhatsApp']),
       status: 'active',
       createdAt: iso(p.createdAt),
@@ -112,6 +163,9 @@ export function generateDataset(seed = DEFAULT_SEED) {
     orders.push(order);
     return order;
   };
+  const CAFE = CATALOG.filter((p) => p.id.startsWith('PRD-KAF')).map((p) => p.id);
+  const cafeLine = () => line(rnd.pick(CAFE));
+  const addon = () => (rnd.chance(CAFE_ADDON) ? [cafeLine()] : []);
   const saleTotal = (order) =>
     order.lines.filter((l) => getProduct(l.productId).revenueType !== 'deposit').reduce((s, l) => s + calcLineTotal(l), 0);
   const refund = (order, amountKurus, at) => {
@@ -121,80 +175,126 @@ export function generateDataset(seed = DEFAULT_SEED) {
   // ---- Abonelikler ve dolaplar ---------------------------------------------
   const memberships = [];
   const assignments = [];
-  const lockerFreeAt = new Array(CAPACITY.floor3.lockers).fill(START);
   let founders = 0;
 
-  function subscribe(person, productId, firstStart, { renewChance, lockers = false }) {
+  function addPeriod(person, productId, start, previous, cancelAt = null) {
+    const end = start + getProduct(productId).membershipDays * DAY;
+    const lines = [line(productId)];
+    if (productId === 'PRD-GIR-04' && !previous && founders < 45 && start < Date.parse('2026-04-01T00:00:00+03:00')) {
+      lines.push(line('PRD-GIR-06'));
+      founders += 1;
+    }
+    const order = addOrder(person, start, [...lines, ...addon()]);
+    const membership = {
+      person, productId, order, previous, start, end, cancelledAt: cancelAt,
+      status: cancelAt ? 'cancelled' : end > NOW ? 'active' : 'expired',
+    };
+    memberships.push(membership);
+    return membership;
+  }
+
+  function subscribe(person, productId, firstStart, renewChance) {
     const days = getProduct(productId).membershipDays;
     let start = firstStart;
     let previous = null;
-    let lockerIndex = -1;
-    if (lockers) {
-      lockerIndex = lockerFreeAt.findIndex((free) => free <= start);
-      if (lockerIndex < 0) return;
-    }
-    while (start <= END) {
+    while (start <= NOW) {
       const end = start + days * DAY;
-      const lines = [line(productId)];
-      if (productId === 'PRD-GIR-04' && !previous && founders < 45 && start < Date.parse('2026-04-01T00:00:00+03:00')) {
-        lines.push(line('PRD-GIR-06'));
-        founders += 1;
-      }
-      const order = addOrder(person, start, lines);
       const cancelAt = start + rnd.int(3, days - 2) * DAY;
-      const cancelled = cancelAt <= END && rnd.chance(0.03);
-      const membership = {
-        person, productId, order, previous, start, end,
-        cancelledAt: cancelled ? cancelAt : null,
-        status: cancelled ? 'cancelled' : end > END ? 'active' : 'expired',
-      };
-      memberships.push(membership);
-      if (lockers) {
-        const until = cancelled ? cancelAt : end;
-        assignments.push({
-          person, order, start, end: until,
-          lockerNo: `D-${pad(lockerIndex + 1)}`,
-          status: cancelled ? 'released' : end > END ? 'active' : 'expired',
-        });
-        lockerFreeAt[lockerIndex] = until;
-      }
+      const cancelled = cancelAt <= NOW && rnd.chance(0.03);
+      previous = addPeriod(person, productId, start, previous, cancelled ? cancelAt : null);
       if (cancelled) {
         if (rnd.chance(0.5)) {
-          order.status = 'partial_refund';
-          refund(order, Math.round((saleTotal(order) * (end - cancelAt)) / (end - start)), cancelAt);
+          previous.order.status = 'partial_refund';
+          refund(previous.order, Math.round((calcLineTotal(previous.order.lines[0]) * (end - cancelAt)) / (end - start)), cancelAt);
         }
         return;
       }
       if (!rnd.chance(renewChance)) return;
-      previous = membership;
       start = end;
+    }
+  }
+
+  /** Kesintisiz aylık dolap zinciri; son dönem lastStart'ta başlar. */
+  function lockerChain(person, lockerNo, lastStart, periods) {
+    const month = getProduct('PRD-ALN-03').membershipDays * DAY;
+    let previous = null;
+    for (let k = periods - 1; k >= 0; k -= 1) {
+      const start = lastStart - k * month;
+      if (start < person.createdAt) continue;
+      previous = addPeriod(person, 'PRD-ALN-03', start, previous);
+      assignments.push({
+        person, order: previous.order, start, end: previous.end, lockerNo: `D-${pad(lockerNo)}`,
+        status: previous.end > NOW ? 'active' : 'expired',
+      });
     }
   }
 
   bySegment('loyal').forEach((p, i) => {
     const first = timeBetween(p.createdAt, p.createdAt + 25 * DAY);
-    const productId = i % 7 === 0 ? 'PRD-GIR-03' : 'PRD-GIR-04';
-    subscribe(p, productId, first, { renewChance: productId === 'PRD-GIR-03' ? 0.9 : 0.93 });
-    if (i % 5 < 2) subscribe(p, 'PRD-ALN-03', first + rnd.int(1, 20) * HOUR, { renewChance: 0.94, lockers: true });
+    const weekly = i % 7 === 0;
+    subscribe(p, weekly ? 'PRD-GIR-03' : 'PRD-GIR-04', first, weekly ? 0.92 : 0.97);
   });
+
+  // Canlı anda 31 dolu dolap: 6'sı 7 gün içinde biter. Ayrıca sona ermiş 14 geçmiş zincir.
+  const lockerPeople = rnd.shuffle(people.filter((p) => ['loyal', 'regular'].includes(p.segment)
+    && p.createdAt < NOW - 90 * DAY));
+  const lockerNumbers = rnd.shuffle(Array.from({ length: CAPACITY.floor3.lockers }, (_, i) => i + 1));
+  for (let i = 0; i < 45; i += 1) {
+    const live = i < 31;
+    const remaining = !live ? -rnd.int(9, 150) : i < 6 ? rnd.int(2, 6) : rnd.int(9, 29);
+    lockerChain(lockerPeople[i], lockerNumbers[i], NOW + (remaining - 30) * DAY - rnd.int(1, 3) * HOUR, rnd.int(2, 7));
+  }
+
   rnd.shuffle(bySegment('regular')).slice(0, 100).forEach((p) => {
-    const windows = DAYS.filter((d) => d.at >= p.createdAt && EXAM_MONTHS.includes(local(d.at).getUTCMonth()));
-    if (windows.length) subscribe(p, 'PRD-GIR-05', rnd.pick(windows).at + rnd.int(8, 20) * HOUR, { renewChance: 0.15 });
+    const windows = DAYS.filter((d) => d.at >= p.createdAt && d.at < LIVE_DAY && EXAM_MONTHS.includes(local(d.at).getUTCMonth()));
+    if (windows.length) subscribe(p, 'PRD-GIR-05', rnd.pick(windows).at + rnd.int(8, 20) * HOUR, 0.15);
   });
+
+  // Sonbaharda aylık üyeliğe geçen 12 düzenli müşteri.
+  rnd.shuffle(bySegment('regular').filter((p) => p.createdAt < AUTUMN_FROM && !memberships.some((m) => m.person === p)))
+    .slice(0, 12)
+    .forEach((p) => subscribe(p, 'PRD-GIR-04', timeBetween(AUTUMN_FROM, LAST_MONTH_FROM), 0.97));
 
   // ---- Rezervasyonlar ------------------------------------------------------
   const reservations = [];
   const booked = new Map(); // "kat|kaynak" -> [[başlangıç, bitiş]]
   const members = bySegment('regular', 'loyal');
-  const weekendDays = DAYS.filter((d) => [0, 6].includes(local(d.at).getUTCDay()));
+  const weekendDays = DAYS.filter((d) => [0, 6].includes(local(d.at).getUTCDay()) && d.at < LIVE_DAY);
+
+  function reserve(person, { floor, resourceType }, resourceId, start, end, status) {
+    const key = `${floor}|${resourceId}`;
+    booked.set(key, [...(booked.get(key) ?? []), [start, end]]);
+    const createdAt = clampEnd(Math.max(person.createdAt + MIN, start - rnd.int(1, 48) * HOUR));
+    let order = null;
+    if (resourceType !== 'masa') {
+      const productLine = resourceType === 'deneme' ? line('PRD-ALN-04') : line('PRD-ALN-01', (end - start) / HOUR);
+      order = addOrder(person, createdAt, [productLine, ...addon()], status === 'cancelled' ? { status: 'cancelled' } : {});
+    }
+    reservations.push({
+      person, order, createdAt, start, end, status, resourceId, floor, resourceType,
+      channel: rnd.pick(['Web', 'Web', 'Resepsiyon', 'Telefon', 'WhatsApp']),
+    });
+  }
+
+  // Canlı gün elle planlanır; rastgele rezervasyonlar 31.12'ye taşmaz.
+  const todays = rnd.shuffle(members.filter((p) => p.createdAt < LAST_MONTH_FROM));
+  let guest = 0;
+  for (const plan of LIVE_PLAN) {
+    for (const [n, from, to] of plan.slots) {
+      reserve(todays[guest++], plan, resourceIds(plan.floor, plan.resourceType)[n - 1],
+        LIVE_DAY + from * HOUR, LIVE_DAY + to * HOUR, 'confirmed');
+    }
+  }
+
   const kinds = [
-    { floor: 3, resourceType: 'masa', count: 780, ids: CAPACITY.floor3.reservableDesks, prefix: 'K3-M' },
-    { floor: 2, resourceType: 'grup_odasi', count: 210, ids: CAPACITY.floor2.groupRooms, prefix: 'K2-O' },
-    { floor: 2, resourceType: 'deneme', count: 220, ids: CAPACITY.floor2.examSeats, prefix: 'K2-DNM' },
+    { floor: 3, resourceType: 'masa', total: 630, hours: [2, 4] },
+    { floor: 2, resourceType: 'grup_odasi', total: 210, hours: [1, 3] },
+    { floor: 2, resourceType: 'deneme', total: 220 },
+    { floor: 1, resourceType: 'masa', total: 200, hours: [2, 5] },
   ];
   for (const kind of kinds) {
-    let made = 0;
-    while (made < kind.count) {
+    let made = reservations.filter((r) => r.floor === kind.floor && r.resourceType === kind.resourceType).length;
+    while (made < kind.total) {
       const person = rnd.pick(members);
       let start;
       let hours;
@@ -205,36 +305,22 @@ export function generateDataset(seed = DEFAULT_SEED) {
         start = rnd.pick(weighted) + rnd.pick([10, 14]) * HOUR;
         hours = 3;
       } else {
-        start = Math.floor(timeBetween(person.createdAt + 2 * HOUR, END - 6 * HOUR, 0.17) / HOUR) * HOUR;
-        hours = kind.resourceType === 'masa' ? rnd.int(2, 5) : rnd.int(1, 3);
+        start = Math.floor(timeBetween(person.createdAt + 2 * HOUR, LIVE_DAY - 5 * HOUR, 0.17) / HOUR) * HOUR;
+        hours = rnd.int(...kind.hours);
       }
       const end = start + hours * HOUR;
-      if (start < person.createdAt || end > END) continue;
-      const resourceId = `${kind.prefix}${pad(rnd.int(1, kind.ids))}`;
-      const key = `${kind.floor}|${resourceId}`;
-      const slots = booked.get(key) ?? [];
-      if (slots.some(([s, e]) => start < e && s < end)) continue;
-      booked.set(key, [...slots, [start, end]]);
+      if (start < person.createdAt || end > LIVE_DAY) continue;
+      const resourceId = rnd.pick(resourceIds(kind.floor, kind.resourceType));
+      if ((booked.get(`${kind.floor}|${resourceId}`) ?? []).some(([s, e]) => start < e && s < end)) continue;
 
       const roll = rnd.next();
       const status = roll < 0.1 ? 'cancelled' : start >= CONFIRMED_FROM ? 'confirmed' : roll < 0.17 ? 'no_show' : 'completed';
-      const createdAt = Math.max(person.createdAt + MIN, start - rnd.int(1, 48) * HOUR);
-      let order = null;
-      if (kind.resourceType !== 'masa') {
-        const productLine = kind.resourceType === 'deneme' ? line('PRD-ALN-04') : line('PRD-ALN-01', hours);
-        order = addOrder(person, createdAt, [productLine], status === 'cancelled' ? { status: 'cancelled' } : {});
-      }
-      reservations.push({
-        person, order, createdAt, start, end, status, resourceId,
-        floor: kind.floor, resourceType: kind.resourceType,
-        channel: rnd.pick(['Web', 'Web', 'Resepsiyon', 'Telefon', 'WhatsApp']),
-      });
+      reserve(person, kind, resourceId, start, end, status);
       made += 1;
     }
   }
 
-  // ---- Günlük satışlar (toplam ~2.500 siparişe tamamlanır) ------------------
-  const CAFE = CATALOG.filter((p) => p.id.startsWith('PRD-KAF')).map((p) => p.id);
+  // ---- Günlük satışlar (toplam ~2.600 siparişe tamamlanır) ------------------
   const standalone = [];
   function dailySale(person, at) {
     const lines = [];
@@ -242,23 +328,23 @@ export function generateDataset(seed = DEFAULT_SEED) {
     const roll = rnd.next();
     if (person && roll < 0.45) lines.push(line(hour >= 23 || hour < 7 ? 'PRD-GIR-02' : 'PRD-GIR-01', 1, rnd.chance(0.1) ? 0.1 : 0));
     else if (person && roll < 0.49) lines.push(line(rnd.pick(['PRD-ALN-02', 'PRD-ALN-05'])));
-    const cafeCount = lines.length ? (rnd.chance(0.35) ? 1 : 0) : rnd.int(1, 3);
+    const cafeCount = lines.length ? (rnd.chance(CAFE_ADDON) ? 1 : 0) : rnd.int(1, 3);
     rnd.shuffle(CAFE).slice(0, cafeCount).forEach((id) => lines.push(line(id, rnd.chance(0.15) ? 2 : 1)));
     standalone.push(addOrder(person, at, lines));
   }
-  const saleFor = (p) => dailySale(p, p.segment === 'one_off'
+  const saleFor = (p, until = NOW) => dailySale(p, p.segment === 'one_off'
     ? timeBetween(p.createdAt, p.createdAt + 2 * DAY)
-    : timeBetween(p.createdAt, p.lastActive));
+    : timeBetween(p.createdAt, Math.min(p.lastActive, until)));
 
   const ordered = new Set(orders.map((o) => o.person));
-  people.filter((p) => !ordered.has(p)).forEach(saleFor);
-  // Düzenli müşterilerin çoğu son 30 günde de uğramıştır.
-  bySegment('regular').filter(() => rnd.chance(0.5))
-    .forEach((p) => dailySale(p, timeBetween(Math.max(p.createdAt, END - 29 * DAY), END)));
+  people.filter((p) => !ordered.has(p)).forEach((p) => saleFor(p));
+  // Aboneliği olmayan düzenli müşterilerin çoğu Aralık'ta da uğramıştır.
+  bySegment('regular').filter((p) => !memberships.some((m) => m.person === p) && rnd.chance(0.72))
+    .forEach((p) => dailySale(p, timeBetween(Math.max(p.createdAt, LAST_MONTH_FROM), NOW)));
   const repeaters = [...bySegment('regular'), ...bySegment('regular'), ...bySegment('loyal'), ...bySegment('passive')];
-  while (orders.length < 2500) {
-    if (rnd.chance(0.07)) dailySale(null, timeBetween(START, END));
-    else saleFor(rnd.pick(repeaters));
+  while (orders.length < 2600) {
+    if (rnd.chance(0.07)) dailySale(null, timeBetween(START, NOW));
+    else saleFor(rnd.pick(repeaters), LAST_MONTH_FROM);
   }
 
   // ---- İptal ve iadeler ----------------------------------------------------
@@ -293,8 +379,8 @@ export function generateDataset(seed = DEFAULT_SEED) {
     for (const channel of CONSENT_CHANNELS) {
       const granted = rnd.chance({ sms: 0.62, email: 0.55, phone: 0.3 }[channel]);
       setConsent(person, channel, granted, person.createdAt, person.record.channel);
-      if (rnd.chance(0.04) && person.createdAt < END - 10 * DAY) {
-        changes.push({ person, channel, granted: !granted, at: timeBetween(person.createdAt + DAY, END) });
+      if (rnd.chance(0.04) && person.createdAt < NOW - 10 * DAY) {
+        changes.push({ person, channel, granted: !granted, at: timeBetween(person.createdAt + DAY, NOW) });
       }
     }
   }
@@ -306,7 +392,9 @@ export function generateDataset(seed = DEFAULT_SEED) {
     ['YKS Deneme Maratonu', 'sms', 'Sınav adayları', '05-04', 'completed', 320000],
     ['Haziran Gece Çalışması', 'email', 'Gece kullanıcıları', '06-02', 'completed', 140000],
     ['Geri Dön Kahvesi', 'sms', 'Pasifleşme riski', '09-07', 'completed', 180000],
-    ['Ekim Kurucu Üye Daveti', 'email', 'Sadık', '10-12', 'running', 110000],
+    ['Ekim Kurucu Üye Daveti', 'email', 'Sadık', '10-12', 'completed', 110000],
+    ['Vize Haftası Gece Daveti', 'sms', 'Gece kullanıcıları', '11-09', 'completed', 210000],
+    ['Final Zirvesi Kampı', 'email', 'Sınav adayları', '12-07', 'running', 260000],
   ];
   const campaigns = [];
   const events = [];
@@ -354,31 +442,29 @@ export function generateDataset(seed = DEFAULT_SEED) {
       if (order) event('converted', order.at, order);
     }
   }
-  applyChangesUntil(END);
+  applyChangesUntil(NOW);
 
   // ---- Etkileşimler ve destek ----------------------------------------------
   const interactions = Array.from({ length: 200 }, () => {
     const person = rnd.pick(people);
     const type = rnd.pick(['Bilgi talebi', 'Tur / ziyaret', 'Üyelik görüşmesi', 'Geri bildirim', 'Hatırlatma araması']);
-    return { person, type, channel: rnd.pick(['Web', 'Resepsiyon', 'Telefon', 'WhatsApp']), at: timeBetween(person.createdAt + MIN, END, 0.05) };
+    return { person, type, channel: rnd.pick(['Web', 'Resepsiyon', 'Telefon', 'WhatsApp']), at: timeBetween(person.createdAt + MIN, NOW, 0.05) };
   });
 
   const SUBJECTS = [
     'Gürültü: sessiz katta konuşma', 'Gürültü: grup odasından ses geliyor', 'Wi-Fi bağlantısı kopuyor',
     'Wi-Fi hızı düşük', 'Dolap şifresi açılmıyor', 'Dolap kapağı arızalı', 'Kafe siparişi gecikti', 'Kafe ürünü hatalı geldi',
   ];
-  const tickets = Array.from({ length: 120 }, (_, i) => {
-    const person = rnd.pick(members);
-    const urgent = i < 30;
-    const unresolved = i % 8 === 0;
-    const openedAt = unresolved
-      ? timeBetween(Math.max(person.createdAt + MIN, END - 12 * DAY), END - 8 * HOUR)
-      : timeBetween(person.createdAt + MIN, END - 7 * DAY);
-    const sla = URGENT_SLA_HOURS * 60;
-    const responseMin = urgent ? (i % 3 === 0 ? rnd.int(sla + 10, sla + 240) : rnd.int(5, sla - 5)) : rnd.int(15, 600);
-    const status = unresolved ? (i % 16 === 0 ? 'open' : 'in_progress') : rnd.chance(0.65) ? 'resolved' : 'closed';
-    const firstResponseAt = status === 'open' ? null : openedAt + responseMin * MIN;
-    const resolvedAt = unresolved ? null : firstResponseAt + rnd.int(1, 72) * HOUR;
+  // Çözülen 107 talep (27'si acil, 5'inde ilk yanıt geç): ortalama çözüm ~11 saat.
+  const sla = URGENT_SLA_HOURS * 60;
+  const tickets = Array.from({ length: 107 }, (_, i) => {
+    const person = rnd.pick(members.filter((p) => p.createdAt < NOW - 20 * DAY));
+    const urgent = i < 27;
+    const openedAt = timeBetween(person.createdAt + MIN, NOW - 7 * DAY);
+    const responseMin = urgent ? (i % 6 === 0 ? rnd.int(sla + 10, sla + 120) : rnd.int(5, sla - 5)) : rnd.int(15, 180);
+    const status = rnd.chance(0.65) ? 'resolved' : 'closed';
+    const firstResponseAt = openedAt + responseMin * MIN;
+    const resolvedAt = Math.max(firstResponseAt + 30 * MIN, openedAt + rnd.int(3, 19) * HOUR);
     // Puan yalnızca anketi yanıtlayan "çözüldü" kayıtlarında; kapalı kayıtlarda asla yok.
     const satisfactionScore = status === 'resolved' && rnd.chance(0.4) ? rnd.int(2, 5) : null;
     return {
@@ -386,16 +472,31 @@ export function generateDataset(seed = DEFAULT_SEED) {
       priority: urgent ? 'urgent' : rnd.pick(['low', 'normal', 'normal', 'high']),
     };
   });
+  // Açık 13 talep: [öncelik, canlı andan kaç saat önce, ilk yanıt dakikası | null]. İlk üçü SLA dışı.
+  const OPEN = [
+    ['urgent', 20, 200], ['high', 50, 120], ['normal', 100, 180],
+    ['urgent', 1, 20], ['urgent', 5, 40], ['high', 2, 30], ['high', 9, 60], ['normal', 3, null], ['normal', 7, null],
+    ['normal', 12, 120], ['normal', 18, 300], ['low', 4, null], ['low', 15, null],
+  ];
+  for (const [priority, age, responseMin] of OPEN) {
+    const openedAt = NOW - age * HOUR;
+    tickets.push({
+      person: rnd.pick(members.filter((p) => p.createdAt < openedAt)),
+      subject: rnd.pick(SUBJECTS), priority, status: responseMin === null ? 'open' : 'in_progress', openedAt,
+      firstResponseAt: responseMin === null ? null : openedAt + responseMin * MIN,
+      resolvedAt: null, satisfactionScore: null,
+    });
+  }
 
   // ---- Müşteri durumu ------------------------------------------------------
   for (const person of people) {
     const own = memberships.filter((m) => m.person === person);
     if (own.length) {
       const lastEnd = Math.max(...own.map((m) => m.cancelledAt ?? m.end));
-      if (lastEnd < END - 7 * DAY) person.record.status = 'churned';
+      if (lastEnd < NOW - 7 * DAY) person.record.status = 'churned';
     } else {
       const last = Math.max(...orders.filter((o) => o.person === person && o.status !== 'cancelled').map((o) => o.at), person.createdAt);
-      if (last < END - 30 * DAY) person.record.status = 'passive_risk';
+      if (last < NOW - 30 * DAY) person.record.status = 'passive_risk';
     }
   }
 

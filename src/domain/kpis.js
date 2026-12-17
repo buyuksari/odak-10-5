@@ -22,10 +22,10 @@ export const DATA_LAST_DAY = DATA_PERIOD.end.slice(0, 10);
 export const NIGHT_SHARE_TARGET = 0.1;
 
 export const PRESETS = Object.freeze([
-  { id: 'oct', label: 'Ekim 2026', from: '2026-10-01', to: '2026-10-31' },
-  { id: 'sep', label: 'Eylül 2026', from: '2026-09-01', to: '2026-09-30' },
-  { id: 'q', label: 'Son 3 Ay', from: '2026-08-01', to: '2026-10-31' },
-  { id: 'all', label: 'Tüm Dönem Oca–Eki 2026', from: DATA_FIRST_DAY, to: DATA_LAST_DAY },
+  { id: 'dec', label: 'Aralık 2026', from: '2026-12-01', to: '2026-12-31' },
+  { id: 'nov', label: 'Kasım 2026', from: '2026-11-01', to: '2026-11-30' },
+  { id: 'q', label: 'Son 3 Ay', from: '2026-10-01', to: '2026-12-31' },
+  { id: 'all', label: 'Tüm Dönem Oca–Ara 2026', from: DATA_FIRST_DAY, to: DATA_LAST_DAY },
 ]);
 
 // ---- Tarih ------------------------------------------------------------------

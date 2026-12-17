@@ -1,24 +1,26 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { ArrowRight, Printer, SearchX } from 'lucide-react';
+import { ArrowRight, Printer, SearchX, Sparkles } from 'lucide-react';
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { motion } from 'motion/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { KpiCard } from '../components/KpiCard.jsx';
+import { Delta, InfoTip, KpiCard } from '../components/KpiCard.jsx';
+import BuildingDigitalTwin from '../components/BuildingDigitalTwin.jsx';
 import { DataTable } from '../components/DataTable.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { useStore } from '../services/useStore.js';
 import { can } from '../domain/roles.js';
 import { formatTL } from '../domain/rules.js';
-import { CHANNELS, LOCKER_IDS } from '../domain/constants.js';
+import { CHANNELS, LOCKER_IDS, floorLabel } from '../domain/constants.js';
 import { CATEGORIES } from '../domain/catalog.js';
 import { appNow } from '../services/clock.js';
+import { buildOverviewInsight } from '../services/odakAssistant.js';
 import {
-  computeDashboard, DATA_FIRST_DAY, DATA_LAST_DAY, NIGHT_SHARE_TARGET, PRESETS,
+  computeDashboard, computeHourlyDensity, DATA_FIRST_DAY, DATA_LAST_DAY, NIGHT_SHARE_TARGET, PRESETS,
 } from '../domain/kpis.js';
 
 const DEFAULT_FILTER = { preset: PRESETS[0].id, from: PRESETS[0].from, to: PRESETS[0].to, channel: 'all' };
@@ -83,10 +85,10 @@ const FOCUS_KPIS = {
   nightShare: { label: 'Gece 23.00–07.00 payı', ratio: true, format: percent, goodWhen: 'up', target: NIGHT_SHARE_TARGET,
     hint: (k, finance) => `${count(k.nightShare.numerator)} / ${count(k.nightShare.denominator)} giriş${finance ? ` · Gece Geçişi neti ${formatTL(k.nightPassKurus)}` : ''}`,
     info: 'Yerel saati 23.00–07.00 olan giriş rezervasyonu ve günlük/gece geçişi satışı ÷ tümü. İptal ve gelmedi hariç.' },
-  groupRoomUtilization: { label: '2. Kat grup odası doluluğu', ratio: true, format: percent, goodWhen: 'up',
+  groupRoomUtilization: { label: `${floorLabel(2)} grup odası doluluğu`, ratio: true, format: percent, goodWhen: 'up',
     hint: (k) => `${count(Math.round(k.groupRoomUtilization.numerator))} / ${count(k.groupRoomUtilization.denominator)} oda-saat`,
     info: 'Dolu oda-saat (confirmed + completed) ÷ (oda sayısı × 14 × gün). İşletme penceresi 09.00–23.00, günde 14 saat. Kaynak: Reservations.' },
-  lockerUtilization: { label: '3. Kat dolap doluluğu', ratio: true, format: percent, goodWhen: 'up',
+  lockerUtilization: { label: `${floorLabel(3)} dolap doluluğu`, ratio: true, format: percent, goodWhen: 'up',
     hint: (k) => `${count(Math.round(k.lockerUtilization.numerator))} / ${count(k.lockerUtilization.denominator)} dolap-gün`,
     info: 'Aktif atama dolap-gün ÷ (toplam dolap × gün). Kaynak: LockerAssignments.' },
 };
@@ -100,7 +102,7 @@ const DETAIL = {
   finance: ['newCustomers', 'aovKurus', 'repeatRate', 'openTickets', 'avgResolutionHours'],
   ops: ['repeatRate', 'avgResolutionHours'],
 };
-const CAPACITY_KEYS = ['nightShare', 'lockerUtilization', 'groupRoomUtilization'];
+const CAPACITY_KEYS = ['lockerUtilization', 'groupRoomUtilization'];
 const HEALTH_KEYS = ['subscriptionChurnRate', 'passiveRiskRate', 'cafeAttachRate'];
 const ITEMS = { ...Object.fromEntries(CORE_KPIS.map((i) => [i.key, i])), ...FOCUS_KPIS };
 
@@ -108,7 +110,8 @@ const ITEMS = { ...Object.fromEntries(CORE_KPIS.map((i) => [i.key, i])), ...FOCU
 const CATEGORY_COLORS = {
   [CATEGORIES.ENTRY]: 'var(--grafik-1)', [CATEGORIES.SPACE]: 'var(--grafik-3)', [CATEGORIES.CAFE]: 'var(--grafik-2)',
 };
-const FLOOR_COLORS = { 3: 'var(--grafik-1)', 2: 'var(--grafik-3)', 1: 'var(--grafik-2)' };
+const FLOOR_COLORS = { 3: 'var(--kat-3)', 2: 'var(--kat-2)', 1: 'var(--kat-1)' };
+const NIGHT_COLOR = '#ee5406';
 
 function kpiProps(item, key, { current, previous, deltas }, finance) {
   const value = item.ratio ? current[key].value : current[key];
@@ -124,13 +127,22 @@ function kpiProps(item, key, { current, previous, deltas }, finance) {
   };
 }
 
+/** Akan sayı için sayısal değer ve Intl biçimi; metin karşılığıyla aynı görünür. */
+function flowOf(item, value) {
+  if (value === null || value === undefined) return undefined;
+  if (item.format === formatTL) return { value: value / 100, format: { style: 'currency', currency: 'TRY' } };
+  if (item.format === percent) return { value, format: { style: 'percent', maximumFractionDigits: 1 } };
+  return { value };
+}
+
 function ShowcaseKpis({ dashboard, finance }) {
   return (
     <div className="grid grid-cols-1 gap-3 @min-[440px]:grid-cols-2 @min-[720px]:grid-cols-4 print:grid-cols-4">
       {SHOWCASE[finance ? 'finance' : 'ops'].map((key, index) => (
         <motion.div key={key} className="grid min-w-0" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, delay: index * 0.035, ease: [0.22, 1, 0.36, 1] }}>
-          <KpiCard {...kpiProps(ITEMS[key], key, dashboard, finance)}
+          <KpiCard {...kpiProps(ITEMS[key], key, dashboard, finance)} className="rounded-2xl"
+            flow={flowOf(ITEMS[key], ITEMS[key].ratio ? dashboard.current[key].value : dashboard.current[key])}
             trend={TREND_FIELDS[key] && dashboard.monthly.map((m) => m[TREND_FIELDS[key]])} />
         </motion.div>
       ))}
@@ -153,19 +165,37 @@ function TargetBadge({ value, target }) {
   const state = value === null ? '' : met ? ' ✓' : ' · altında';
   return (
     <Badge variant="outline" className={cn('text-[11px]', met && 'border-yesil/40 bg-yesil/10 text-yesil')}>
-      Hedef ≥{percent(target)}{state}
+      Gece Payı {percent(value)} · Hedef ≥{percent(target)}{state}
     </Badge>
   );
 }
 
-function DetailKpis({ dashboard, finance, onNavigate }) {
+/** Vitrinde olmayan temel göstergeler + kapasite ve abonelik sağlığı. */
+function MetricsCard({ dashboard, finance, lockersFull, onNavigate }) {
+  const { current, focus } = dashboard;
+  const badges = {
+    lockerUtilization: <span className="text-xs text-muted-foreground">Anlık {count(lockersFull)}/{count(LOCKER_IDS.length)}</span>,
+  };
   return (
-    <Section title="Diğer temel göstergeler" link={['support', 'Destek & Şikâyetler']} onNavigate={onNavigate} flush>
-      <div className="@container border-t border-border">
-        <div className="grid grid-cols-1 gap-px bg-border @min-[360px]:grid-cols-2">
+    <Section title="Diğer temel göstergeler & kapasite sağlığı" link={['support', 'Destek']} onNavigate={onNavigate} flush
+      note={focus.floorName && `En yoğun: ${focus.floorName} (${percent(focus.floorShare)}) · zirve ${String(focus.peakHour).padStart(2, '0')}.00`}>
+      <div className="@container flex flex-1 flex-col gap-px border-t border-border bg-border">
+        <div className="flex flex-wrap gap-px">
           {DETAIL[finance ? 'finance' : 'ops'].map((key) => (
-            <KpiCard key={key} flat className="bg-card px-5 @min-[360px]:last:odd:col-span-2"
+            <KpiCard key={key} flat className="flex-[1_1_7.5rem] bg-card"
               {...kpiProps(ITEMS[key], key, dashboard, finance)} />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-px @min-[380px]:grid-cols-2">
+          {CAPACITY_KEYS.map((key) => (
+            <KpiCard key={key} flat className="bg-card px-5" {...kpiProps(ITEMS[key], key, dashboard, finance)} badge={badges[key]}>
+              <Meter value={current[key].value} target={ITEMS[key].target} />
+            </KpiCard>
+          ))}
+        </div>
+        <div className="grid flex-1 grid-cols-1 gap-px @min-[380px]:grid-cols-3">
+          {HEALTH_KEYS.map((key) => (
+            <KpiCard key={key} flat className="bg-card" {...kpiProps(ITEMS[key], key, dashboard, finance)} />
           ))}
         </div>
       </div>
@@ -173,30 +203,101 @@ function DetailKpis({ dashboard, finance, onNavigate }) {
   );
 }
 
-function HealthPanel({ dashboard, finance, lockersFull, onNavigate }) {
-  const { current, focus } = dashboard;
-  const badges = {
-    nightShare: <TargetBadge value={current.nightShare.value} target={NIGHT_SHARE_TARGET} />,
-    lockerUtilization: <span className="text-xs text-muted-foreground">Anlık {count(lockersFull)}/{count(LOCKER_IDS.length)} dolu</span>,
-  };
+const CHIP = 'h-7 gap-1 rounded-full bg-card/60 px-2.5 text-xs font-semibold';
+
+/** Filtre ile KPI'lar arasında tek satırlık canlı özet. Dar ekranda aksiyonlar alta iner. */
+function AmbientStrip({ insight, onNavigate, onOpenAssistant }) {
   return (
-    <Section title="7/24 kapasite & abonelik sağlığı" link={['floors', 'Katlar & Dolaplar']} onNavigate={onNavigate} flush
-      note={focus.floorName && `En yoğun: ${focus.floorName} (${percent(focus.floorShare)}) · zirve ${String(focus.peakHour).padStart(2, '0')}.00`}>
-      <div className="flex flex-col divide-y divide-border border-t border-border">
-        {CAPACITY_KEYS.map((key) => (
-          <KpiCard key={key} flat className="px-5" {...kpiProps(ITEMS[key], key, dashboard, finance)} badge={badges[key]}>
-            <Meter value={current[key].value} target={ITEMS[key].target} />
-          </KpiCard>
-        ))}
-        <div className="@container">
-          <div className="grid grid-cols-1 gap-px bg-border @min-[420px]:grid-cols-3">
-            {HEALTH_KEYS.map((key) => (
-              <KpiCard key={key} flat className="bg-card" {...kpiProps(ITEMS[key], key, dashboard, finance)} />
-            ))}
-          </div>
-        </div>
+    <aside aria-label="Canlı özet"
+      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-turuncu/30 bg-card/70 py-1.5 pl-3 pr-1.5 shadow-xs print:hidden">
+      <div className="flex min-w-0 flex-[1_1_24rem] items-center gap-2.5">
+        <Sparkles className="size-4 shrink-0 text-turuncu drop-shadow-[0_0_5px_rgb(238_84_6/0.65)]" aria-hidden="true" />
+        <p role="status" className="min-w-0 text-[13px] font-semibold leading-5 text-foreground">
+          <motion.span key={insight.text} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+            {insight.text}
+          </motion.span>
+        </p>
       </div>
-    </Section>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+        {onNavigate && insight.actions.map((action) => (
+          <Button key={action.screenId} variant="outline" size="sm" className={CHIP} onClick={() => onNavigate(action.screenId, action.focus)}>
+            {action.label} <ArrowRight className="size-3" aria-hidden="true" />
+          </Button>
+        ))}
+        {onOpenAssistant && (
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs font-bold text-(--odak-vurgu-turuncu)" onClick={onOpenAssistant}>
+            Asistan’a sor
+          </Button>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function HourTip({ active, payload }) {
+  const row = active && payload?.[0]?.payload;
+  if (!row) return null;
+  return (
+    <div className="grid gap-0.5 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg">
+      <span className="font-semibold text-muted-foreground">{row.label} · {row.isNight ? 'Gece' : 'Gündüz'}</span>
+      <strong className="text-base font-bold tabular-nums">{count(row.count)} başlangıç</strong>
+    </div>
+  );
+}
+
+/** 24 saatlik rezervasyon ve giriş satışı yoğunluğu; gece saatleri turuncu. */
+function HourlyCard({ rows, dashboard, finance, animate, className }) {
+  const item = ITEMS.nightShare;
+  const props = kpiProps(item, 'nightShare', dashboard, finance);
+  const hasData = rows.some((r) => r.count);
+  return (
+    <Card className={cn('min-w-0 break-inside-avoid gap-2', className)}>
+      <CardHeader className="gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm! text-foreground">7/24 saatlik yoğunluk</h2>
+          <InfoTip label={item.label} info={item.info} hint={props.hint} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <TargetBadge value={dashboard.current.nightShare.value} target={item.target} />
+          <Delta delta={props.delta} previousLabel={props.previousLabel} goodWhen={props.goodWhen} />
+        </div>
+        <p className="hidden text-[11px] text-muted-foreground print:block">{props.hint}</p>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-2">
+        {hasData ? (
+          <>
+            <div className="relative min-h-40 flex-1">
+              <div className="absolute inset-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} title="Saatlik yoğunluk, 00.00–23.00" barCategoryGap={1.5}>
+                    <CartesianGrid vertical={false} stroke="var(--border)" />
+                    <XAxis dataKey="hour" tickFormatter={(h) => String(h).padStart(2, '0')} interval={2} {...AXIS} />
+                    <YAxis width={28} allowDecimals={false} {...AXIS} />
+                    <Tooltip content={<HourTip />} cursor={{ fill: 'var(--muted)', opacity: 0.5 }} />
+                    <Bar dataKey="count" radius={[3, 3, 0, 0]} isAnimationActive={animate} animationDuration={450} animationEasing="ease-out">
+                      {rows.map((r) => <Cell key={r.hour} fill={r.isNight ? NIGHT_COLOR : 'var(--grafik-1)'} fillOpacity={r.isNight ? 1 : 0.75} />)}
+                    </Bar>
+                    <Line type="monotone" dataKey="count" stroke="var(--foreground)" strokeOpacity={0.55} strokeWidth={1.5}
+                      dot={false} activeDot={false} isAnimationActive={animate} animationDuration={450} animationEasing="ease-out" />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <ul className="ok-legend text-muted-foreground">
+              <li><i style={{ background: NIGHT_COLOR }} aria-hidden="true" />Gece 23.00–07.00</li>
+              <li><i style={{ background: 'var(--grafik-1)' }} aria-hidden="true" />Gündüz</li>
+            </ul>
+            <table className="ok-sr-only">
+              <caption>Saatlik yoğunluk</caption>
+              <thead><tr><th scope="col">Saat</th><th scope="col">Başlangıç sayısı</th></tr></thead>
+              <tbody>{rows.map((r) => <tr key={r.hour}><th scope="row">{r.label}</th><td>{r.count}</td></tr>)}</tbody>
+            </table>
+          </>
+        ) : (
+          <EmptyState icon={SearchX} title="Yoğunluk verisi yok" description="Seçili filtrede giriş veya rezervasyon bulunmuyor." />
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -206,7 +307,7 @@ function SectionHead({ title, link, onNavigate, actions }) {
       <h2 className="mr-auto text-sm! text-foreground">{title}</h2>
       {actions}
       {link && onNavigate && (
-        <Button variant="ghost" size="sm" className="-my-1 h-7 px-2 text-xs text-muted-foreground print:hidden" onClick={() => onNavigate(link[0])}>
+        <Button variant="ghost" size="sm" className="-my-1 ml-auto h-7 px-2 text-xs text-muted-foreground print:hidden" onClick={() => onNavigate(link[0])}>
           {link[1]} <ArrowRight className="size-3.5" aria-hidden="true" />
         </Button>
       )}
@@ -222,7 +323,7 @@ function Section({ title, note, link, onNavigate, actions, flush, className, chi
         <SectionHead title={title} link={link} onNavigate={onNavigate} actions={actions} />
         {note && <p className="text-xs text-muted-foreground print:hidden">{note}</p>}
       </CardHeader>
-      {flush ? children : <CardContent className="flex flex-col gap-4">{children}</CardContent>}
+      {flush ? children : <CardContent className="flex flex-1 flex-col gap-4">{children}</CardContent>}
     </Card>
   );
 }
@@ -315,8 +416,9 @@ function TrendCard({ finance, rows, onNavigate, filter, onPickMonth, animate }) 
     <Section title={title} note="Bir aya tıklayıp paneli o aya filtreleyin." actions={toggle}
       link={['sales', 'Satış']} onNavigate={onNavigate}>
       {hasData ? (
-        <div className="cursor-pointer" onClick={pick}>
-          <ResponsiveContainer width="100%" height={224}>
+        <div className="ok-trend-plot relative min-h-56 flex-1 cursor-pointer print:h-[22rem] print:flex-none" onClick={pick}>
+          <div className="absolute inset-0">
+          <ResponsiveContainer width="100%" height="100%">
             <Chart key={active} data={rows} margin={CHART_MARGIN} title={title}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="month" tickFormatter={monthName} interval="preserveStartEnd" {...AXIS} />
@@ -341,6 +443,7 @@ function TrendCard({ finance, rows, onNavigate, filter, onPickMonth, animate }) 
               )}
             </Chart>
           </ResponsiveContainer>
+          </div>
         </div>
       ) : (
         <EmptyState icon={SearchX} title="Grafik için veri yok" description="Bu kanalda geçerli sipariş bulunmuyor." />
@@ -522,14 +625,14 @@ function FilterBar({ filter, onChange, previous, summary }) {
 
 const periodFormat = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/** Tam bir takvim ayıysa "EKİM 2026", değilse tarih aralığı. */
-function periodLabel({ from, to }) {
+/** Tam bir takvim ayıysa "Aralık 2026", değilse tarih aralığı. */
+function periodName({ from, to }) {
   const end = new Date(`${to}T00:00:00Z`);
   const wholeMonth = from === `${to.slice(0, 7)}-01` && new Date(end.getTime() + 86_400_000).getUTCDate() === 1;
-  return (wholeMonth ? periodFormat.format(end) : `${day(from)} – ${day(to)}`).toLocaleUpperCase('tr-TR');
+  return wholeMonth ? periodFormat.format(end) : `${day(from)} – ${day(to)}`;
 }
 
-export default function Overview({ role, onNavigate, animate }) {
+export default function Overview({ role, onNavigate, animate, onPeriodChange, onOpenAssistant }) {
   const data = useStore();
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const dashboard = useMemo(() => computeDashboard(data, filter), [data, filter]);
@@ -537,6 +640,15 @@ export default function Overview({ role, onNavigate, animate }) {
   const now = Date.parse(appNow());
   const lockersFull = new Set(data.LockerAssignments
     .filter((a) => a.status === 'active' && Date.parse(a.endsAt) > now).map((a) => a.lockerNo)).size;
+  const hourly = useMemo(() => computeHourlyDensity(data, filter), [data, filter]);
+  const name = periodName(filter);
+  const insight = buildOverviewInsight({ dashboard, data, role, now: appNow() });
+
+  // Sol paneldeki bina nabzı seçili dönemi izler; panelden çıkınca varsayılana döner.
+  useEffect(() => {
+    onPeriodChange?.({ from: filter.from, to: filter.to, channel: filter.channel, label: name });
+    return () => onPeriodChange?.(null);
+  }, [filter.from, filter.to, filter.channel, name, onPeriodChange]);
 
   const { current, periods, categories, monthly, focus } = dashboard;
   const { current: range, previous } = periods;
@@ -554,11 +666,11 @@ export default function Overview({ role, onNavigate, animate }) {
   const summary = `${day(range.from)} – ${day(range.to)} (${range.days} gün) · ${channelLabel} | Karşılaştırma: önceki ${previous.days} gün, ${day(previous.from)} – ${day(previous.to)}${previous.covered ? '' : ' (veri aralığı dışında, kıyas yok)'}`;
 
   return (
-    <div className="@container flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4" data-report="overview">
       <div className="hidden items-center gap-3 print:flex">
         <img src="/odak-logo.png" alt="Odak 10,5 Kütüphane & Kafe" className="h-12 w-auto object-contain" />
         <div className="min-w-0">
-          <p className="text-xl font-bold"><span className="font-marka">Odak 10,5</span> · Yönetici Raporu · {periodLabel(range)}</p>
+          <p className="text-xl font-bold"><span className="font-marka">Odak 10,5</span> · Yönetici Raporu · {periodName(range).toLocaleUpperCase('tr-TR')}</p>
           <p className="text-xs">{summary}</p>
         </div>
       </div>
@@ -575,18 +687,23 @@ export default function Overview({ role, onNavigate, animate }) {
         </Card>
       ) : (
         <>
+          <AmbientStrip insight={insight} onNavigate={onNavigate} onOpenAssistant={onOpenAssistant} />
+
           <ShowcaseKpis dashboard={dashboard} finance={finance} />
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] print:grid-cols-2">
-            <TrendCard animate={animate} finance={finance} rows={monthly} onNavigate={onNavigate} filter={filter} onPickMonth={pickMonth} />
-            {finance
-              ? <CategoryCard animate={animate} categories={categories} netSalesKurus={current.netSalesKurus} onNavigate={onNavigate} />
-              : <FloorCard animate={animate} focus={focus} onNavigate={onNavigate} />}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] print:grid-cols-1">
+            <BuildingDigitalTwin distribution={focus.floorDistribution} periodName={name} onNavigate={onNavigate} />
+            <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:flex xl:flex-col print:grid print:grid-cols-2">
+              {finance
+                ? <CategoryCard animate={animate} categories={categories} netSalesKurus={current.netSalesKurus} onNavigate={onNavigate} />
+                : <FloorCard animate={animate} focus={focus} onNavigate={onNavigate} />}
+              <HourlyCard className="xl:flex-1" rows={hourly} dashboard={dashboard} finance={finance} animate={animate} />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 print:grid-cols-2">
-            <DetailKpis dashboard={dashboard} finance={finance} onNavigate={onNavigate} />
-            <HealthPanel dashboard={dashboard} finance={finance} lockersFull={lockersFull} onNavigate={onNavigate} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] print:grid-cols-1">
+            <TrendCard animate={animate} finance={finance} rows={monthly} onNavigate={onNavigate} filter={filter} onPickMonth={pickMonth} />
+            <MetricsCard dashboard={dashboard} finance={finance} lockersFull={lockersFull} onNavigate={onNavigate} />
           </div>
         </>
       )}

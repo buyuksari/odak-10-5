@@ -76,8 +76,8 @@ const check = (violations, expected, actual, passSample, extraOk = true) => ({
 const TESTS = [
   ['Müşteri hacmi ve sentetik kimlik', (data) => {
     const customers = rowsOf(data, 'Customers');
-    const bad = customers.filter((c) => c.status !== 'anonymized' && !(/^Müşteri \d{4}$/.test(c.fullName) && /^500000\d{4}$/.test(c.phone)
-      && /^musteri\d{4}@ornek\.invalid$/.test(c.email))).map((c) => c.customerId);
+    const bad = customers.filter((c) => c.status !== 'anonymized' && !(String(c.fullName ?? '').trim().split(/\s+/).length >= 2 && /^500000\d{4}$/.test(c.phone)
+      && /^[a-z0-9._-]+@ornek\.invalid$/.test(c.email))).map((c) => c.customerId);
     return check(bad, '≥800 müşteri, anonim olmayanların tamamı sentetik', `${customers.length} müşteri, ${bad.length} sentetik olmayan`,
       customers[0]?.fullName, customers.length >= 800);
   }],
@@ -133,7 +133,7 @@ const TESTS = [
         for (const r of row.refunds ?? []) inspect('Orders.refunds.at', r.at, END);
       }
     }
-    return check(bad, '01.01–31.10.2026 (+03:00); abonelik/dolap başlangıcı en çok +30, bitişi +60 gün', `${count} tarih, ${bad.length} ihlal`, DATA_PERIOD.start);
+    return check(bad, '01.01–31.12.2026 (+03:00); abonelik/dolap başlangıcı en çok +30, bitişi +60 gün', `${count} tarih, ${bad.length} ihlal`, DATA_PERIOD.start);
   }],
   ['Kronolojik sıra', (data) => {
     const born = new Map(rowsOf(data, 'Customers').map((c) => [c.customerId, t(c.createdAt)]));

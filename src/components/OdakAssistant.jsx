@@ -1,19 +1,59 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Send, Sparkles, Trash2, X } from 'lucide-react';
-import { answerAssistantQuery, buildShiftBriefing, suggestedQuestions } from '../services/odakAssistant.js';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowRight, Banknote, CircleAlert, ClipboardList, Coffee, DoorOpen, Info, Lock, Mail, Megaphone, MessageCircleQuestion,
+  Moon, Repeat, Send, ShieldCheck, Sparkles, Trash2, TrendingDown, Trophy, Users, X,
+} from 'lucide-react';
+import { answerAssistantQuery, buildShiftBriefing, REVENUE_QUESTION, suggestedQuestions } from '../services/odakAssistant.js';
 import { appNow } from '../services/clock.js';
+import { ROLES } from '../domain/roles.js';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 
+const BRIEFING_QUESTION = 'Vardiya özeti';
+
 const TONES = {
-  ok: 'text-yesil',
-  info: 'text-foreground',
-  warn: 'text-bakir dark:text-turuncu',
-  alert: 'text-red-700 dark:text-red-300',
+  ok: { text: 'text-yesil', dot: 'bg-yesil', label: 'Yolunda' },
+  info: { text: 'text-foreground', dot: 'bg-primary', label: 'Bilgi' },
+  warn: { text: 'text-bakir dark:text-turuncu', dot: 'bg-turuncu', label: 'Dikkat' },
+  alert: { text: 'text-red-700 dark:text-red-300', dot: 'bg-red-600 dark:bg-red-400', label: 'Acil' },
 };
+
+/** Brifing kartı etiketi -> ikon. */
+const BRIEFING_ICONS = [
+  [/dolap/i, Lock], [/abonelik/i, Repeat], [/talep|sla/i, CircleAlert], [/oda/i, DoorOpen],
+  [/izinli/i, Mail], [/kampanya/i, Megaphone],
+];
+const briefingIcon = (label) => BRIEFING_ICONS.find(([pattern]) => pattern.test(label))?.[1] ?? Users;
+
+/** Önerilen soruların ikon ve açıklaması. */
+const PROMPTS = {
+  'Vardiya özeti': [ClipboardList, 'Bugün öne çıkan işler tek kartta'],
+  [REVENUE_QUESTION]: [Banknote, 'Net satış, MRR ve ortalama sipariş'],
+  'Kaç dolap boş?': [Lock, 'Dolu, boş ve süresi bitecek dolaplar'],
+  'SLA ihlali var mı?': [CircleAlert, 'Açık talepler ve yanıt süreleri'],
+  'En çok satanlar neler?': [Coffee, 'Dönemin ilk beş ürünü ve kafe ek satışı'],
+  'Gece payı hedefte mi?': [Moon, '23.00–07.00 girişlerinin payı'],
+  'Boş grup odası var mı?': [DoorOpen, '1. kattaki grup odalarının şu anki durumu'],
+  'Biten dolaplar hangileri?': [Lock, '7 gün içinde süresi dolacak dolaplar'],
+  'Acil talep var mı?': [CircleAlert, 'Bekleyen acil talepler ve SLA'],
+  'Boş masa var mı?': [Users, 'Kat kat boş masa ve deneme koltuğu'],
+  'Risk altında kaç öğrenci var?': [TrendingDown, 'RFM risk segmenti ve izinli kitle'],
+  'SMS izni kaç kişide açık?': [ShieldCheck, 'Kampanya gönderilebilecek kişi sayısı'],
+  'Şampiyonlar segmenti': [Trophy, 'En değerli öğrenciler ve izinleri'],
+  'Churn ile pasifleşme farkı nedir?': [Info, 'İki kayıp türü nasıl ayrılır?'],
+  'Aktif kampanya var mı?': [Megaphone, 'Kampanya kitlesi ve izinli kanallar'],
+  'KVKK anonimleştirme nasıl işler?': [ShieldCheck, 'Hangi alanlar maskelenir, ne korunur?'],
+};
+const EXTRA_PROMPTS = {
+  [ROLES.ADMIN]: ['En çok satanlar neler?', 'Gece payı hedefte mi?'],
+  [ROLES.OPS]: ['Boş masa var mı?', 'En çok satanlar neler?'],
+  [ROLES.MARKETING]: ['Aktif kampanya var mı?', 'KVKK anonimleştirme nasıl işler?'],
+};
+
+const EASE_OUT = [0.22, 1, 0.36, 1];
 
 function Chips({ questions, onAsk }) {
   return (
@@ -30,13 +70,13 @@ function Chips({ questions, onAsk }) {
 function AnswerCard({ answer, onAsk, onAction }) {
   const { title, summary, metrics, items, actions, restricted, suggestions } = answer;
   return (
-    <article className={cn('grid gap-2.5 rounded-lg border border-border bg-card p-3 text-card-foreground', restricted && 'border-turuncu')}>
+    <article className={cn('grid gap-2.5 rounded-2xl rounded-tl-md border border-border bg-card p-3.5 text-card-foreground', restricted && 'border-turuncu')}>
       <h3 className="text-sm font-bold">{title}</h3>
       <p className="text-[13px] leading-5 tabular-nums">{summary}</p>
       {metrics?.length > 0 && (
         <dl className="grid grid-cols-2 gap-1.5">
           {metrics.map((m) => (
-            <div key={m.label} className="min-w-0 rounded-md bg-muted px-2.5 py-1.5">
+            <div key={m.label} className="min-w-0 rounded-lg bg-muted px-2.5 py-1.5">
               <dt className="text-[11px] font-semibold leading-4 text-foreground/70">{m.label}</dt>
               <dd className="break-words text-sm font-bold tabular-nums">{m.value}</dd>
             </div>
@@ -68,28 +108,90 @@ function AnswerCard({ answer, onAsk, onAction }) {
   );
 }
 
+function Briefing({ cards, onGo }) {
+  return (
+    <section aria-label="Günlük Vardiya Brifingi" className="grid gap-2">
+      <h2 className="text-xs font-bold text-muted-foreground">Günlük Vardiya Brifingi</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {cards.map((card) => {
+          const Icon = briefingIcon(card.label);
+          const tone = TONES[card.tone] ?? TONES.info;
+          return (
+            <button key={card.label} type="button" onClick={() => onGo(card.action)}
+              className="group grid cursor-pointer content-between gap-1 rounded-xl border border-border bg-card px-3 py-2.5 text-left outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="flex items-center justify-between gap-2">
+                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span className={cn('size-2 rounded-full', tone.dot)} title={tone.label}><span className="sr-only">{tone.label}</span></span>
+              </span>
+              <span className="text-[11.5px] font-semibold leading-4 text-muted-foreground">{card.label}</span>
+              <span className="flex items-end justify-between gap-2">
+                <strong className={cn('text-xl leading-6 tabular-nums', tone.text)}>{card.value}</strong>
+                <ArrowRight className="size-3.5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Welcome({ role, onAsk }) {
+  const questions = [...suggestedQuestions(role), ...(EXTRA_PROMPTS[role] ?? [])];
+  return (
+    <section aria-label="Önerilen sorular" className="grid gap-2.5">
+      <div className="grid gap-0.5 text-center">
+        <p className="font-marka text-[19px] font-semibold leading-7">Merhaba, neye odaklanalım?</p>
+        <p className="text-[13px] text-muted-foreground">Bir karta dokunun ya da sorunuzu aşağıya yazın.</p>
+      </div>
+      <ul className="grid gap-1.5">
+        {questions.map((q) => {
+          const [Icon, description] = PROMPTS[q] ?? [MessageCircleQuestion, 'Canlı CRM verisinden yanıtlanır'];
+          return (
+            <li key={q}>
+              <button type="button" onClick={() => onAsk(q)}
+                className="group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 text-left outline-none transition-colors hover:border-foreground/30 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground group-hover:bg-card"><Icon className="size-4" aria-hidden="true" /></span>
+                <span className="grid min-w-0 flex-1">
+                  <span className="text-[13px] font-bold leading-5">{q}</span>
+                  <span className="truncate text-xs text-muted-foreground">{description}</span>
+                </span>
+                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /**
- * Sağdan kayan yardımcı panel. App bunu `key={role}` ile bağlar: rol değişince sohbet sıfırlanır.
+ * Çekmecenin içeriği. Yalnız panel görünürken (kapanış animasyonu dahil) bağlıdır.
  * Geçmişte yalnız sorular tutulur; yanıtlar her seferinde güncel veri ve rolle yeniden hesaplanır,
  * böylece anonimleştirilen veya değişen kayıtların eski hali ekranda kalmaz.
  */
-export function OdakAssistant({ open, onOpenChange, data, role, onNavigate }) {
-  const [questions, setQuestions] = useState([]);
+function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo }) {
   const [draft, setDraft] = useState('');
-  const inputRef = useRef(null);
+  const logRef = useRef(null);
   const lastRef = useRef(null);
-
-  const briefing = useMemo(() => (open ? buildShiftBriefing({ data, role, now: appNow() }) : []), [open, data, role]);
+  const briefing = useMemo(() => buildShiftBriefing({ data, role, now: appNow() }), [data, role]);
   const messages = useMemo(
-    () => (open ? questions.map((question) => ({ question, answer: answerAssistantQuery({ question, data, role, now: appNow() }) })) : []),
-    [open, questions, data, role],
+    () => questions.map((question) => ({ question, answer: answerAssistantQuery({ question, data, role, now: appNow() }) })),
+    [questions, data, role],
   );
+  const chatting = messages.length > 0;
 
   useEffect(() => {
     // Panel içeriği portalda bir kare sonra yerleşir.
-    const frame = requestAnimationFrame(() => lastRef.current?.scrollIntoView({ block: 'start' }));
+    const frame = requestAnimationFrame(() => {
+      const log = logRef.current;
+      const last = lastRef.current;
+      // scrollIntoView kayan paneli de oynatabilir; yalnız sohbet alanı kaydırılır.
+      if (log && last) log.scrollTop += last.getBoundingClientRect().top - log.getBoundingClientRect().top - 12;
+    });
     return () => cancelAnimationFrame(frame);
-  }, [open, questions.length]);
+  }, [questions.length]);
 
   const ask = (question) => {
     const text = question.trim();
@@ -97,6 +199,77 @@ export function OdakAssistant({ open, onOpenChange, data, role, onNavigate }) {
     setQuestions((list) => [...list, text]);
     setDraft('');
   };
+
+  return (
+    <>
+      <header className="flex items-start gap-3 border-b border-border bg-card px-4 py-3">
+        <img src="/odak-mark.png" alt="" width="44" height="44" className="size-11 shrink-0 rounded-xl border border-border bg-[#faf7f0] object-contain p-0.5" />
+        <div className="grid min-w-0 flex-1 gap-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <SheetTitle className="flex items-center gap-1.5 font-marka text-lg font-semibold leading-6">
+              Odak Asistanı
+              <Sparkles className="size-4 text-turuncu" aria-hidden="true" />
+            </SheetTitle>
+            <Badge variant="secondary">{role}</Badge>
+          </div>
+          <SheetDescription className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-yesil" aria-hidden="true" />
+            <strong className="font-bold text-foreground">7/24 Canlı Copilot</strong>
+            <span>CRM verisiyle, çevrimdışı</span>
+          </SheetDescription>
+        </div>
+        <Button variant="ghost" size="icon" onClick={() => { setQuestions([]); inputRef.current?.focus(); }} disabled={!chatting} aria-label="Sohbeti temizle" title="Sohbeti temizle">
+          <Trash2 className="size-4" aria-hidden="true" />
+        </Button>
+        <SheetClose asChild>
+          <Button variant="ghost" size="icon" aria-label="Asistanı kapat"><X className="size-4" aria-hidden="true" /></Button>
+        </SheetClose>
+      </header>
+
+      <div ref={logRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" role="log" aria-label="Sohbet">
+        {!chatting && (
+          <div className="grid gap-4">
+            {briefing.length > 0 && <Briefing cards={briefing} onGo={onGo} />}
+            <Welcome role={role} onAsk={ask} />
+          </div>
+        )}
+        <ol className="grid gap-4">
+          {/* initial={false}: panel yeniden açıldığında eski mesajlar tekrar canlandırılmaz. */}
+          <AnimatePresence initial={false}>
+            {messages.map(({ question, answer }, i) => (
+              <motion.li key={i} ref={i === messages.length - 1 ? lastRef : undefined} className="grid gap-2"
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: EASE_OUT }}>
+                <p className="max-w-[85%] justify-self-end break-words rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground">{question}</p>
+                <AnswerCard answer={answer} onAsk={ask} onAction={onGo} />
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ol>
+      </div>
+
+      <div className="grid gap-2 px-3 pb-3 pt-1">
+        {chatting && (
+          <Button variant="outline" size="sm" className="justify-self-start rounded-full" onClick={() => ask(BRIEFING_QUESTION)}>
+            <ClipboardList className="size-3.5" aria-hidden="true" />
+            {BRIEFING_QUESTION}
+          </Button>
+        )}
+        <form className="flex items-center gap-2 rounded-full border border-input bg-card py-1.5 pl-4 pr-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
+          <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Bir soru yazın…" aria-label="Asistana sorunuz"
+            className="h-9 min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+          <Button type="submit" size="icon" className="size-9 rounded-full" disabled={!draft.trim()} aria-label="Gönder">
+            <Send className="size-4" aria-hidden="true" />
+          </Button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+/** Sağdan kayan yardımcı panel. App bunu `key={role}` ile bağlar: rol değişince sohbet sıfırlanır. */
+export function OdakAssistant({ open, onOpenChange, data, role, onNavigate }) {
+  const [questions, setQuestions] = useState([]);
+  const inputRef = useRef(null);
 
   const go = ({ screenId, focus }) => {
     onOpenChange(false);
@@ -108,72 +281,15 @@ export function OdakAssistant({ open, onOpenChange, data, role, onNavigate }) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col sm:max-w-md"
+        className="w-full sm:max-w-md"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           // Dokunmatik cihazda klavye kendiliğinden açılmasın.
-          if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus();
+          if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus({ preventScroll: true });
           else e.currentTarget.focus();
         }}
       >
-        <header className="flex items-start gap-2 border-b border-border px-4 py-3">
-          <div className="grid min-w-0 flex-1 gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <SheetTitle className="flex items-center gap-1.5 text-base font-bold">
-                <Sparkles className="size-4 text-turuncu" aria-hidden="true" />
-                Odak Asistanı
-              </SheetTitle>
-              <Badge variant="secondary">{role}</Badge>
-            </div>
-            <SheetDescription className="text-xs text-muted-foreground">Canlı CRM verisi · Çevrimdışı</SheetDescription>
-          </div>
-          <Button variant="ghost" size="icon" onClick={() => setQuestions([])} disabled={!questions.length} aria-label="Sohbeti temizle" title="Sohbeti temizle">
-            <Trash2 className="size-4" aria-hidden="true" />
-          </Button>
-          <SheetClose asChild>
-            <Button variant="ghost" size="icon" aria-label="Asistanı kapat"><X className="size-4" aria-hidden="true" /></Button>
-          </SheetClose>
-        </header>
-
-        {briefing.length > 0 && (
-          <section aria-label="Günlük Vardiya Brifingi" className="grid gap-1.5 border-b border-border px-4 py-2.5">
-            <h2 className="text-xs font-bold text-muted-foreground">Günlük Vardiya Brifingi</h2>
-            <div className="grid grid-cols-2 gap-1.5">
-              {briefing.map((card) => (
-                <button key={card.label} type="button" onClick={() => go(card.action)}
-                  className="grid cursor-pointer content-between rounded-md border border-border bg-card px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="text-[11px] font-semibold leading-4 text-muted-foreground">{card.label}</span>
-                  <strong className={cn('text-lg leading-6 tabular-nums', TONES[card.tone])}>{card.value}</strong>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" role="log" aria-label="Sohbet">
-          {messages.length === 0 ? (
-            <div className="grid gap-2">
-              <p className="text-[13px] text-muted-foreground">Şunlardan biriyle başlayabilirsiniz:</p>
-              <Chips questions={suggestedQuestions(role)} onAsk={ask} />
-            </div>
-          ) : (
-            <ol className="grid gap-3">
-              {messages.map(({ question, answer }, i) => (
-                <li key={i} ref={i === messages.length - 1 ? lastRef : undefined} className="grid gap-2">
-                  <p className="max-w-[85%] justify-self-end break-words rounded-lg bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground">{question}</p>
-                  <AnswerCard answer={answer} onAsk={ask} onAction={go} />
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <form className="flex gap-2 border-t border-border px-4 py-3" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-          <Input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Bir soru yazın…" aria-label="Asistana sorunuz" />
-          <Button type="submit" size="icon" className="size-9" disabled={!draft.trim()} aria-label="Gönder">
-            <Send className="size-4" aria-hidden="true" />
-          </Button>
-        </form>
+        <AssistantPanel questions={questions} setQuestions={setQuestions} inputRef={inputRef} data={data} role={role} onGo={go} />
       </SheetContent>
     </Sheet>
   );

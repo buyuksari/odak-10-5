@@ -112,7 +112,7 @@ export function createCrmAdapter(store, { now = appNow } = {}) {
         }
         if (Date.parse(reservation.startsAt) < Date.parse(owner.createdAt)
           || Date.parse(reservation.endsAt) > Date.parse(DATA_PERIOD.end)) {
-          return fail('VALIDATION', 'Saat, kayıt zamanı ile 31.10.2026 arasında olmalı');
+          return fail('VALIDATION', `Saat, kayıt zamanı ile ${DATA_PERIOD.end.slice(0, 10).split('-').reverse().join('.')} arasında olmalı`);
         }
         if (findReservationConflict(reservation, Reservations)) {
           return fail('CONFLICT', 'Seçilen saat aralığı dolu');

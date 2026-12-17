@@ -324,7 +324,7 @@ export const createReservation = (ctx, payload) =>
     if (slotError) stop('VALIDATION', slotError);
     if (!resourceIds(floor, resourceType).includes(resourceId)) stop('VALIDATION', 'Bu katta böyle bir kaynak yok');
     if (ms(startsAt) < ms(customer.createdAt)) stop('VALIDATION', 'Başlangıç, müşteri kayıt zamanından önce olamaz');
-    if (ms(endsAt) > ms(DATA_PERIOD.end)) stop('VALIDATION', 'Rezervasyon 31.10.2026 veri dönemi içinde bitmeli');
+    if (ms(endsAt) > ms(DATA_PERIOD.end)) stop('VALIDATION', `Rezervasyon ${DATA_PERIOD.end.slice(0, 10).split('-').reverse().join('.')} veri dönemi içinde bitmeli`);
 
     const reservation = {
       reservationId: nextId(state.Reservations, 'reservationId', 'RSV'),

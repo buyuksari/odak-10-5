@@ -1,6 +1,6 @@
 # Odak 10,5 CRM — KPI Sözlüğü
 
-Genel: Tüm KPI'lar canlı veriden hesaplanır; payda 0 ise sonuç `—` gösterilir. Varsayılan dönem Ekim 2026. Tutarlar kuruş.
+Genel: Tüm KPI'lar canlı veriden hesaplanır; payda 0 ise sonuç `—` gösterilir. Varsayılan dönem Aralık 2026. Tutarlar kuruş.
 
 ## A. Dersin 8 KPI'ı
 
@@ -37,7 +37,7 @@ Destek ek göstergesi — Acil SLA uyumu: ilk yanıtı ≤ 2 saat olan acil kay�
 
 - Yenileme tolerans süresi: 7 gün. Pasifleşme eşiği: 30 gün.
 - İade, siparişin oluştuğu döneme yazılır.
-- Kapasite (`CAPACITY`, `src/domain/constants.js`): 3. Kat 40 rezervasyonlu sessiz masa ve 60 şifreli dolap; 2. Kat 4 yalıtımlı grup odası ve 30 kişilik deneme sınavı oturumu.
+- Kapasite (`CAPACITY`, `src/domain/constants.js`): 2. Kat (`floor: 3`) 40 rezervasyonlu sessiz masa ve 60 şifreli dolap; 1. Kat (`floor: 2`) 4 yalıtımlı grup odası ve 30 kişilik deneme sınavı oturumu.
 
 ## Uygulama notları (`src/domain/kpis.js`)
 

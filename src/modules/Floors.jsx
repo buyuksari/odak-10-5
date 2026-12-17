@@ -1,27 +1,57 @@
-import { useState } from 'react';
-import { Lock, LockOpen, Plus } from 'lucide-react';
+import { Component, Suspense, lazy, useState, useSyncExternalStore } from 'react';
+import { Coffee, Headphones, Lock, LockOpen, Plus, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import AnimatedNumber from '../components/AnimatedNumber.jsx';
+import { CustomerAvatar } from '../components/CustomerAvatar.jsx';
 import { CustomerPicker } from '../components/CustomerPicker.jsx';
 import { DataTable } from '../components/DataTable.jsx';
+import EChart from '../components/EChart.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { SearchFilterBar } from '../components/SearchFilterBar.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { Tabs } from '../components/Tabs.jsx';
-import { fmtDate, fmtDateTime } from '../components/format.js';
+import { fmtDate, fmtDateTime, lower } from '../components/format.js';
 import { useAction } from '../components/useAction.jsx';
 import { useStore } from '../services/useStore.js';
 import { assignLocker, createReservation, newIdempotencyKey, releaseLocker, transitionReservation } from '../services/crmActions.js';
 import { appNow } from '../services/clock.js';
 import { maskCustomerForRole } from '../domain/rules.js';
 import { can, screenAccess } from '../domain/roles.js';
-import { CHANNELS, DATA_PERIOD, FLOORS, LOCKER_IDS, resourceIds } from '../domain/constants.js';
+import { CHANNELS, DATA_PERIOD, FLOORS, LOCKER_IDS, floorLabel, floorTitle, resourceIds } from '../domain/constants.js';
 import { STATUS } from '../domain/schema.js';
 import { computeHourlyDensity } from '../domain/kpis.js';
 
+const Building3DScene = lazy(() => import('../components/Building3DScene.jsx'));
+
+const hasWebGL = (() => {
+  let result;
+  return () => {
+    if (result === undefined) {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      result = Boolean(gl);
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    return result;
+  };
+})();
+
+/** 3D parçası indirilemez ya da çizilemezse yalnız kat kartları kalır. */
+class SceneBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() { return { failed: true }; }
+
+  componentDidCatch() { this.props.onError(); }
+
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+const FLOOR_ICONS = { 3: Headphones, 2: Users, 1: Coffee };
 const TYPE_LABELS = { masa: 'Masa', grup_odasi: 'Grup odası', deneme: 'Deneme' };
 const STATUS_LABELS = { confirmed: 'Onaylı', completed: 'Tamamlandı', cancelled: 'İptal', no_show: 'Gelmedi' };
 const HOUR = 3_600_000;
@@ -32,11 +62,11 @@ const hh = (hour) => `${String(hour).padStart(2, '0')}:00`;
 
 const ACCENT = 'bg-(--odak-bakir) text-white hover:bg-(--odak-bakir)/90';
 const COMPACT = 'h-7 px-2 text-xs';
-/** Kat renkleri: omurga zemini ve her iki temada okunan vurgu metni. */
+/** Site geneli kat renkleri (--kat-*) ve her iki temada okunan vurgu metni. */
 const FLOOR_TONES = {
-  3: '[--kat:var(--odak-dugme)] [--kat-metin:var(--odak-grafik)]',
-  2: '[--kat:var(--odak-yesil)] [--kat-metin:var(--odak-vurgu-yesil)]',
-  1: '[--kat:var(--odak-bakir)] [--kat-metin:var(--odak-vurgu-turuncu)]',
+  3: '[--kat:var(--kat-3)] [--kat-metin:var(--odak-grafik)]',
+  2: '[--kat:var(--kat-2)] [--kat-metin:var(--odak-vurgu-yesil)]',
+  1: '[--kat:var(--kat-1)] [--kat-metin:var(--odak-vurgu-turuncu)]',
 };
 const BLOCK_TONES = { confirmed: 'bg-(--odak-dugme)', completed: 'bg-(--odak-yesil)' };
 
@@ -60,60 +90,108 @@ function floorSummary(floor, reservations, day) {
 
 function Building({ day, selected, onSelect }) {
   const { Reservations, LockerAssignments } = useStore();
+  const [failed, setFailed] = useState(false);
+  const show3d = !failed && hasWebGL();
   const now = appNow();
-  const lockersFull = new Set(activeAssignments(LockerAssignments, Date.parse(now)).map((a) => a.lockerNo)).size;
+  const nowMs = Date.parse(now);
+  const activeLockers = activeAssignments(LockerAssignments, nowMs);
+  const lockers = new Set(activeLockers.map((a) => a.lockerNo));
+  const endingLockers = new Set(activeLockers.filter((a) => Date.parse(a.endsAt) - nowMs <= ENDING_SOON).map((a) => a.lockerNo));
   const today = day === now.slice(0, 10);
   const when = today ? 'şu an' : 'gün boyu';
+  // Bugün için anlık, başka bir gün için gün boyu doluluk; 3D ve kartlar aynı kümeyi kullanır.
+  const floors = [...FLOORS].reverse().map((floor) => {
+    const s = floorSummary(floor, Reservations, day);
+    const taken = new Set(s.rows
+      .filter((r) => !today || (Date.parse(r.startsAt) <= nowMs && Date.parse(r.endsAt) > nowMs))
+      .map((r) => r.resourceId));
+    return { ...floor, ...s, taken, rateText: s.rate.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) };
+  });
+  const taken = new Set(floors.flatMap((f) => [...f.taken]));
+  const current = floors.find((f) => f.no === selected);
+
   return (
-    <ol className="grid gap-1.5" aria-label="Üç katlı bina kesiti">
-      {[...FLOORS].reverse().map((floor) => {
-        const s = floorSummary(floor, Reservations, day);
-        // Bugün için anlık, başka bir gün için gün boyu boşluk.
-        const taken = new Set(s.rows
-          .filter((r) => !today || (Date.parse(r.startsAt) <= Date.parse(now) && Date.parse(r.endsAt) > Date.parse(now)))
-          .map((r) => r.resourceId));
-        const free = (type) => resourceIds(floor.no, type).filter((id) => !taken.has(id));
-        const freeRooms = free('grup_odasi');
-        const rate = s.rate.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-        const side = {
-          3: [LOCKER_IDS.length - lockersFull, `boş dolap · ${lockersFull} dolu`],
-          2: [freeRooms.length, `${when} boş grup odası`, freeRooms.join(', ') || 'yok'],
-          1: [free('masa').length, `${when} boş konuşmalı masa`],
-        }[floor.no];
-        return (
-          <li key={floor.no} className="group">
-            <button type="button" aria-pressed={selected === floor.no} onClick={() => onSelect(selected === floor.no ? 0 : floor.no)}
-              className={cn('ok-press-soft grid w-full grid-cols-[40px_minmax(0,1fr)] overflow-hidden rounded-md border border-border bg-card text-left shadow-xs hover:border-(--kat-metin) group-first:rounded-t-2xl sm:grid-cols-[56px_minmax(0,1fr)_minmax(170px,auto)]',
-                'aria-pressed:border-(--kat-metin) aria-pressed:bg-(--kat-metin)/8 aria-pressed:ring-1 aria-pressed:ring-(--kat-metin)', FLOOR_TONES[floor.no])}>
-              <span className="row-span-2 grid place-items-center bg-(--kat) text-xl font-semibold tabular-nums text-white sm:row-span-1" aria-hidden="true">
-                {String(floor.no).padStart(2, '0')}
-              </span>
-              <span className="grid content-center gap-1.5 px-4 py-3">
-                <h2>{floor.name}</h2>
-                <span className="text-xs text-muted-foreground">{floor.detail}{floor.no === 2 && ' · 30 kişilik deneme'}</span>
-                <span className="block h-1.5 max-w-md overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
-                  <i className="block h-full rounded-full bg-(--kat-metin)" style={{ width: `${Math.min(100, s.rate)}%` }} />
+    <div className={cn('grid gap-3', show3d && 'xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] print:grid-cols-1')}>
+      {show3d && (
+        <Card className="min-w-0 gap-3 py-4 print:hidden">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 px-4">
+            <h2 className="text-sm!">Canlı 3D kat görünümü</h2>
+            <Badge variant="outline">{fmtDate(`${day}T12:00:00+03:00`)} · {when}</Badge>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col px-4">
+            <SceneBoundary onError={() => setFailed(true)}>
+              <Suspense fallback={<p className="grid h-[300px] place-items-center text-sm text-muted-foreground md:h-[380px] xl:h-auto xl:min-h-[380px] xl:flex-1" role="status">3D görünüm yükleniyor…</p>}>
+                <Building3DScene className="h-[300px] md:h-[380px] xl:h-auto xl:min-h-[380px] xl:flex-1"
+                  viewMode={selected || 'all'} onSelectFloor={(next) => onSelect(next === 'all' ? 0 : next)}
+                  onError={() => setFailed(true)} live={{ taken, lockers, endingLockers }}
+                  distribution={floors.map((f) => ({ no: f.no, title: f.name.replace(' - ', ' · ').replace(' ve ', ' & '), shareText: `%${f.rateText}` }))}
+                  label={`Odak 10,5 binasının 3D maketi: ${current ? current.name : 'üç kat'}. Sürükleyerek döndürün.`} />
+              </Suspense>
+            </SceneBoundary>
+          </CardContent>
+        </Card>
+      )}
+      <ol className="grid h-full min-w-0 grid-rows-3 gap-2" aria-label="Kat kartları">
+        {floors.map((floor) => {
+          const free = (type) => resourceIds(floor.no, type).filter((id) => !floor.taken.has(id));
+          const freeRooms = free('grup_odasi');
+          const side = {
+            3: [LOCKER_IDS.length - lockers.size, `boş dolap · ${lockers.size} dolu`],
+            2: [freeRooms.length, `${when} boş grup odası`, freeRooms.join(', ') || 'yok'],
+            1: [free('masa').length, `${when} boş konuşmalı masa`],
+          }[floor.no];
+          const Icon = FLOOR_ICONS[floor.no];
+          return (
+            <li key={floor.no} className="min-h-0">
+              <button type="button" aria-pressed={selected === floor.no} onClick={() => onSelect(selected === floor.no ? 0 : floor.no)}
+                className={cn('ok-press-soft grid h-full w-full grid-cols-[62px_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-card text-left shadow-xs hover:border-(--kat-metin) sm:grid-cols-[62px_minmax(0,1fr)_184px]',
+                  'aria-pressed:border-(--kat-metin) aria-pressed:bg-(--kat-metin)/8 aria-pressed:ring-1 aria-pressed:ring-(--kat-metin)', FLOOR_TONES[floor.no])}>
+                <span className="row-span-2 grid place-content-center justify-items-center gap-1 bg-(--kat) text-white dark:text-[#070f1d] sm:row-span-1" aria-hidden="true">
+                  <Icon className="size-6" />
+                  <span className="text-[11px] font-bold tabular-nums">{floor.code}</span>
                 </span>
-                <span className="text-xs tabular-nums"><strong>Doluluk %{rate}</strong> · {s.rows.length} aktif rezervasyon · {s.used}/{s.capacity} kaynak kullanıldı</span>
-              </span>
-              <span className="grid content-center border-t border-border px-4 py-3 text-xs text-muted-foreground sm:border-l sm:border-t-0">
-                <strong className="text-2xl leading-8 tabular-nums text-(--kat-metin)">{side[0]}</strong>
-                <span>{side[1]}</span>
-                {side[2] && <span className="tabular-nums">{side[2]}</span>}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+                <span className="grid min-w-0 content-center gap-1.5 px-4 py-3">
+                  <h2>{floor.name}</h2>
+                  <span className="text-xs text-muted-foreground">{floor.detail}{floor.no === 2 && ' · 30 kişilik deneme'}</span>
+                  <span className="block h-1.5 max-w-md overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
+                    <i className="block h-full rounded-full bg-(--kat)" style={{ width: `${Math.min(100, floor.rate)}%` }} />
+                  </span>
+                  <span className="text-xs tabular-nums"><strong>Doluluk %{floor.rateText}</strong> · {floor.rows.length} aktif rezervasyon · {floor.used}/{floor.capacity} kaynak kullanıldı</span>
+                </span>
+                <span className="grid min-w-0 content-center border-t border-border px-4 py-3 text-xs text-muted-foreground sm:border-l sm:border-t-0">
+                  <strong className="text-2xl leading-8 tabular-nums text-(--kat-metin)">{side[0]}</strong>
+                  <span>{side[1]}</span>
+                  {side[2] && <span className="tabular-nums">{side[2]}</span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
+/** Canvas CSS değişkeni okuyamaz; kat renkleri temaya göre burada seçilir (odak-theme.css --kat-* ile aynı). */
+const subscribeTheme = (notify) => {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributeFilter: ['data-odak-theme'] });
+  return () => observer.disconnect();
+};
+const useDark = () => useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.odakTheme === 'dark');
+
 const NIGHT_COLOR = '#ee5406';
-const DAY_COLOR = 'var(--grafik-1)';
+/** [gündüz teması, gece teması]. Zemin Kat turuncusu gece dilimlerinden ayrışsın diye gündüzde yarı saydam. */
+const DAY_COLORS = {
+  0: ['#0f3d6e', '#4a90d9'],
+  1: ['rgba(238, 84, 6, 0.45)', 'rgba(238, 84, 6, 0.5)'],
+  2: ['#1f5a48', '#34b388'],
+  3: ['#0f3d6e', '#60a5fa'],
+};
 const AXIS = { tick: { fill: 'var(--muted-foreground)', fontSize: 11 }, tickLine: false, axisLine: false };
 const monthTitle = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const DENSITY_TITLE = '24 Saatlik Yoğunluk (00.00–23.00)';
+const VIEWS = [['clock', 'Saat Kadranı'], ['bars', 'Sütun']];
 
 function HourTip({ active, payload }) {
   const row = active && payload?.[0]?.payload;
@@ -126,9 +204,56 @@ function HourTip({ active, payload }) {
   );
 }
 
+/** 00.00 tepede, saat yönünde 24 dilim; arkadaki iz gece saatlerini boşken de gösterir. */
+function clockOption(rows, dayColor, dark) {
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  const series = { type: 'bar', coordinateSystem: 'polar', barCategoryGap: '10%', barGap: '-100%' };
+  return {
+    polar: { radius: ['32%', '82%'] },
+    angleAxis: {
+      type: 'category', data: rows.map((r) => r.label.slice(0, 2)), startAngle: 97.5,
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: {
+        interval: 0, margin: 6, fontSize: 11,
+        formatter: (v) => (Number(v) % 6 ? v : `{main|${v}}`),
+        rich: { main: { fontSize: 13, fontWeight: 800, color: dark ? '#f4f7fb' : '#18222f' } },
+      },
+    },
+    radiusAxis: { type: 'value', max, axisLine: { show: false }, axisLabel: { show: false }, splitLine: { show: false } },
+    tooltip: {
+      trigger: 'item', confine: true,
+      formatter: ({ dataIndex }) => {
+        const r = rows[dataIndex];
+        return `${r.label} · ${r.isNight ? 'Gece' : 'Gündüz'}<br/><strong>${r.count.toLocaleString('tr-TR')}</strong> başlangıç`;
+      },
+    },
+    series: [
+      {
+        ...series, silent: true, animation: false,
+        data: rows.map((r) => ({
+          value: max,
+          itemStyle: { color: r.isNight ? 'rgba(238, 84, 6, 0.16)' : dark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(24, 34, 47, 0.05)' },
+        })),
+      },
+      {
+        ...series, z: 3,
+        data: rows.map((r) => ({
+          value: r.count,
+          itemStyle: {
+            color: r.isNight ? NIGHT_COLOR : dayColor, borderRadius: 3,
+            ...(r.isNight && dark ? { shadowBlur: 10, shadowColor: 'rgba(238, 84, 6, 0.7)' } : {}),
+          },
+        })),
+      },
+    ],
+  };
+}
+
 /** Seçili ayın saatlik yoğunluğu; bina kesitinde seçilen kata göre süzülür. */
 function DensityChart({ day, floor, animate }) {
   const data = useStore();
+  const dark = useDark();
+  const [view, setView] = useState('clock');
   const [year, month] = day.split('-').map(Number);
   const rows = computeHourlyDensity(data, {
     from: `${day.slice(0, 7)}-01`, to: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10), floor,
@@ -137,6 +262,7 @@ function DensityChart({ day, floor, animate }) {
   const night = rows.reduce((s, r) => s + (r.isNight ? r.count : 0), 0);
   const peak = rows.reduce((best, r) => (r.count > best.count ? r : best), rows[0]);
   const scope = floor ? FLOORS.find((f) => f.no === floor).name : 'Tüm katlar';
+  const dayColor = DAY_COLORS[floor][dark ? 1 : 0];
 
   return (
     <Card className="min-w-0 gap-3">
@@ -147,30 +273,50 @@ function DensityChart({ day, floor, animate }) {
             {monthTitle.format(new Date(Date.UTC(year, month - 1, 1)))} · {scope} · {floor ? 'rezervasyon başlangıçları' : 'rezervasyon ve giriş satışları'}
           </p>
         </div>
-        {total > 0 && (
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">Zirve saat {peak.label}</Badge>
-            <Badge variant="outline">Gece payı %{((night / total) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          {total > 0 && (
+            <>
+              <Badge variant="outline">Zirve saat {peak.label}</Badge>
+              <Badge variant="outline">Gece payı %{((night / total) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</Badge>
+            </>
+          )}
+          <div className="flex gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Grafik görünümü">
+            {VIEWS.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
+                className="h-7 rounded-md px-2.5 text-xs font-semibold text-muted-foreground aria-pressed:bg-card aria-pressed:font-bold aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-white/12">
+                {label}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         {total > 0 ? (
           <>
-            <ResponsiveContainer width="100%" height={208}>
-              <BarChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} title={`${DENSITY_TITLE}, ${scope}`} barCategoryGap={2}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={8} {...AXIS} />
-                <YAxis width={32} allowDecimals={false} {...AXIS} />
-                <Tooltip content={<HourTip />} cursor={{ fill: 'var(--muted)', opacity: 0.5 }} />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={animate} animationDuration={450} animationEasing="ease-out">
-                  {rows.map((r) => <Cell key={r.hour} fill={r.isNight ? NIGHT_COLOR : DAY_COLOR} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-            <ul className="ok-legend">
+            {view === 'clock' ? (
+              <div className="relative mx-auto w-full max-w-md">
+                <EChart option={clockOption(rows, dayColor, dark)} height={360} animate={animate} label={`${DENSITY_TITLE} saat kadranı, ${scope}`} />
+                <div className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center text-center" aria-hidden="true">
+                  <strong className="text-2xl leading-7 tabular-nums"><AnimatedNumber value={total} /></strong>
+                  <span className="text-[11px] text-muted-foreground">başlangıç</span>
+                </div>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={208}>
+                <BarChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} title={`${DENSITY_TITLE}, ${scope}`} barCategoryGap={2}>
+                  <CartesianGrid vertical={false} stroke="var(--border)" />
+                  <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={8} {...AXIS} />
+                  <YAxis width={32} allowDecimals={false} {...AXIS} />
+                  <Tooltip content={<HourTip />} cursor={{ fill: 'var(--muted)', opacity: 0.5 }} />
+                  <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={animate} animationDuration={450} animationEasing="ease-out">
+                    {rows.map((r) => <Cell key={r.hour} fill={r.isNight ? NIGHT_COLOR : dayColor} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+            <ul className="ok-legend justify-center">
               <li><i style={{ background: NIGHT_COLOR }} aria-hidden="true" />Gece 23.00–07.00</li>
-              <li><i style={{ background: DAY_COLOR }} aria-hidden="true" />Gündüz 07.00–23.00</li>
+              <li><i style={{ background: dayColor }} aria-hidden="true" />Gündüz 07.00–23.00</li>
             </ul>
             <table className="ok-sr-only">
               <caption>{DENSITY_TITLE}, {scope}</caption>
@@ -186,7 +332,7 @@ function DensityChart({ day, floor, animate }) {
   );
 }
 
-/** 2. Kat grup odaları: seçili günün 08.00–24.00 doluluk şeridi. */
+/** 1. Kat (floor 2) grup odaları: seçili günün 08.00–24.00 doluluk şeridi. */
 function RoomStrip({ role, day, onPick }) {
   const { Reservations: rows, Customers } = useStore();
   const names = new Map(Customers.map((c) => [c.customerId, c.fullName]));
@@ -258,7 +404,7 @@ function RoomStrip({ role, day, onPick }) {
   );
 }
 
-function ReservationForm({ role, day, floor: initialFloor, preset, onDone }) {
+function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCancel }) {
   const { Customers } = useStore();
   const { run, notice, clear } = useAction(role);
   const [key] = useState(newIdempotencyKey);
@@ -317,7 +463,10 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone }) {
       </div>
       <p className="ok-muted">Ücretli oda/deneme satışı Satış &amp; Üyelikler ekranından girilir.</p>
       {notice}
-      <div><Button type="submit" disabled={!form.customerId}>Rezervasyonu oluştur</Button></div>
+      <div className="ok-actions">
+        <Button type="submit" disabled={!form.customerId}>Rezervasyonu oluştur</Button>
+        <Button variant="outline" onClick={onCancel}>Vazgeç</Button>
+      </div>
     </form>
   );
 }
@@ -325,6 +474,7 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone }) {
 function Reservations({ role, day, floor, onFloor, onNavigate }) {
   const { Reservations: rows, Customers } = useStore();
   const { run, notice, clear } = useAction(role);
+  const [query, setQuery] = useState('');
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
   const [onlyDay, setOnlyDay] = useState(true);
@@ -333,9 +483,11 @@ function Reservations({ role, day, floor, onFloor, onNavigate }) {
   const names = new Map(Customers.map((c) => [c.customerId, c.fullName]));
   const now = Date.parse(appNow());
 
+  const q = lower(query);
   const filtered = rows
     .filter((r) => (!floor || r.floor === floor) && (!type || r.resourceType === type) && (!status || r.status === status)
-      && (!onlyDay || r.startsAt.startsWith(day)))
+      && (!onlyDay || r.startsAt.startsWith(day))
+      && (lower(r.reservationId).includes(q) || lower(names.get(r.customerId)).includes(q) || lower(r.resourceId).includes(q)))
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
 
   const move = (r, next, label) => {
@@ -344,12 +496,20 @@ function Reservations({ role, day, floor, onFloor, onNavigate }) {
     run(transitionReservation, { reservationId: r.reservationId, status: next }, `${r.reservationId}: ${label}${linked}`);
   };
 
+  const dirty = Boolean(query || floor || type || status || !onlyDay);
+  const resetFilters = () => { setQuery(''); onFloor(0); setType(''); setStatus(''); setOnlyDay(true); };
+
   const columns = [
     { key: 'reservationId', label: 'No' },
-    { key: 'customerId', label: 'Müşteri', render: (r) => <CustomerLink customerId={r.customerId} role={role} onNavigate={onNavigate}>{names.get(r.customerId)}</CustomerLink> },
-    { key: 'resourceId', label: 'Kaynak', render: (r) => `${r.floor}. Kat · ${r.resourceId}` },
-    { key: 'startsAt', label: 'Zaman', render: (r) => `${fmtDateTime(r.startsAt)}–${r.endsAt.slice(11, 16)}` },
-    { key: 'status', label: 'Durum', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'customerId', label: 'Müşteri', sortValue: (r) => names.get(r.customerId), render: (r) => (
+      <span className="flex items-center gap-2">
+        <CustomerAvatar id={r.customerId} name={names.get(r.customerId) ?? ''} />
+        <CustomerLink customerId={r.customerId} role={role} onNavigate={onNavigate}>{names.get(r.customerId)}</CustomerLink>
+      </span>
+    ) },
+    { key: 'resourceId', label: 'Kaynak', sortValue: (r) => `${r.floor} · ${r.resourceId}`, render: (r) => `${floorLabel(r.floor)} · ${r.resourceId}` },
+    { key: 'startsAt', label: 'Zaman', sortValue: (r) => Date.parse(r.startsAt), render: (r) => `${fmtDateTime(r.startsAt)}–${r.endsAt.slice(11, 16)}` },
+    { key: 'status', label: 'Durum', sortValue: (r) => STATUS_LABELS[r.status], render: (r) => <StatusBadge status={r.status} /> },
     {
       key: 'actions', label: 'İşlem', render: (r) => {
         if (r.status !== 'confirmed') return '—';
@@ -369,39 +529,26 @@ function Reservations({ role, day, floor, onFloor, onNavigate }) {
   return (
     <>
     <RoomStrip role={role} day={day} onPick={(preset) => { clear(); setMessage(''); setCreating(preset); }} />
-    <section className="ok-card">
-      <div className="ok-actions">
-        <Button onClick={() => { clear(); setMessage(''); setCreating({}); }}>
-          <Plus className="size-3.5" aria-hidden="true" /> Yeni rezervasyon
-        </Button>
-        <label className="ok-switch"><input type="checkbox" checked={onlyDay} onChange={(e) => setOnlyDay(e.target.checked)} />Yalnız seçili gün</label>
-      </div>
-      <div className="ok-field-pair">
-        <label className="ok-field">Kat
-          <select value={floor} onChange={(e) => onFloor(Number(e.target.value))}>
-            <option value={0}>Tümü</option>
-            {FLOORS.map((f) => <option key={f.no} value={f.no}>{f.name}</option>)}
-          </select>
-        </label>
-        <label className="ok-field">Kaynak türü
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">Tümü</option>
-            {STATUS.resourceType.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-          </select>
-        </label>
-        <label className="ok-field">Durum
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Tümü</option>
-            {STATUS.reservation.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
-          </select>
-        </label>
-      </div>
+    <section className="ok-card ok-dense">
+      <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="No veya müşteri ara"
+        filters={[
+          { id: 'floor', label: 'Kat', value: floor || '', options: FLOORS.map((f) => [f.no, floorTitle(f.no)]), onChange: (v) => onFloor(Number(v)) },
+          { id: 'type', label: 'Kaynak', value: type, options: STATUS.resourceType.map((t) => [t, TYPE_LABELS[t]]), onChange: setType },
+          { id: 'status', label: 'Durum', value: status, options: STATUS.reservation.map((s) => [s, STATUS_LABELS[s]]), onChange: setStatus },
+        ]}
+        extra={<label className="ok-switch whitespace-nowrap"><input type="checkbox" checked={onlyDay} onChange={(e) => setOnlyDay(e.target.checked)} />Yalnız seçili gün</label>}
+        compactReset onReset={dirty ? resetFilters : undefined}
+        actions={(
+          <Button onClick={() => { clear(); setMessage(''); setCreating({}); }}>
+            <Plus className="size-3.5" aria-hidden="true" /> Yeni rezervasyon
+          </Button>
+        )} />
       {message && <p className="ok-note is-success" role="status">{message}</p>}
       {!creating && notice}
-      <DataTable caption="Rezervasyonlar" columns={columns} rows={filtered} rowKey="reservationId"
+      <DataTable resetKey={`${query}|${floor}|${type}|${status}|${onlyDay}|${day}`} caption="Rezervasyonlar" columns={columns} rows={filtered} rowKey="reservationId"
         emptyTitle="Eşleşen rezervasyon yok" emptyText="Günü veya filtreleri değiştirin." />
       <Modal wide open={Boolean(creating)} title="Yeni rezervasyon" onClose={() => setCreating(null)}>
-        {creating && <ReservationForm role={role} day={day} floor={floor} preset={creating} onDone={(text) => { setCreating(null); setMessage(text); }} />}
+        {creating && <ReservationForm role={role} day={day} floor={floor} preset={creating} onCancel={() => setCreating(null)} onDone={(text) => { setCreating(null); setMessage(text); }} />}
       </Modal>
     </section>
     </>
@@ -413,34 +560,54 @@ function Lockers({ role, onNavigate }) {
   const { run, notice, clear } = useAction(role);
   const [selected, setSelected] = useState(null);
   const [customerId, setCustomerId] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [key, setKey] = useState(newIdempotencyKey);
   const now = Date.parse(appNow());
   const byLocker = new Map(activeAssignments(LockerAssignments, now).map((a) => [a.lockerNo, a]));
   const current = selected && byLocker.get(selected);
   const holder = current && maskCustomerForRole(Customers.find((c) => c.customerId === current.customerId), role);
 
-  const open = (no) => { clear(); setCustomerId(''); setKey(newIdempotencyKey()); setSelected(no); };
+  const endingSoon = (a) => Date.parse(a.endsAt) - now <= ENDING_SOON;
+  const counters = [
+    ['Dolu', byLocker.size, 'bg-(--odak-vurgu-yesil)'],
+    ['Boş', LOCKER_IDS.length - byLocker.size, 'border border-(--odak-vurgu-yesil)'],
+    ['7 günde bitiyor', [...byLocker.values()].filter(endingSoon).length, 'bg-turuncu'],
+  ];
+
+  const open = (no) => { clear(); setConfirming(false); setCustomerId(''); setKey(newIdempotencyKey()); setSelected(no); };
 
   return (
     <section className="ok-card">
-      <h2>Şifreli dolap haritası · {byLocker.size} dolu / {LOCKER_IDS.length - byLocker.size} boş</h2>
-      <ul className="ok-legend">
-        <li><i className="bg-(--odak-dugme)" aria-hidden="true" />Dolu</li>
-        <li><i className="bg-(--odak-bakir)" aria-hidden="true" />7 gün içinde bitiyor</li>
-        <li><i className="border border-(--odak-vurgu-yesil)" aria-hidden="true" />Müsait (açık kilit)</li>
-      </ul>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2">
+      <h2>Şifreli dolap haritası · {LOCKER_IDS.length} dolap</h2>
+      <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+        {counters.map(([label, value, dot]) => (
+          <div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-xl border border-border px-3 py-2.5">
+            <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden="true" />{label}
+            </dt>
+            <dd className="text-2xl font-bold leading-8 tabular-nums"><AnimatedNumber value={value} /></dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">
         {LOCKER_IDS.map((no) => {
           const a = byLocker.get(no);
-          const tone = !a
-            ? 'border-(--odak-vurgu-yesil)/40 bg-card text-(--odak-vurgu-yesil) hover:border-(--odak-vurgu-yesil)'
-            : cn('border-transparent text-white', Date.parse(a.endsAt) - now <= ENDING_SOON ? 'bg-(--odak-bakir)' : 'bg-(--odak-dugme)');
+          const ending = a && endingSoon(a);
+          const tone = !a ? 'border-foreground/15 bg-transparent text-muted-foreground hover:border-(--odak-vurgu-yesil)'
+            : ending ? 'border-turuncu bg-turuncu/12 text-foreground'
+              : 'border-transparent bg-[#18222f] text-[#f4f7fb] dark:border-white/10 dark:bg-[#1d2d48]';
+          const led = !a ? 'border border-(--odak-vurgu-yesil)'
+            : ending ? 'bg-turuncu shadow-[0_0_8px_1px_#ee5406]'
+              : 'bg-[#4ade9f] shadow-[0_0_7px_1px_rgb(74_222_159/0.7)]';
           return (
             <button key={no} type="button" onClick={() => open(no)}
-              className={cn('ok-locker grid justify-items-center gap-1 rounded-md border px-1 py-2.5 text-xs font-bold tabular-nums', tone)}
-              aria-label={`${no} ${a ? 'dolu' : 'müsait'}`}
+              className={cn('ok-locker grid gap-2 rounded-xl border px-2 py-2 text-left text-xs font-bold tabular-nums', tone)}
+              aria-label={`${no} ${a ? (ending ? 'dolu, 7 gün içinde bitiyor' : 'dolu') : 'müsait'}`}
               title={a ? `${a.customerId} · bitiş ${fmtDate(a.endsAt)}` : 'Müsait'}>
-              {a ? <Lock className="size-3.5" aria-hidden="true" /> : <LockOpen className="size-3.5" aria-hidden="true" />}
+              <span className="flex items-center justify-between">
+                <span className={cn('size-2 rounded-full', led)} aria-hidden="true" />
+                {a ? <Lock className="size-3 opacity-70" aria-hidden="true" /> : <LockOpen className="size-3 opacity-60" aria-hidden="true" />}
+              </span>
               {no}
             </button>
           );
@@ -459,10 +626,19 @@ function Lockers({ role, onNavigate }) {
                 </dl>
                 <p className="ok-muted">Boşaltma aboneliği iptal etmez; abonelik iptali Satış &amp; Üyelikler ekranındadır.</p>
                 {notice}
-                <div>
-                  <Button className={ACCENT}
-                    onClick={() => run(releaseLocker, { assignmentId: current.assignmentId }, `${selected} boşaltıldı`)}>Boşalt</Button>
-                </div>
+                {confirming ? (
+                  <div className="ok-actions" role="group" aria-label="Boşaltma onayı"
+                    onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setConfirming(false); } }}>
+                    <strong className="text-[13px]">Emin misiniz?</strong>
+                    <Button size="sm" className={ACCENT} aria-label={`Evet, ${selected} boşaltılsın`} onClick={() => {
+                      setConfirming(false);
+                      run(releaseLocker, { assignmentId: current.assignmentId }, `${selected} boşaltıldı`);
+                    }}>Evet</Button>
+                    <Button size="sm" variant="outline" autoFocus onClick={() => setConfirming(false)}>Vazgeç</Button>
+                  </div>
+                ) : (
+                  <div><Button className={ACCENT} onClick={() => setConfirming(true)}>Boşalt</Button></div>
+                )}
               </>
             ) : (
               <>

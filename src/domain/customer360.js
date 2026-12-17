@@ -1,4 +1,5 @@
 /** Müşteri 360° ve dışa aktarma için saf fonksiyonlar. */
+import { floorLabel } from './constants.js';
 import { calcOrderNet, maskCustomerForRole } from './rules.js';
 
 const CAMPAIGN_EVENT_LABELS = {
@@ -33,7 +34,7 @@ export function buildCustomerTimeline(data, customerId) {
       `${product.get(m.productId) ?? m.productId}${m.renewsMembershipId ? ' (yenileme)' : ''}`, m.status);
     if (m.cancelledAt) add(`${m.membershipId}-X`, m.cancelledAt, 'Abonelik', `İptal: ${m.cancelReason ?? '—'}`, 'cancelled');
   }
-  for (const r of own(data.Reservations, customerId)) add(r.reservationId, r.startsAt, 'Rezervasyon', `${r.floor}. Kat · ${r.resourceId}`, r.status);
+  for (const r of own(data.Reservations, customerId)) add(r.reservationId, r.startsAt, 'Rezervasyon', `${floorLabel(r.floor)} · ${r.resourceId}`, r.status);
   for (const a of own(data.LockerAssignments, customerId)) add(a.assignmentId, a.startsAt, 'Dolap', `Şifreli dolap ${a.lockerNo}`, a.status);
   for (const x of own(data.Interactions, customerId)) add(x.interactionId, x.occurredAt, 'Etkileşim', `${x.type} · ${x.channel}`);
   for (const t of own(data.Tickets, customerId)) add(t.ticketId, t.openedAt, 'Destek', t.subject, t.status);
