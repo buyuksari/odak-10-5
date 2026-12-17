@@ -87,14 +87,18 @@ Uygulama `http://localhost:5173` adresinde açılır.
 
 ## Roller ve yetkiler
 
-| Yetki | Yönetici | Operasyon & Resepsiyon | Pazarlama & Topluluk |
-|---|:---:|:---:|:---:|
-| Finans özeti | ✅ | — | — |
-| Maskesiz kişisel veri | ✅ | — | — |
-| Kayıt silme / anonimleştirme | ✅ | — | — |
-| Satış ve rezervasyon yazma | ✅ | ✅ | — |
-| Kampanya yönetimi | ✅ | — | ✅ |
-| Yönetim & Sistem | ✅ | — | — |
+| Yetki | İşletme Yöneticisi | Resepsiyon & Kafe | Destek & Üye İlişkileri | Pazarlama & Topluluk |
+|---|:---:|:---:|:---:|:---:|
+| Finans özeti | ✅ | — | — | — |
+| Maskesiz kişisel veri | ✅ | — | — | — |
+| Sipariş iadesi | ✅ | — | — | — |
+| Kayıt silme / anonimleştirme | ✅ | — | — | — |
+| Satış, rezervasyon ve müşteri yazma | ✅ | ✅ | — | — |
+| Destek ve SLA çözümü | ✅ | — | ✅ | — |
+| Kampanya yönetimi | ✅ | — | — | ✅ |
+| Yönetim & Sistem | ✅ | — | — | — |
+
+Görevler ayrılığı: Resepsiyon talep açar ama çözmez ve iade yapamaz; Destek talepleri çözer, Katlar ve Müşteriler ekranlarını salt okunur görür.
 
 ## Veri ve KVKK ilkeleri
 

@@ -13,9 +13,10 @@
 - Tipografi: Başlıklar `Fraunces`, gövde `Manrope` (fallback `system-ui`).
 - Tema izolasyonu: Tüm stiller `.odak-crm` kapsayıcısı ve `--odak-*` CSS değişkenleri içine izole edilir; global `body`/`html` stilleri bozulmaz (yapı, mevcut React web sitesine sonradan entegre edilebilir olmalı).
 
-## Roller (3 İç Rol — RBAC)
-- `Yönetici`: Tüm ekranlar, finansal KPI'lar, maskesiz müşteri verisi, Yönetim & Sistem ekranı.
-- `Operasyon & Resepsiyon`: Günlük operasyon (Müşteriler, Katlar/Rezervasyon/Dolap, Satış/Üyelik, Destek). Finans özetini göremez, telefon/e-posta maskeli (`05** *** ** 42`), kayıt silemez.
+## Roller (4 İç Rol — RBAC)
+- `İşletme Yöneticisi`: Tüm ekranlar, finansal KPI'lar, maskesiz müşteri verisi, sipariş iadesi, Yönetim & Sistem ekranı.
+- `Resepsiyon & Kafe`: Günlük operasyon (Müşteriler, Katlar/Rezervasyon/Dolap, Satış/Üyelik, Destek talebi açma). Finans özetini göremez, iade yapamaz, destek talebini çözemez, telefon/e-posta maskeli (`05** *** ** 42`), kayıt silemez.
+- `Destek & Üye İlişkileri`: Destek & Şikâyetler (talep açma ve SLA çözümü); Müşteriler (maskeli) ve Katlar/Dolaplar salt okunur. Satış, rezervasyon, dolap yazamaz.
 - `Pazarlama & Topluluk`: Pazarlama & Analitik (RFM, Kohort, Kampanya) ve salt okunur, maskeli müşteri listesi. Yalnızca KVKK izni açık müşterilere kampanya hedefleyebilir; satış/rezervasyon değiştiremez.
 - Müşteri/öğrenci bir CRM rolü değildir; web sitesinden `Kanal: Web` ile veri gönderir.
 
