@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useState, useSyncExternalStore } from 'react';
+import { Component, Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react';
 import { Coffee, Headphones, Lock, LockOpen, Plus, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import AnimatedNumber from '../components/AnimatedNumber.jsx';
 import { CustomerAvatar } from '../components/CustomerAvatar.jsx';
 import { CustomerPicker } from '../components/CustomerPicker.jsx';
+import ResourceSeatMap, { resourceZone, useBusyResources } from '../components/ResourceSeatMap.jsx';
 import { DataTable } from '../components/DataTable.jsx';
 import EChart from '../components/EChart.jsx';
 import { Modal } from '../components/Modal.jsx';
@@ -88,8 +89,8 @@ function floorSummary(floor, reservations, day) {
   return { rows, capacity, used: new Set(rows.map((r) => r.resourceId)).size, rate: (hours / (capacity * 24)) * 100 };
 }
 
-function Building({ day, selected, onSelect }) {
-  const { Reservations, LockerAssignments } = useStore();
+function Building({ day, selected, onSelect, onPickResource }) {
+  const { Reservations, LockerAssignments, Customers } = useStore();
   const [failed, setFailed] = useState(false);
   const show3d = !failed && hasWebGL();
   const now = appNow();
@@ -108,6 +109,13 @@ function Building({ day, selected, onSelect }) {
     return { ...floor, ...s, taken, rateText: s.rate.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) };
   });
   const taken = new Set(floors.flatMap((f) => [...f.taken]));
+  const busyDetails = new Map();
+  const names = new Map(Customers.map((c) => [c.customerId, c.fullName]));
+  floors.forEach((f) => f.rows.forEach((r) => {
+    if (!taken.has(r.resourceId) || busyDetails.has(r.resourceId)) return;
+    if (today && !(Date.parse(r.startsAt) <= nowMs && Date.parse(r.endsAt) > nowMs)) return;
+    busyDetails.set(r.resourceId, { name: names.get(r.customerId) ?? r.customerId, range: `${r.startsAt.slice(11, 16)}–${r.endsAt.slice(11, 16)}` });
+  }));
   const current = floors.find((f) => f.no === selected);
 
   return (
@@ -123,7 +131,8 @@ function Building({ day, selected, onSelect }) {
               <Suspense fallback={<p className="grid h-[300px] place-items-center text-sm text-muted-foreground md:h-[380px] xl:h-auto xl:min-h-[380px] xl:flex-1" role="status">3D görünüm yükleniyor…</p>}>
                 <Building3DScene className="h-[300px] md:h-[380px] xl:h-auto xl:min-h-[380px] xl:flex-1"
                   viewMode={selected || 'all'} onSelectFloor={(next) => onSelect(next === 'all' ? 0 : next)}
-                  onError={() => setFailed(true)} live={{ taken, lockers, endingLockers }}
+                  onPickResource={onPickResource}
+                  onError={() => setFailed(true)} live={{ taken, lockers, endingLockers, busyDetails }}
                   distribution={floors.map((f) => ({ no: f.no, title: f.name.replace(' - ', ' · ').replace(' ve ', ' & '), shareText: `%${f.rateText}` }))}
                   label={`Odak 10,5 binasının 3D maketi: ${current ? current.name : 'üç kat'}. Sürükleyerek döndürün.`} />
               </Suspense>
@@ -404,6 +413,17 @@ function RoomStrip({ role, day, onPick }) {
   );
 }
 
+const FLOOR_PILLS = [[3, '2. Kat · Derin Odak'], [2, '1. Kat · Üretim & Sınav'], [1, 'Zemin · Kafe & Bahçe']];
+const DURATIONS = [1, 2, 3, 4];
+const PILL = 'h-8 rounded-full border border-border px-3 text-xs font-semibold text-muted-foreground enabled:hover:border-(--odak-bakir) aria-pressed:border-(--odak-bakir) aria-pressed:bg-(--odak-bakir) aria-pressed:text-white';
+
+/** Başlangıca n saat ekler; gün sonunu (23:59) aşmaz. */
+const plusHours = (from, n) => {
+  const [h, m] = from.split(':').map(Number);
+  const total = h * 60 + m + n * 60;
+  return total >= 1440 ? '23:59' : `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+
 function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCancel }) {
   const { Customers } = useStore();
   const { run, notice, clear } = useAction(role);
@@ -416,10 +436,18 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
   const set = (patch) => { clear(); setForm({ ...form, ...patch }); };
   const floor = FLOORS.find((f) => f.no === form.floor);
   const ids = resourceIds(form.floor, form.resourceType);
-  const resourceId = ids.includes(form.resourceId) ? form.resourceId : ids[0];
+  const busy = useBusyResources(form.day, form.from, form.to);
+  const validRange = Boolean(form.from && form.to && form.from < form.to);
+  // Dolu ya da bu kata ait olmayan seçim sayılmaz.
+  const resourceId = ids.includes(form.resourceId) && !busy.has(form.resourceId) ? form.resourceId : '';
+
+  const minutes = validRange ? (Number(form.to.slice(0, 2)) * 60 + Number(form.to.slice(3)) - Number(form.from.slice(0, 2)) * 60 - Number(form.from.slice(3))) : 0;
+  const hours = Number((minutes / 60).toFixed(1)).toLocaleString('tr-TR');
+  const summary = `Seçili: ${floorTitle(form.floor)} · ${resourceId ? `${resourceZone(resourceId)} · ${resourceId}` : 'kaynak seçilmedi'} · ${form.day.split('-').reverse().join('.')} ${form.from}–${form.to}${validRange ? ` (${hours} sa)` : ''}`;
 
   const submit = (e) => {
     e.preventDefault();
+    if (!resourceId || !validRange) return;
     const { from, to, day: date, ...rest } = form;
     const response = run(createReservation, {
       ...rest, resourceId, startsAt: `${date}T${from}:00+03:00`, endsAt: `${date}T${to}:00+03:00`,
@@ -430,25 +458,19 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
   return (
     <form className="ok-form" onSubmit={submit}>
       <CustomerPicker customers={Customers} value={form.customerId} onChange={(customerId) => set({ customerId })} />
-      <div className="ok-field-pair">
-        <label className="ok-field">Kat
-          <select value={form.floor} onChange={(e) => {
-            const no = Number(e.target.value);
-            set({ floor: no, resourceType: FLOORS.find((f) => f.no === no).resources[0], resourceId: '' });
-          }}>
-            {FLOORS.map((f) => <option key={f.no} value={f.no}>{f.name}</option>)}
-          </select>
-        </label>
-        <label className="ok-field">Kaynak türü
-          <select value={form.resourceType} onChange={(e) => set({ resourceType: e.target.value, resourceId: '' })}>
-            {floor.resources.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-          </select>
-        </label>
-        <label className="ok-field">Kaynak
-          <select value={resourceId} onChange={(e) => set({ resourceId: e.target.value })}>
-            {ids.map((id) => <option key={id}>{id}</option>)}
-          </select>
-        </label>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Kat">
+        {FLOOR_PILLS.map(([no, label]) => (
+          <button key={no} type="button" className={PILL} aria-pressed={form.floor === no}
+            onClick={() => set({ floor: no, resourceType: FLOORS.find((f) => f.no === no).resources[0], resourceId: '' })}>{label}</button>
+        ))}
+        {floor.resources.length > 1 && (
+          <span className="ml-1 flex flex-wrap items-center gap-1.5 border-l border-border pl-2.5" role="group" aria-label="Kaynak türü">
+            {floor.resources.map((t) => (
+              <button key={t} type="button" className={PILL} aria-pressed={form.resourceType === t}
+                onClick={() => set({ resourceType: t, resourceId: '' })}>{TYPE_LABELS[t]} ({resourceIds(form.floor, t).length})</button>
+            ))}
+          </span>
+        )}
       </div>
       <div className="ok-field-pair">
         <label className="ok-field">Gün
@@ -461,17 +483,27 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
           <select value={form.channel} onChange={(e) => set({ channel: e.target.value })}>{CHANNELS.map((c) => <option key={c}>{c}</option>)}</select>
         </label>
       </div>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Hızlı süre">
+        <span className="text-xs font-bold">Süre</span>
+        {DURATIONS.map((n) => (
+          <button key={n} type="button" className={PILL} disabled={!form.from} aria-pressed={form.to === plusHours(form.from, n)}
+            onClick={() => set({ to: plusHours(form.from, n) })}>{n} sa</button>
+        ))}
+      </div>
+      <ResourceSeatMap floor={form.floor} resourceType={form.resourceType} day={form.day} from={form.from} to={form.to}
+        value={resourceId} onChange={(id) => set({ resourceId: id })} />
       <p className="ok-muted">Ücretli oda/deneme satışı Satış &amp; Üyelikler ekranından girilir.</p>
       {notice}
+      <p className="rounded-lg bg-foreground/[0.05] px-3 py-1.5 text-xs font-semibold" role="status" aria-live="polite">{summary}</p>
       <div className="ok-actions">
-        <Button type="submit" disabled={!form.customerId}>Rezervasyonu oluştur</Button>
+        <Button type="submit" disabled={!form.customerId || !resourceId || !validRange}>Rezervasyonu oluştur</Button>
         <Button variant="outline" onClick={onCancel}>Vazgeç</Button>
       </div>
     </form>
   );
 }
 
-function Reservations({ role, day, floor, onFloor, onNavigate }) {
+function Reservations({ role, day, floor, onFloor, onNavigate, request, onRequestHandled }) {
   const { Reservations: rows, Customers } = useStore();
   const { run, notice, clear } = useAction(role);
   const [query, setQuery] = useState('');
@@ -482,6 +514,15 @@ function Reservations({ role, day, floor, onFloor, onNavigate }) {
   const [message, setMessage] = useState('');
   const names = new Map(Customers.map((c) => [c.customerId, c.fullName]));
   const now = Date.parse(appNow());
+
+  // 3D maketten gelen "bu kaynağı rezerve et" isteği.
+  useEffect(() => {
+    if (!request) return;
+    clear();
+    setMessage('');
+    setCreating(request);
+    onRequestHandled();
+  }, [request]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = lower(query);
   const filtered = rows
@@ -662,6 +703,8 @@ function Lockers({ role, onNavigate }) {
 export default function Floors({ role, onNavigate, animate }) {
   const [day, setDay] = useState(() => appNow().slice(0, 10));
   const [floor, setFloor] = useState(0);
+  const [tab, setTab] = useState('reservations');
+  const [request, setRequest] = useState(null);
   return (
     <div className="ok-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -672,10 +715,19 @@ export default function Floors({ role, onNavigate, animate }) {
             onChange={(e) => e.target.value && setDay(e.target.value)} />
         </label>
       </div>
-      <Building day={day} selected={floor} onSelect={setFloor} />
+      <Building day={day} selected={floor} onSelect={setFloor}
+        onPickResource={can(role, 'writeOperations') ? (resource) => {
+          setTab('reservations');
+          const now = appNow();
+          const from = `${now.slice(11, 13)}:00`;
+          setRequest({
+            floor: resource.floor, resourceType: resource.resourceType, resourceId: resource.id, day,
+            ...(day === now.slice(0, 10) ? { from, to: plusHours(from, 2) } : {}),
+          });
+        } : undefined} />
       <DensityChart day={day} floor={floor} animate={animate} />
-      <Tabs label="Rezervasyon ve dolap" tabs={[
-        { id: 'reservations', label: 'Rezervasyonlar', content: <Reservations role={role} day={day} floor={floor} onFloor={setFloor} onNavigate={onNavigate} /> },
+      <Tabs label="Rezervasyon ve dolap" value={tab} onValueChange={setTab} tabs={[
+        { id: 'reservations', label: 'Rezervasyonlar', content: <Reservations role={role} day={day} floor={floor} onFloor={setFloor} onNavigate={onNavigate} request={request} onRequestHandled={() => setRequest(null)} /> },
         { id: 'lockers', label: 'Şifreli Dolap Haritası', content: <Lockers role={role} onNavigate={onNavigate} /> },
       ]} />
     </div>

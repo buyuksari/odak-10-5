@@ -31,6 +31,7 @@ function createBuilder(shapes, onUpdate) {
   const textures = [];
   const glows = [];
   const walls = [];
+  const hits = [];
   const batches = new Map();
   const stack = [new Matrix4()];
   let target = group;
@@ -93,6 +94,22 @@ function createBuilder(shapes, onUpdate) {
     });
   };
 
+  let hitMaterial;
+  /** Görünmez raycast kutusu (merkez x, y, z). userData.resource: { id, floor, resourceType, zone }. */
+  const hit = (resource, x, y, z, w, h, d) => {
+    if (!hitMaterial) {
+      hitMaterial = track(new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      materials.set('hit', hitMaterial);
+    }
+    const mesh = new Mesh(shapes.box, hitMaterial);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, d);
+    mesh.userData.resource = resource;
+    group.add(mesh);
+    hits.push(mesh);
+    return mesh;
+  };
+
   /** Tek tek güncellenebilen mesh (x, y, z: merkez). */
   const part = (shape, material, x, y, z, sx, sy, sz, rx = 0) => {
     const mesh = new Mesh(shapes[shape], material);
@@ -116,7 +133,7 @@ function createBuilder(shapes, onUpdate) {
   };
 
   const b = {
-    group, mat, textured, basic, halo, part, glows, walls,
+    group, mat, textured, basic, halo, part, hit, hits, glows, walls,
     /** (live, night) => void güncelleyicileri. */
     live: [],
     textures,
@@ -324,7 +341,11 @@ function deepFocus(b) {
   });
   [[-7.3, -7.2], [-4, -2], [3.9, 2.2], [-4, 6.9], [7.2, 7.1]].forEach(([x, z]) => plant(b, x, z, 1.9, '#2a5d9c'));
 
-  deskPins(b, resourceIds(3, 'masa'), seats);
+  deskPins(b, resourceIds(3, 'masa'), seats, 3, (i) => {
+    if (i < 7) return { zone: 'Pencere Kabinleri', w: 0.9, d: 1.6 };
+    if (i < 14) return { zone: 'Duvar Kabinleri', w: 0.9, d: 1.6 };
+    return { zone: 'Orta Uzun Masalar', w: i < 38 ? 1.05 : 1.2, d: i < 38 ? 0.8 : 1 };
+  });
   return lockerWall(b);
 }
 
@@ -379,13 +400,15 @@ function lockerWall(b) {
 }
 
 /** Dolu masa işaretçileri: iğne başlı küre + masada hale. `seats[i]`, `ids[i]` kaynağının yeridir. */
-function deskPins(b, ids, seats) {
+function deskPins(b, ids, seats, floor, meta) {
   const head = b.basic(LIVE.desk);
   const stem = b.mat(METAL);
   const day = b.halo('#ee5406', 0.7, false);
   const night = b.halo('#ff9a3c', 0.95);
   const pins = ids.map((id, i) => {
     const [x, z, deskY, pinY] = seats[i];
+    const { zone, w, d, resourceType = 'masa' } = meta(i);
+    b.hit({ id, floor, resourceType, zone }, x, deskY + 0.12, z, w, 0.36, d);
     const parts = [
       b.part('dot', head, x, pinY, z, 0.4, 0.4, 0.4),
       b.part('cyl', stem, x, (deskY + pinY) / 2, z, 0.05, pinY - deskY, 0.05),
@@ -462,6 +485,7 @@ function production(b) {
     b.box(frame, x, 2.55, front, 3.75, 0.09, 0.09);
     [-1.82, 0.74, 0.8, 1.82].forEach((dx) => b.box(frame, x + dx, 0, front, 0.05, 2.55, 0.07));
     b.box(frame, x + 0.9, 0.95, front + 0.05, 0.05, 0.55, 0.04);
+    b.hit({ id, floor: 2, resourceType: 'grup_odasi', zone: 'Grup Odası' }, x, 0.6, (front - HALF) / 2, 3.4, 1.2, HALF + front - 0.3);
     b.plane(b.textured(labelTexture(id), { glow: [0.25, 0.6] }), x, 2.82, front + 0.06, 1.15, 0.36);
     table(b, x, -6.05, 2.2, 1.1, '#e3cfa6', '#8d949b');
     [-0.6, 0.6].forEach((dx) => {
@@ -507,7 +531,7 @@ function production(b) {
   b.plane(logo, cx + 0.735, 1.3, cz, 1.42, 0.86, Math.PI / 2);
 
   [[-7.2, -3.3], [7.2, -3.3], [-7.2, 7.1], [7.2, 7.1], [7.1, 1.9]].forEach(([x, z]) => plant(b, x, z, 2.2, '#2f353c'));
-  deskPins(b, resourceIds(2, 'deneme'), seats);
+  deskPins(b, resourceIds(2, 'deneme'), seats, 2, () => ({ zone: 'Deneme Salonu', w: 1.3, d: 0.75, resourceType: 'deneme' }));
   return [];
 }
 
@@ -743,7 +767,11 @@ function cafe(b) {
     ...[-1.6, 3.8].map((x) => [x, -6.3, 0.81, 1.75]),
     ...[-2.9, 0.75, 4.4].flatMap((z) => [-0.75, 0.75].map((dz) => [-0.5, z + dz, 0.81, 1.75])),
     ...GARDEN_TABLES.map(([x, z]) => [x, z, 0.81, 1.75]),
-  ]);
+  ], 1, (i) => {
+    if (i < 2) return { zone: 'Deri Bank', w: 2, d: 0.95 };
+    if (i < 8) return { zone: 'Ortak Meşe Masalar', w: 1.9, d: 1.4 };
+    return { zone: 'Ahşap Bahçe', w: 1.2, d: 1.2 };
+  });
   return [];
 }
 
@@ -775,6 +803,7 @@ export function buildFloor(no, shapes, onUpdate) {
     no,
     group: b.group,
     walls: b.walls,
+    hits: b.hits,
     glows: b.glows,
     materials: b.materials(),
     textures: b.textures,

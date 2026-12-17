@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, Minus, Plus, RotateCcw, RotateCw, ScanEye } from 'lucide-react';
 import {
-  ACESFilmicToneMapping, DirectionalLight, HemisphereLight, MathUtils, OrthographicCamera, PCFShadowMap,
+  ACESFilmicToneMapping, BoxGeometry, DirectionalLight, EdgesGeometry, Group, HemisphereLight, LineBasicMaterial,
+  LineSegments, MathUtils, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap,
   PointLight, Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,13 @@ const VIEWS = {
 };
 const viewFor = (mode) => (mode === 'all' ? VIEWS.all : VIEWS.one);
 
+/** Bir kaynağın dolu bilgisi: busyDetails (Map ya da nesne) → { name, range }; yoksa `taken` kümesi → {}; boşsa null. */
+function busyOf(live, id) {
+  const details = live?.busyDetails;
+  const info = details instanceof Map ? details.get(id) : details?.[id];
+  return info ?? (live?.taken?.has(id) ? {} : null);
+}
+
 const subscribeTheme = (notify) => {
   const observer = new MutationObserver(notify);
   observer.observe(document.documentElement, { attributeFilter: ['data-odak-theme'] });
@@ -33,7 +41,7 @@ const subscribeTheme = (notify) => {
 const useDark = () => useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.odakTheme === 'dark');
 
 /** Canvas dışındaki her şey: sahne, ışıklar, kamera, döngü ve temizlik. */
-function createEngine(container, { mode, dark, live, onError, onPick, onHover }) {
+function createEngine(container, { mode, dark, live, onError, onPick, onHover, onPickResource, onHoverResource, canPick }) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
@@ -226,6 +234,46 @@ function createEngine(container, { mode, dark, live, onError, onPick, onHover })
     return floors.find((f) => raycaster.intersectObject(f.group, true).some((hit) => shown(hit.object)))?.no ?? null;
   }
 
+  // Tek kat izole modda kaynak üstüne gelince çıkan ince vurgu kutusu.
+  const boxGeometry = new BoxGeometry(1, 1, 1);
+  const edgesGeometry = new EdgesGeometry(boxGeometry);
+  const highlight = new Group();
+  const fillMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false });
+  const lineMaterial = new LineBasicMaterial({ toneMapped: false });
+  highlight.add(new Mesh(boxGeometry, fillMaterial), new LineSegments(edgesGeometry, lineMaterial));
+  highlight.visible = false;
+  highlight.renderOrder = 10;
+  highlight.children.forEach((child) => { child.renderOrder = 10; });
+
+  /** İmlecin altındaki kaynak kutusu (yalnız tek kat modunda). */
+  function resourceAt(e) {
+    const floor = floors.find((f) => f.no === state.mode);
+    if (!floor) return null;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2);
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObjects(floor.hits, false)[0]?.object ?? null;
+  }
+
+  let hoveredMesh = null;
+  function applyResource(mesh) {
+    hoveredMesh = mesh;
+    highlight.removeFromParent();
+    highlight.visible = Boolean(mesh);
+    if (mesh) {
+      const busy = busyOf(state.live, mesh.userData.resource.id);
+      fillMaterial.color.set(busy ? '#94a3b8' : '#ee5406');
+      lineMaterial.color.set(busy ? '#cbd5e1' : '#ff8a3d');
+      highlight.position.copy(mesh.position);
+      highlight.scale.copy(mesh.scale).addScalar(0.04);
+      mesh.parent.add(highlight);
+      canvas.style.cursor = busy ? 'not-allowed' : canPick() ? 'pointer' : 'default';
+    } else canvas.style.cursor = 'grab';
+    onHoverResource(mesh ? mesh.userData.resource : null);
+    invalidate();
+  }
+  const setResource = (mesh) => { if (mesh !== hoveredMesh) applyResource(mesh); };
+
   let hovered = null;
   const hover = (no) => {
     canvas.style.cursor = no ? 'pointer' : 'grab';
@@ -243,7 +291,10 @@ function createEngine(container, { mode, dark, live, onError, onPick, onHover })
   };
   const onMove = (e) => {
     if (!drag) {
-      if (e.pointerType === 'mouse') hover(state.mode === 'all' ? floorAt(e) : null);
+      if (e.pointerType === 'mouse') {
+        hover(state.mode === 'all' ? floorAt(e) : null);
+        setResource(state.mode === 'all' ? null : resourceAt(e));
+      }
       return;
     }
     const dx = e.clientX - drag.x;
@@ -255,6 +306,7 @@ function createEngine(container, { mode, dark, live, onError, onPick, onHover })
       return;
     }
     hover(null);
+    setResource(null);
     canvas.style.cursor = 'grabbing';
     goal.azimuth -= dx * 0.008;
     goal.elevation = MathUtils.clamp(goal.elevation + dy * 0.005, 16 * DEG, 72 * DEG);
@@ -268,13 +320,24 @@ function createEngine(container, { mode, dark, live, onError, onPick, onHover })
     const clicked = drag && drag.travel < CLICK_SLOP && e.type === 'pointerup';
     drag = null;
     canvas.style.cursor = 'grab';
+    if (clicked && state.mode !== 'all') {
+      const mesh = resourceAt(e);
+      if (mesh && !busyOf(state.live, mesh.userData.resource.id) && canPick()) {
+        setResource(null);
+        onPickResource(mesh.userData.resource);
+      } else setResource(mesh);
+      return;
+    }
     if (!clicked || state.mode !== 'all') return;
     const no = floorAt(e);
     if (!no) return;
     hover(null);
     onPick(no);
   };
-  const onLeave = () => hover(null);
+  const onLeave = (e) => {
+    hover(null);
+    if (e.pointerType === 'mouse') setResource(null);
+  };
   const onLost = (e) => {
     e.preventDefault();
     onError();
@@ -313,12 +376,14 @@ function createEngine(container, { mode, dark, live, onError, onPick, onHover })
       if (next === state.mode) return;
       state.mode = next;
       hover(null);
+      setResource(null);
       resetView();
       invalidate();
     },
     setLive(next) {
       state.live = next;
       applyLive();
+      if (hoveredMesh) applyResource(hoveredMesh);
       invalidate();
     },
     setDark(next) {
@@ -348,6 +413,8 @@ function createEngine(container, { mode, dark, live, onError, onPick, onHover })
         f.materials.forEach((material) => material.dispose());
         f.textures.forEach((texture) => texture.dispose());
       });
+      highlight.removeFromParent();
+      [boxGeometry, edgesGeometry, fillMaterial, lineMaterial].forEach((item) => item.dispose());
       sun.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
@@ -371,14 +438,15 @@ const LEGEND = {
   1: [['#ffab00', 'Dolu masa']],
 };
 
-export default function Building3DScene({ viewMode, label, live, distribution, onSelectFloor, onError, className }) {
+export default function Building3DScene({ viewMode, label, live, distribution, onSelectFloor, onPickResource, onError, className }) {
   const host = useRef(null);
   const engine = useRef(null);
   const [ready, setReady] = useState(false);
   const [hovered, setHovered] = useState(null);
+  const [hoveredResource, setHoveredResource] = useState(null);
   const dark = useDark();
   const latest = useRef(null);
-  latest.current = { mode: viewMode, dark, live, onError, onSelectFloor };
+  latest.current = { mode: viewMode, dark, live, onError, onSelectFloor, onPickResource };
 
   useEffect(() => {
     try {
@@ -387,6 +455,9 @@ export default function Building3DScene({ viewMode, label, live, distribution, o
         onError: () => latest.current.onError(),
         onPick: (no) => latest.current.onSelectFloor(no),
         onHover: setHovered,
+        onHoverResource: setHoveredResource,
+        onPickResource: (resource) => latest.current.onPickResource?.(resource),
+        canPick: () => Boolean(latest.current.onPickResource),
       });
       setReady(true);
     } catch (error) {
@@ -404,6 +475,14 @@ export default function Building3DScene({ viewMode, label, live, distribution, o
   useEffect(() => { engine.current?.setLive(live); }, [live]);
 
   const tip = viewMode === 'all' && distribution.find((f) => f.no === hovered);
+  const resource = viewMode !== 'all' && hoveredResource;
+  const resourceBusy = resource && busyOf(live, resource.id);
+  let resourceText = '';
+  if (resource) {
+    resourceText = `${resource.id} · ${resource.zone} · `;
+    if (resourceBusy) resourceText += `Dolu${resourceBusy.name ? ` · ${resourceBusy.name} (${resourceBusy.range})` : ''}`;
+    else resourceText += onPickResource ? 'Boş — Rezervasyon aç' : 'Boş';
+  }
 
   return (
     <div className={cn('ok-scene3d @container relative h-[340px] w-full overflow-hidden rounded-xl border border-border md:h-[460px]', className)} data-ready={ready}>
@@ -415,10 +494,15 @@ export default function Building3DScene({ viewMode, label, live, distribution, o
       )}
       {viewMode !== 'all' && (
         <>
-          <button type="button" onClick={() => onSelectFloor('all')}
-            className="ok-scene3d-pill absolute left-2 top-2 flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold text-foreground">
-            <ArrowLeft className="size-3.5" aria-hidden="true" />3 Katı Gör
-          </button>
+          <div className="pointer-events-none absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-start gap-2">
+            <button type="button" onClick={() => onSelectFloor('all')}
+              className="ok-scene3d-pill pointer-events-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold text-foreground">
+              <ArrowLeft className="size-3.5" aria-hidden="true" />3 Katı Gör
+            </button>
+            {resource && (
+              <p className="ok-scene3d-pill min-w-0 rounded-2xl border px-3 py-1.5 text-xs font-bold leading-4 text-foreground" role="status">{resourceText}</p>
+            )}
+          </div>
           <ul className="ok-scene3d-pill pointer-events-none absolute bottom-2 left-2 hidden h-[42px] items-center gap-3 rounded-full border px-3 text-[11px] font-bold text-foreground @lg:flex" aria-label="Canlı renk anahtarı">
             {LEGEND[viewMode].map(([color, text]) => (
               <li key={text} className="flex items-center gap-1.5 whitespace-nowrap">
