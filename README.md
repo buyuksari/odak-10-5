@@ -27,6 +27,7 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 ## Öne çıkanlar
 
 - **3D dijital ikiz:** Üç kat, rezerve saat payıyla birlikte döndürülebilir bir bina modelinde; 2D görünüm de var.
+- **3D'den tıkla–rezerve et:** Bir kat seçilince boş masa, grup odası ve bahçe masası üzerine gelince ad, bölge ve durum rozeti çıkar; dolu kaynakta müşteri ve saat aralığı görünür. Boş kaynağa tıklamak, o kaynak seçili Yeni rezervasyon penceresini açar (yazma yetkisi gerekir). Pencerede canlı koltuk haritası ve seçim özeti bulunur.
 - **Canlı KPI'lar:** Net satış, MRR, aktif müşteri, gece payı ve doluluk veriden hesaplanır; hiçbiri sabit yazılmaz.
 - **Müşteri 360°:** Sipariş, rezervasyon, abonelik, destek ve izin geçmişi tek profilde.
 - **Pazarlama analitiği:** 10 segmentli RFM haritası, kohort elde tutma ve yalnızca KVKK izinli kitleye kampanya.
