@@ -1,0 +1,135 @@
+<div align="center">
+
+<img src="docs/screenshots/logo-kart.png" alt="Odak 10,5 logosu" width="240">
+
+# Odak 10,5 CRM
+
+**Bandırma'da 7/24 hedefli, 3 katlı çalışma kütüphanesi & kafe için CRM prototipi**
+
+Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analitiği tek panelde.
+
+![React](https://img.shields.io/badge/React-19-0F3D6E?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-EE5406?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-1F5A48?logo=tailwindcss&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-3D_ikiz-333F4C?logo=threedotjs&logoColor=white)
+
+[Ekranlar](#ekranlar) · [Kurulum](#kurulum) · [Roller](#roller-ve-yetkiler) · [Mimari](#mimari) · [Belgeler](#belgeler)
+
+<br>
+
+<img src="docs/screenshots/yonetici-paneli.png" alt="Yönetici Paneli: KPI kartları, binanın 3D dijital ikizi ve gelir dağılımı" width="100%">
+
+</div>
+
+> [!NOTE]
+> Bu bir **prototiptir**. Tüm veri sentetiktir ve yalnızca tarayıcıda (`localStorage`) saklanır. Sunucu ve kimlik doğrulama yoktur; rol seçici bir güvenlik önlemi değildir.
+
+## Öne çıkanlar
+
+- **3D dijital ikiz:** Üç kat, rezerve saat payıyla birlikte döndürülebilir bir bina modelinde; 2D görünüm de var.
+- **Canlı KPI'lar:** Net satış, MRR, aktif müşteri, gece payı ve doluluk veriden hesaplanır; hiçbiri sabit yazılmaz.
+- **Müşteri 360°:** Sipariş, rezervasyon, abonelik, destek ve izin geçmişi tek profilde.
+- **Pazarlama analitiği:** 10 segmentli RFM haritası, kohort elde tutma ve yalnızca KVKK izinli kitleye kampanya.
+- **Odak Asistanı:** Çevrimdışı, kural tabanlı ve salt okunur yardımcı. Dış yapay zekâ servisine veri göndermez (`Alt+A`).
+- **Hızlı erişim:** `Ctrl+K` komut paleti, gündüz/gece teması, PDF / yazdırma.
+
+## Ekranlar
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/musteriler.png" alt="Müşteri yolculuğu grafiği ve günlük aktivite takvimi"><br><b>Müşteriler &amp; 360°</b></td>
+    <td width="50%"><img src="docs/screenshots/katlar.png" alt="3D kat görünümü, doluluk kartları ve 24 saatlik yoğunluk"><br><b>Katlar, Rezervasyon &amp; Dolaplar</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/satis.png" alt="Satış özeti ve aylık abonelik / MRR trendi"><br><b>Satış &amp; Üyelikler</b></td>
+    <td><img src="docs/screenshots/destek.png" alt="SLA politikası, kategori dağılımı ve destek kayıtları"><br><b>Destek &amp; Şikâyetler</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/pazarlama.png" alt="RFM segment haritası ve segment aksiyonları"><br><b>Pazarlama &amp; Analitik</b></td>
+    <td><img src="docs/screenshots/yonetim.png" alt="Rol yetki matrisi"><br><b>Yönetim &amp; Sistem</b></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/gece-temasi.png" alt="Yönetici Paneli gece temasında" width="70%"><br><b>Gece Odak teması</b></td>
+  </tr>
+</table>
+
+## Bina
+
+| Kat | Kod | Kullanım |
+|---|---|---|
+| 2. Kat - Derin Odak | `K2` | Sessiz bireysel masalar, ücretli şifreli dolaplar |
+| 1. Kat - Üretim ve Sınav | `K1` | Yalıtımlı grup odaları, YKS/KPSS deneme oturumları |
+| Zemin Kat - Kafe & Bahçe | `ZK` | Kafe, konuşmalı masalar, bahçe |
+
+## Kurulum
+
+Gereken: [Node.js](https://nodejs.org) `20.19+` veya `22.12+`.
+
+```bash
+git clone https://github.com/buyuksari/odak-crm.git
+cd odak-crm
+npm install
+npm run dev
+```
+
+Uygulama `http://localhost:5173` adresinde açılır.
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run dev` | Geliştirme sunucusu |
+| `npm run build` | Üretim derlemesi (`dist/`) |
+| `npm run preview` | Derlemeyi yerelde açar |
+| `npm run test:audit` | Uçtan uca denetim: veri kalitesi, KPI, RBAC, KVKK, çakışma ve yedekleme senaryoları |
+
+## Roller ve yetkiler
+
+| Yetki | Yönetici | Operasyon & Resepsiyon | Pazarlama & Topluluk |
+|---|:---:|:---:|:---:|
+| Finans özeti | ✅ | — | — |
+| Maskesiz kişisel veri | ✅ | — | — |
+| Kayıt silme / anonimleştirme | ✅ | — | — |
+| Satış ve rezervasyon yazma | ✅ | ✅ | — |
+| Kampanya yönetimi | ✅ | — | ✅ |
+| Yönetim & Sistem | ✅ | — | — |
+
+## Veri ve KVKK ilkeleri
+
+- Tutarlar **kuruş cinsinden tamsayı**, tarihler **ISO 8601**.
+- Silme yerine **anonimleştirme**; geçmiş finansal kayıtlar bozulmaz.
+- Durum ve izin değişiklikleri **eklemeli tarihçe** ile tutulur.
+- Yazma işlemlerinde `idempotencyKey` zorunludur; çift kayıt engellenir.
+- Abonelik kaybı (churn) ile günlük müşterinin pasifleşme riski ayrı ölçülür.
+
+## Mimari
+
+```mermaid
+flowchart LR
+    G[data/generator<br>sentetik veri] --> S[services/store]
+    W[Web formları<br>crmAdapter] --> S
+    S <--> L[(localStorage)]
+    S --> D[domain<br>kurallar ve KPI]
+    D --> M[modules<br>7 ekran]
+    C[components<br>ortak arayüz] --> M
+```
+
+```text
+src/
+├── domain/      şema, katalog, iş kuralları, KPI ve analitik
+├── data/        sentetik veri üretici
+├── services/    store, kalıcılık, site adaptörü, asistan
+├── components/  ortak arayüz ve 3D bina
+├── modules/     ekranlar
+└── styles/      .odak-crm altında izole tema
+```
+
+Teknolojiler: React 19, Vite 8, Tailwind CSS 4, Radix UI, Three.js, ECharts, Recharts, Motion.
+
+## Belgeler
+
+- [KPI sözlüğü](docs/kpi-sozlugu.md)
+- [Veri modeli ve ER diyagramı](docs/veri-modeli.md)
+- [Web sitesine entegrasyon](docs/site-entegrasyon.md)
+
+## Canlıya geçmeden önce
+
+Gerçek kişisel veriyle kullanmadan önce sunucu tarafında kimlik doğrulama, yetki kontrolü, maskeleme ve veritabanı gerekir. Ayrıntılar: [site entegrasyonu, 3. bölüm](docs/site-entegrasyon.md).
