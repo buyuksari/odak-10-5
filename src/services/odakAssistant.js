@@ -106,6 +106,21 @@ export function buildShiftBriefing({ data, role, now }) {
       { label: 'Aktif kampanya', value: num(running), tone: running ? 'ok' : 'info', action: { screenId: 'marketing' } },
     ];
   }
+  if (role === ROLES.SUPPORT) {
+    const open = openTickets(data, now);
+    const breached = open.filter((t) => t.sla.breached).length;
+    const urgent = open.filter((t) => t.priority === 'urgent').length;
+    const rooms = freeResources(data, now, 2, 'grup_odasi').length;
+    const tables = freeResources(data, now, 1, 'masa').length;
+    return [
+      { label: 'Açık talep', value: num(open.length), tone: open.length ? 'info' : 'ok', action: { screenId: 'support' } },
+      { label: 'SLA ihlali', value: num(breached), tone: breached ? 'alert' : 'ok', action: { screenId: 'support' } },
+      { label: 'Acil talep', value: num(urgent), tone: urgent ? 'alert' : 'ok', action: { screenId: 'support' } },
+      { label: 'Şu an boş grup odası', value: `${rooms} / ${CAPACITY.floor2.groupRooms}`, tone: rooms ? 'ok' : 'info', action: { screenId: 'floors' } },
+      { label: 'Boş dolap', value: num(lockerState(data, now).free), tone: 'info', action: { screenId: 'floors' } },
+      { label: 'Boş konuşmalı masa', value: num(tables), tone: tables ? 'ok' : 'info', action: { screenId: 'floors' } },
+    ];
+  }
   if (!screenAccess(role, 'floors')) return [];
   const lockers = lockerState(data, now).ending.length;
   const memberships = endingSoon(data.Memberships, now).length;
@@ -256,6 +271,7 @@ export const REVENUE_QUESTION = `${PRESETS[0].label.split(' ')[0]} cirosu ne?`;
 const SUGGESTIONS = {
   [ROLES.ADMIN]: ['Vardiya özeti', REVENUE_QUESTION, 'Kaç dolap boş?', 'SLA ihlali var mı?'],
   [ROLES.OPS]: ['Vardiya özeti', 'Boş grup odası var mı?', 'Biten dolaplar hangileri?', 'Acil talep var mı?'],
+  [ROLES.SUPPORT]: ['Vardiya özeti', 'SLA ihlali var mı?', 'Acil talep var mı?', 'Kaç dolap boş?'],
   [ROLES.MARKETING]: ['Risk altında kaç öğrenci var?', 'SMS izni kaç kişide açık?', 'Şampiyonlar segmenti', 'Churn ile pasifleşme farkı nedir?'],
 };
 export const suggestedQuestions = (role) => [...(SUGGESTIONS[role] ?? SUGGESTIONS[ROLES.MARKETING])];

@@ -504,6 +504,7 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
 }
 
 function Reservations({ role, day, floor, onFloor, onNavigate, request, onRequestHandled }) {
+  const canWrite = can(role, 'writeOperations');
   const { Reservations: rows, Customers } = useStore();
   const { run, notice, clear } = useAction(role);
   const [query, setQuery] = useState('');
@@ -553,7 +554,7 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
     { key: 'status', label: 'Durum', sortValue: (r) => STATUS_LABELS[r.status], render: (r) => <StatusBadge status={r.status} /> },
     {
       key: 'actions', label: 'İşlem', render: (r) => {
-        if (r.status !== 'confirmed') return '—';
+        if (!canWrite || r.status !== 'confirmed') return '—';
         const early = Date.parse(r.startsAt) > now;
         const hint = early ? 'Rezervasyon saati henüz gelmedi' : undefined;
         return (
@@ -579,11 +580,11 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
         ]}
         extra={<label className="ok-switch whitespace-nowrap"><input type="checkbox" checked={onlyDay} onChange={(e) => setOnlyDay(e.target.checked)} />Yalnız seçili gün</label>}
         compactReset onReset={dirty ? resetFilters : undefined}
-        actions={(
+        actions={canWrite ? (
           <Button onClick={() => { clear(); setMessage(''); setCreating({}); }}>
             <Plus className="size-3.5" aria-hidden="true" /> Yeni rezervasyon
           </Button>
-        )} />
+        ) : undefined} />
       {message && <p className="ok-note is-success" role="status">{message}</p>}
       {!creating && notice}
       <DataTable resetKey={`${query}|${floor}|${type}|${status}|${onlyDay}|${day}`} caption="Rezervasyonlar" columns={columns} rows={filtered} rowKey="reservationId"
@@ -597,6 +598,7 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
 }
 
 function Lockers({ role, onNavigate }) {
+  const canWrite = can(role, 'writeOperations');
   const { LockerAssignments, Customers } = useStore();
   const { run, notice, clear } = useAction(role);
   const [selected, setSelected] = useState(null);
@@ -667,7 +669,7 @@ function Lockers({ role, onNavigate }) {
                 </dl>
                 <p className="ok-muted">Boşaltma aboneliği iptal etmez; abonelik iptali Satış &amp; Üyelikler ekranındadır.</p>
                 {notice}
-                {confirming ? (
+                {!canWrite ? null : confirming ? (
                   <div className="ok-actions" role="group" aria-label="Boşaltma onayı"
                     onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setConfirming(false); } }}>
                     <strong className="text-[13px]">Emin misiniz?</strong>
@@ -684,13 +686,17 @@ function Lockers({ role, onNavigate }) {
             ) : (
               <>
                 <p><StatusBadge status="available" /> Dolap şu an boş.</p>
-                <CustomerPicker customers={Customers} value={customerId} onChange={(id) => { clear(); setCustomerId(id); }} />
-                <p className="ok-muted">Süren dolap aboneliği yoksa Aylık Şifreli Dolap satışı ve aboneliği de açılır.</p>
-                {notice}
-                <div>
-                  <Button disabled={!customerId}
-                    onClick={() => run(assignLocker, { customerId, lockerNo: selected }, `${selected} atandı`, key)}>Dolap Ata</Button>
-                </div>
+                {canWrite && (
+                  <>
+                    <CustomerPicker customers={Customers} value={customerId} onChange={(id) => { clear(); setCustomerId(id); }} />
+                    <p className="ok-muted">Süren dolap aboneliği yoksa Aylık Şifreli Dolap satışı ve aboneliği de açılır.</p>
+                    {notice}
+                    <div>
+                      <Button disabled={!customerId}
+                        onClick={() => run(assignLocker, { customerId, lockerNo: selected }, `${selected} atandı`, key)}>Dolap Ata</Button>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </div>

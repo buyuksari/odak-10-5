@@ -50,6 +50,7 @@ const PROMPTS = {
 const EXTRA_PROMPTS = {
   [ROLES.ADMIN]: ['En çok satanlar neler?', 'Gece payı hedefte mi?'],
   [ROLES.OPS]: ['Boş masa var mı?', 'En çok satanlar neler?'],
+  [ROLES.SUPPORT]: ['Boş grup odası var mı?', 'Boş masa var mı?'],
   [ROLES.MARKETING]: ['Aktif kampanya var mı?', 'KVKK anonimleştirme nasıl işler?'],
 };
 

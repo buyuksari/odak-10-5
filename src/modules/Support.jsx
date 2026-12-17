@@ -17,7 +17,7 @@ import { createTicket, newIdempotencyKey, transitionTicket } from '../services/c
 import { appNow } from '../services/clock.js';
 import { computeSupport, TICKET_CATEGORIES, ticketCategory, ticketSla } from '../domain/analytics.js';
 import { SLA_POLICY } from '../domain/constants.js';
-import { screenAccess } from '../domain/roles.js';
+import { can, screenAccess } from '../domain/roles.js';
 import { STATUS } from '../domain/schema.js';
 
 const PRIORITY_LABELS = { urgent: 'Acil', high: 'Yüksek', normal: 'Normal', low: 'Düşük' };
@@ -166,6 +166,8 @@ export default function Support({ role, onNavigate }) {
   const [onlyBreached, setOnlyBreached] = useState(false);
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState('');
+  const canCreate = can(role, 'manageSupport') || can(role, 'writeOperations');
+  const canResolve = can(role, 'manageSupport');
   const now = appNow();
   const stats = useMemo(() => computeSupport(data, appNow()), [data]);
   const names = useMemo(() => new Map(data.Customers.map((c) => [c.customerId, c.fullName])), [data.Customers]);
@@ -214,7 +216,7 @@ export default function Support({ role, onNavigate }) {
     },
     { key: 'satisfactionScore', label: 'Memnuniyet', sortValue: (t) => t.satisfactionScore ?? -1, render: (t) => (t.satisfactionScore ? `${t.satisfactionScore}/5` : 'Ölçülmedi') },
     {
-      key: 'actions', label: 'İşlem', render: (t) => (NEXT[t.status] ? (
+      key: 'actions', label: 'İşlem', render: (t) => (canResolve && NEXT[t.status] ? (
         <Button size="sm" className="h-7 px-2.5 text-xs" onClick={() => {
           setMessage('');
           run(transitionTicket, { ticketId: t.ticketId, status: NEXT[t.status][0] }, `${t.ticketId}: ${STATUS_LABELS[NEXT[t.status][0]]}`);
@@ -227,7 +229,7 @@ export default function Support({ role, onNavigate }) {
     <div className="ok-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">Destek talepleri, SLA süreleri ve şikâyet yoğunluğu.</p>
-        <Button onClick={() => { setMessage(''); setCreating(true); }}><Plus className="size-3.5" aria-hidden="true" /> Yeni talep</Button>
+        {canCreate && <Button onClick={() => { setMessage(''); setCreating(true); }}><Plus className="size-3.5" aria-hidden="true" /> Yeni talep</Button>}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

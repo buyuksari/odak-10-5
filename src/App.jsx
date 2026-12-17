@@ -52,7 +52,7 @@ const GROUPS = [
   { title: 'BÜYÜME & SİSTEM', ids: ['marketing', 'admin'] },
 ];
 
-const ROLE_SHORT = { [ROLES.ADMIN]: 'Yönetici', [ROLES.OPS]: 'Operasyon', [ROLES.MARKETING]: 'Pazarlama' };
+const ROLE_SHORT = { [ROLES.ADMIN]: 'Yönetici', [ROLES.OPS]: 'Resepsiyon', [ROLES.SUPPORT]: 'Destek', [ROLES.MARKETING]: 'Pazarlama' };
 
 const THEME_KEY = 'odak-crm:theme';
 const DESKTOP = '(min-width: 960px)';
@@ -300,7 +300,7 @@ function RailContent({ items, activeId, role, pulse, shares, dark, onToggleTheme
           Odak Asistanı
           <kbd className="ml-auto text-muted-foreground">Alt+A</kbd>
         </button>
-        <div className="grid grid-cols-[1fr_1.15fr_1.1fr] gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Rol seçici">
+        <div className="grid grid-cols-2 gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Rol seçici">
           {ROLE_LIST.map((r) => (
             <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === role} onClick={() => onRole(r)}
               className="relative h-7 min-w-0 cursor-pointer rounded-md text-[11.5px] font-semibold text-muted-foreground hover:text-foreground aria-pressed:font-bold aria-pressed:text-foreground">

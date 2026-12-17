@@ -57,19 +57,44 @@ const SCENARIOS = [
     const s = fresh();
     const rows = s.getState().Customers;
     const target = rows[0];
-    for (const role of [ROLES.OPS, ROLES.MARKETING]) {
+    const orderId = s.getState().Orders[0].orderId;
+    for (const role of [ROLES.OPS, ROLES.SUPPORT, ROLES.MARKETING]) {
       const csv = buildCustomersCsv(rows, role);
       assert.ok(!csv.includes(target.phone) && !csv.includes(target.email), `${role} CSV maskesiz`);
       assert.notEqual(maskCustomerForRole(target, role).phone, target.phone);
       no(A.anonymizeCustomerAction(ctx(s, role), { customerId: target.customerId }), 'FORBIDDEN');
       no(A.updateProductPrice(ctx(s, role), { productId: 'PRD-KAF-01', priceKurus: 1 }), 'FORBIDDEN');
+      no(A.refundOrder(ctx(s, role), { orderId, refundKey: 'audit-rbac-refund' }), 'FORBIDDEN');
     }
+    for (const [fn, payload] of [
+      [A.addCustomer, newCustomer],
+      [A.createOrder, { items: [{ productId: 'PRD-KAF-01', quantity: 1 }] }],
+      [A.createReservation, { customerId: 'CUS-0001' }],
+      [A.assignLocker, { customerId: 'CUS-0001', lockerNo: 'D-01' }],
+      [A.createCampaignSimulation, { name: 'x', consentChannel: 'sms', segment: 'Aktif', budgetKurus: 0 }],
+    ]) no(fn(ctx(s, ROLES.SUPPORT), payload), 'FORBIDDEN');
+    for (const [fn, payload] of [
+      [A.transitionTicket, { ticketId: 'TCK-0001', status: 'in_progress' }],
+      [A.createCampaignSimulation, { name: 'x', consentChannel: 'sms', segment: 'Aktif', budgetKurus: 0 }],
+    ]) no(fn(ctx(s, ROLES.OPS), payload), 'FORBIDDEN');
+    no(A.createTicket(ctx(s, ROLES.MARKETING), { customerId: 'CUS-0001', subject: 'x', priority: 'low' }), 'FORBIDDEN');
     no(A.addCustomer(ctx(s, ROLES.MARKETING), newCustomer), 'FORBIDDEN');
     no(A.createOrder(ctx(s, ROLES.MARKETING), { items: [{ productId: 'PRD-KAF-01', quantity: 1 }] }), 'FORBIDDEN');
     no(A.createCampaignSimulation(ctx(s, ROLES.OPS), { name: 'x', consentChannel: 'sms', segment: 'Aktif', budgetKurus: 0 }), 'FORBIDDEN');
     assert.ok(buildCustomersCsv(rows, ROLES.ADMIN).includes(target.phone));
     assert.equal(maskCustomerForRole(target, ROLES.ADMIN).email, target.email);
     assert.equal(s.getState().AuditLogs.length, fresh().getState().AuditLogs.length, 'reddedilen işlem iz bırakmamalı');
+    // İzinli roller: Resepsiyon yazar ama çözmez/iade etmez; Destek çözer; Yönetici iade eder.
+    const p = fresh();
+    ok(A.createTicket(ctx(p, ROLES.OPS), { customerId: 'CUS-0001', subject: 'Genel: rbac', priority: 'low' }));
+    const { ticketId } = ok(A.createTicket(ctx(p, ROLES.SUPPORT), { customerId: 'CUS-0001', subject: 'Genel: rbac 2', priority: 'low' }));
+    ok(A.transitionTicket(ctx(p, ROLES.SUPPORT, '13:00'), { ticketId, status: 'in_progress' }));
+    no(A.transitionTicket(ctx(p, ROLES.OPS, '14:00'), { ticketId, status: 'resolved' }), 'FORBIDDEN');
+    ok(A.addCustomer(ctx(p, ROLES.OPS), newCustomer));
+    const sale = ok(A.createOrder(ctx(p, ROLES.OPS), { customerId: 'CUS-0001', items: [{ productId: 'PRD-KAF-01', quantity: 1 }] }));
+    ok(A.createReservation(ctx(p, ROLES.OPS), { customerId: 'CUS-0001', floor: 3, resourceType: 'masa', resourceId: 'K2-M01', startsAt: '2026-12-31T00:00:00+03:00', endsAt: '2026-12-31T00:30:00+03:00' }));
+    no(A.refundOrder(ctx(p, ROLES.OPS), { orderId: sale.orderId, refundKey: 'audit-ops-refund' }), 'FORBIDDEN');
+    ok(A.refundOrder(ctx(p), { orderId: sale.orderId, refundKey: 'audit-admin-refund' }));
   }],
   ['Müşteri 360° izolasyonu', () => {
     const s = fresh();
@@ -135,7 +160,7 @@ const SCENARIOS = [
   ['Destek SLA ve izinli kampanya', () => {
     const s = fresh();
     const { ticketId } = ok(A.createTicket(ctx(s), { customerId: 'CUS-0001', subject: 'Gürültü: denetim', priority: 'urgent' }));
-    ['in_progress', 'resolved', 'closed'].forEach((status, i) => ok(A.transitionTicket(ctx(s, ROLES.OPS, `1${3 + i}:00`), { ticketId, status })));
+    ['in_progress', 'resolved', 'closed'].forEach((status, i) => ok(A.transitionTicket(ctx(s, ROLES.SUPPORT, `1${3 + i}:00`), { ticketId, status })));
     const ticket = s.getState().Tickets.at(-1);
     assert.equal(ticket.satisfactionScore, undefined);
     const sla = N.ticketSla(ticket, at('18:00')());

@@ -419,6 +419,7 @@ function OrderDetail({ orderId, role, onNavigate }) {
   const lines = data.OrderItems.filter((i) => i.orderId === orderId);
   const deposits = depositIdsOf(data.Products);
   const { gross, refunded, net } = calcOrderNet(order, lines, deposits);
+  const canRefund = can(role, 'refundOrders');
   const open = ['completed', 'partial_refund'].includes(order.status) && net > 0;
   const customer = data.Customers.find((c) => c.customerId === order.customerId);
 
@@ -453,15 +454,17 @@ function OrderDetail({ orderId, role, onNavigate }) {
       {notice}
       {open && (
         <>
-          <div className="ok-field-pair">
-            <label className="ok-field">Kısmi iade (TL)
-              <input inputMode="decimal" value={amount} onChange={(e) => { clear(); setAmount(e.target.value); }} />
-            </label>
-            <div className="ok-actions">
-              <Button disabled={!amount.trim()} onClick={() => refund(parseTL(amount) ?? -1)}>Kısmi İade</Button>
-              <ConfirmButton className={ACCENT} onConfirm={() => refund(undefined)}>Tam İade</ConfirmButton>
+          {canRefund ? (
+            <div className="ok-field-pair">
+              <label className="ok-field">Kısmi iade (TL)
+                <input inputMode="decimal" value={amount} onChange={(e) => { clear(); setAmount(e.target.value); }} />
+              </label>
+              <div className="ok-actions">
+                <Button disabled={!amount.trim()} onClick={() => refund(parseTL(amount) ?? -1)}>Kısmi İade</Button>
+                <ConfirmButton className={ACCENT} onConfirm={() => refund(undefined)}>Tam İade</ConfirmButton>
+              </div>
             </div>
-          </div>
+          ) : <p className="ok-muted">İade yetkisi İşletme Yöneticisi'ndedir.</p>}
           <div>
             <ConfirmButton variant="outline" disabled={order.status !== 'completed'}
               onConfirm={() => run(cancelOrder, { orderId }, 'Sipariş iptal edildi')}>İptal Et</ConfirmButton>

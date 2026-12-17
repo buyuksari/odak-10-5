@@ -51,7 +51,8 @@ const notBefore = (at, iso) => (iso && ms(iso) > ms(at) ? iso : at);
 
 function execute(ctx, operation, permission, payload, handler) {
   const { store, role, idempotencyKey = newIdempotencyKey(), now = appNow } = ctx;
-  if (!can(role, permission)) return fail('FORBIDDEN', `${role} rolünün bu işlem için yetkisi yok`);
+  const allowed = [permission].flat().some((p) => can(role, p));
+  if (!allowed) return fail('FORBIDDEN', `${role} rolünün bu işlem için yetkisi yok`);
   if (!isValidIdempotencyKey(idempotencyKey)) return fail('IDEMPOTENCY_KEY_REQUIRED', 'idempotencyKey zorunlu (en az 8 karakter)');
 
   if (!processed.has(store)) processed.set(store, new Map());
@@ -423,7 +424,7 @@ export const cancelOrder = (ctx, payload) =>
 
 /** amountKurus verilmezse kalan tutarın tamamı iade edilir. */
 export const refundOrder = (ctx, payload) =>
-  execute(ctx, 'refundOrder', 'writeOperations', payload, (state, at) => {
+  execute(ctx, 'refundOrder', 'refundOrders', payload, (state, at) => {
     const { orderId, refundKey } = payload;
     if (!isValidIdempotencyKey(refundKey)) stop('VALIDATION', 'refundKey zorunlu (en az 8 karakter)');
     const order = find(state.Orders, 'orderId', orderId, 'Sipariş');
@@ -524,7 +525,7 @@ export const updateProductPrice = (ctx, payload) =>
 const NEXT_TICKET_STATUS = { open: 'in_progress', in_progress: 'resolved', resolved: 'closed' };
 
 export const createTicket = (ctx, payload) =>
-  execute(ctx, 'createTicket', 'writeOperations', payload, (state, at) => {
+  execute(ctx, 'createTicket', ['writeOperations', 'manageSupport'], payload, (state, at) => {
     const { customerId, priority } = payload;
     const subject = String(payload.subject ?? '').trim();
     const customer = activeCustomer(state, customerId);
@@ -543,7 +544,7 @@ export const createTicket = (ctx, payload) =>
 
 /** open -> in_progress -> resolved -> closed. Memnuniyet puanı hiçbir adımda üretilmez. */
 export const transitionTicket = (ctx, payload) =>
-  execute(ctx, 'transitionTicket', 'writeOperations', payload, (state, at) => {
+  execute(ctx, 'transitionTicket', 'manageSupport', payload, (state, at) => {
     const current = find(state.Tickets, 'ticketId', payload.ticketId, 'Destek kaydı');
     const { status } = payload;
     if (NEXT_TICKET_STATUS[current.status] !== status) stop('INVALID_STATE', 'Bu durum geçişi yapılamaz');
