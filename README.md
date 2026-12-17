@@ -50,6 +50,9 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
     <td><img src="docs/screenshots/yonetim.png" alt="Rol yetki matrisi"><br><b>Yönetim &amp; Sistem</b></td>
   </tr>
   <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/katlar-3d-rezerve.png" alt="Zemin Kat 3D görünümünde boş bahçe masası üzerinde Rezervasyon aç rozeti" width="70%"><br><b>3D'den tıkla–rezerve et</b></td>
+  </tr>
+  <tr>
     <td colspan="2" align="center"><img src="docs/screenshots/gece-temasi.png" alt="Yönetici Paneli gece temasında" width="70%"><br><b>Gece Odak teması</b></td>
   </tr>
 </table>
