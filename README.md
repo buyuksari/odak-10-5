@@ -1,134 +1,362 @@
-# Odak 10,5
+<div align="center">
 
-Odak 10,5, Bandırma’da açılması planlanan yeni nesil bir çalışma kafesi için geliştirilen web sitesi ve akıllı rezervasyon prototipidir. Proje, üniversite öğrencilerinin ve uzaktan çalışanların çalışma alanlarını, akademik destek hizmetlerini ve kahve deneyimini keşfedeceği bir ziyaretçi deneyimi tasarlamayı amaçlar.
+<img src="assets/images/logo.png" alt="Odak 10,5 logosu" width="220">
+
+# Odak 10,5
 
 **Senin alanın. Senin ritmin.**
 
-## Mevcut özellikler
+Bandırma'da açılması planlanan 7/24 çalışma kütüphanesi & kafe için geliştirilen<br>
+**ziyaretçi sitesi, gerçek veritabanlı rezervasyon sistemi, yönetici paneli ve CRM**: hepsi tek depoda.
 
-- Altı Türkçe sayfaya bağlı ortak üst menü ve altbilgi temeli.
-- Özgün logodan türetilen şeffaf üst menü logosu ve favicon.
-- Klavyeyle açılıp kapanabilen mobil menü ve etkin sayfa göstergesi.
-- Masaüstünde sessiz, durdurulabilir hero videosu. Mobilde ve azaltılmış hareket tercihinde fotoğraf.
-- Keşfet sayfasında dokuz ürün ve hizmet, kategori filtreleri ve erişilebilir detay pencereleri.
-- Yerel PostgreSQL ile kapasiteye göre otomatik yer atama, katılımcı ve günlük tekrar kontrolü, geçici tutma ve rezervasyon durum sorgulama.
-- Ayrı yönetici panelinde yetkili onay ve iptal, takvim, kapasite ayarları ve işlem geçmişi.
-- İletişim ön izlemesi, Netlify Forms hazırlığı ve taklit sağlayıcıyla doğrulanmış e-posta kuyruğu.
+![HTML5](https://img.shields.io/badge/Ön_yüz-HTML_·_CSS_·_Vanilla_JS-0F3D6E)
+![Node](https://img.shields.io/badge/Node.js-22.18+-1F5A48?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white)
+![React](https://img.shields.io/badge/CRM-React_19_·_Vite_8-0F3D6E?logo=react&logoColor=white)
+![Three.js](https://img.shields.io/badge/3D-Three.js-333F4C?logo=threedotjs&logoColor=white)
+![Netlify](https://img.shields.io/badge/Yayın-Netlify_·_Supabase-00C7B7?logo=netlify&logoColor=white)
 
-## Teknolojiler ve yerel çalıştırma
+[Neler var](#neler-var) · [Ekranlar](#ekranlar) · [Mimari](#mimari) · [Rezervasyon](#rezervasyon-nasıl-çalışır) · [CRM](#odak-crm) · [Güvenlik](#güvenlik-ve-gizlilik) · [Çalıştırma](#çalıştırma) · [Testler](#testler) · [Yayın](#yayın-netlify--supabase) · [Durum](#durum-ve-sınırlar)
 
-Site HTML5, CSS3 ve Vanilla JavaScript ile geliştirilir. Marka fontları Fraunces ve Manrope yerelden sunulur. Fontların SIL Open Font License 1.1 metinleri [assets/fonts](assets/fonts/) klasöründedir. Statik ön izleme npm bağımlılığı veya derleme gerektirmez.
+<br>
 
-Tam rezervasyon ve yönetim demosu için Windows’ta Node.js 22.18 veya üstüyle önce `npm ci` çalıştırın. Ardından `Yerel-Demo.cmd` dosyasını açın veya `npm run demo` çalıştırın. Başlatma penceresi bağlantıları ve bu çalıştırmaya özel sentetik yönetici parolasını gösterir. Durdurmak için Ctrl+C kullanın. [Yerel demo rehberi](docs/local-demo-guide.md)
+<img src="docs/readme/anasayfa.jpg" alt="Odak 10,5 ana sayfası: Odaklanmak için alan, üretmek için zaman" width="100%">
 
-Python 3 kuruluysa proje klasöründe aşağıdaki komutu çalıştırın. Ardından [yerel ana sayfayı](http://127.0.0.1:8766/) açın. Sunucuyu durdurmak için terminalde Ctrl+C kullanın.
+</div>
 
-```powershell
-python -m http.server 8766 --bind 127.0.0.1
+> [!NOTE]
+> Bu bir **üniversite ders projesidir**. İşletme henüz açılmadı; mekân görselleri ve videolar yapay zekâ destekli konsept tasvirleridir. Rezervasyonlar ve CRM verisi **sentetiktir**, ticari rezervasyon kabulü ve gerçek müşteri verisi kapalıdır.
+
+## Odak 10,5 nedir?
+
+Odak 10,5; üniversite öğrencilerine ve uzaktan çalışanlara bireysel ve grup çalışma alanını kahve deneyimiyle birleştiren, **3 katlı ve bahçeli** bir çalışma kafesi konseptidir. Rezervasyon zorunlu değildir, en fazla dört saatlik yer ayırtılabilir. Bu depo konseptin dört parçasını bir arada tutar:
+
+| Parça | Ne yapar | Nerede |
+|---|---|---|
+| **Ziyaretçi sitesi** | Marka hikâyesi, ürün/üyelik kataloğu, 3D mekân galerisi, iletişim | kök dizin (`*.html`, `css/`, `js/`) |
+| **Rezervasyon sistemi** | Kapasiteye göre otomatik yer atama, onay akışı, e-posta, giriş kartı, yapay zekâ asistanı | `backend/`, `database/`, `netlify/` |
+| **Yönetici paneli** | Onay/iptal, takvim, kapasite, işlem geçmişi, QR ile giriş doğrulama | `admin/` |
+| **Odak CRM** | Müşteri 360°, satış, destek, pazarlama analitiği ve 3D dijital ikiz | `crm/` |
+
+## Neler var
+
+### Ziyaretçi sitesi
+- **Altı Türkçe sayfa:** Ana Sayfa, Hakkımızda, Keşfet, Galeri, Rezervasyon, İletişim. Ortak menü, klavyeyle kullanılabilir mobil menü ve **gündüz / gece modu**.
+- **Sinematik hero:** Masaüstünde sessiz, durdurulabilir video; mobilde ve "hareketi azalt" tercihinde fotoğraf.
+- **Keşfet:** 9 ürün ve hizmet kartı (katlar, destekleyici ürünler, kafe deneyimi), kategori filtresi, erişilebilir detay pencereleri. Giriş paketleri 150–220 TL, üyelikler aylıktan yıllığa 2.750–24.000 TL; fiyatlar `js/business-pricing.js` içinde tek kaynaktan gelir.
+- **3D mekân galerisi:** Three.js ile kat kat incelenen bina maketi. Kat seçimi, bahçe, otomatik tur, fotoğraf filtresi, tam ekran görüntüleme ve yandaki rezervasyon paneli.
+- **Yerel fontlar** (Fraunces, Manrope), WebP görseller, tasarım belirteçleri (`css/tokens.css`) ve marka profili (`design-dna.json`).
+
+### Rezervasyon ve yönetim
+- **İki yöntem:** Klasik 4 adımlı form veya **Odak Asistanı** ile doğal dilde rezervasyon; ikisi aynı taslağı paylaşır.
+- **Veritabanı garantili çakışma önleme:** İki kişi aynı anda aynı yeri isteyemez; son söz PostgreSQL'dedir (aşağıda).
+- **Yönetici onayı:** Talepler `pending` olarak düşer; yönetici onaylar veya iptal eder, ziyaretçinin ekranı kısa aralıkla kendiliğinden güncellenir.
+- **E-posta bildirimleri** (işlemle aynı transaction'da kuyruğa yazılır), onaylanan rezervasyon için **imzalı giriş kartı bağlantısı** ve yönetici panelinde **QR / manuel kod ile giriş doğrulama**.
+- **Yönetici paneli:** genel bakış, rezervasyon listesi ve filtreler, günlük/haftalık takvim, yer ve kapasite yönetimi, sistem ayarları, işlem geçmişi, yönetici hesapları.
+
+### Odak CRM
+- **7 ekran:** Yönetici Paneli, Müşteriler (360°), Katlar & Rezervasyon, Satış & Üyelikler, Destek, Pazarlama & Analitik, Yönetim & Sistem.
+- **4 rol** (görevler ayrılığı ve KVKK maskeleme) ve **8 + 7 canlı KPI**, hepsi veriden hesaplanır.
+- **Binanın 3D dijital ikizi:** kat seç, boş masaya tıkla, o kaynak seçili rezervasyon penceresi açılsın.
+- **Web köprüsü:** Siteden gelen rezervasyonlar CRM'e akar; CRM'den yapılan onay/iptal siteye geri yazılır.
+
+## Ekranlar
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/kesfet.jpg" alt="Keşfet sayfası: ürün ve hizmet kartları"><br><b>Keşfet</b>: katlar, destekleyici ürünler, kafe</td>
+    <td width="50%"><img src="docs/readme/galeri-3d.jpg" alt="3D mekân galerisi"><br><b>3D mekân galerisi</b>: kat kat gezilen bina maketi</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/rezervasyon.jpg" alt="Rezervasyon sayfası: klasik form ve Odak Asistanı seçimi"><br><b>Rezervasyon</b>: klasik form veya Odak Asistanı</td>
+    <td align="center"><img src="docs/readme/anasayfa-mobil.jpg" alt="Ana sayfa mobil görünümü" width="45%"><br><b>Mobil</b>: 320 px'e kadar duyarlı</td>
+  </tr>
+</table>
+
+<details>
+<summary><b>CRM ekranları</b></summary>
+<br>
+
+<table>
+  <tr>
+    <td width="50%"><img src="crm/docs/screenshots/yonetici-paneli.png" alt="CRM yönetici paneli"><br><b>Yönetici Paneli</b>: KPI'lar ve 3D dijital ikiz</td>
+    <td width="50%"><img src="crm/docs/screenshots/katlar.png" alt="CRM katlar ekranı"><br><b>Katlar & Dolaplar</b></td>
+  </tr>
+  <tr>
+    <td><img src="crm/docs/screenshots/musteriler.png" alt="CRM müşteriler ekranı"><br><b>Müşteriler & 360°</b></td>
+    <td><img src="crm/docs/screenshots/pazarlama.png" alt="CRM RFM segment haritası"><br><b>Pazarlama</b>: RFM segmentleri, kohort</td>
+  </tr>
+  <tr>
+    <td><img src="crm/docs/screenshots/satis.png" alt="CRM satış ekranı"><br><b>Satış & Üyelikler</b></td>
+    <td><img src="crm/docs/screenshots/destek.png" alt="CRM destek ekranı"><br><b>Destek & SLA</b></td>
+  </tr>
+</table>
+</details>
+
+## Mimari
+
+```mermaid
+flowchart LR
+    subgraph Tarayici["Tarayıcı"]
+        S["Ziyaretçi sitesi<br>HTML · CSS · Vanilla JS"]
+        A["Yönetici paneli<br>/admin/"]
+        C["Odak CRM<br>React · /crm/"]
+    end
+
+    subgraph Netlify["Netlify (statik + Functions)"]
+        F1["/api/areas · availability · holds<br>reservations"]
+        F2["/api/manage/*<br>yönetici"]
+        F3["/api/assistant/*<br>asistan"]
+        F4["/api/crm/*<br>CRM köprüsü"]
+    end
+
+    subgraph DB["PostgreSQL / Supabase"]
+        P[("odak şeması<br>RLS · exclusion constraint<br>security definer işlevleri")]
+        AU["Supabase Auth<br>JWT · TOTP"]
+    end
+
+    S --> F1 & F3
+    A --> F2
+    C --> F4
+    F1 -->|odak_booking_writer| P
+    F2 -->|odak_admin_bridge| P
+    F4 -->|odak_admin_bridge| P
+    F2 --- AU
+    F3 -->|Gemini · yalnız sunucuda| G["Gemini API<br>(kapalı pilot)"]
 ```
+
+**Tasarım ilkeleri**
+
+- **Sunucu, doğruluğun tek kaynağıdır.** Kapasite, çakışma, süre ve saat dilimi (Europe/Istanbul) kuralları tarayıcıda değil veritabanında uygulanır; tarayıcı yalnızca ön izleme yapar.
+- **En az yetki.** Ziyaretçi, yönetici ve CRM köprüsü ayrı, dar yetkili veritabanı rolleriyle çalışır; tablolara doğrudan yazılmaz, yalnızca denetimli `security definer` işlevleri çağrılır.
+- **İzinli yayın.** `dist/` klasörü yalnızca `backend/build-netlify.mjs` içindeki **izin listesindeki** dosyalardan üretilir; `.env`, testler, belgeler ve kaynak dosyaları yayına karışmaz.
+- **Aynı kod, iki ortam.** `backend/` mantığı hem yerel Node sunucusunda (`local` kip, loopback + yerel PostgreSQL) hem Netlify Functions'ta (`supabase` kip, TLS + JWT) çalışır; kip karışırsa uygulama başlamaz.
+
+## Rezervasyon nasıl çalışır
+
+**İşletme kuralları:** 7/24 açık · rezervasyon en fazla **4 saat** (30 dakikalık adımlarla) · rezervasyon zorunlu değil.
+
+| Alan | Kapasite | Not |
+|---|---|---|
+| Bahçe | 15 kişi | Açık hava ortak alan; sigara yalnızca burada |
+| Kafe (zemin kat) | 30 kişi | Ortak kullanım; içecek satışı burada |
+| 1. kat toplantı odaları | 3 oda | Her biri 6 kişilik, sesli çalışma |
+| 1. kat grup masaları | 5 masa × 6 kişi | Birlikte gelenler aynı masada kalır |
+| 2. kat sessiz alan | 55 masa | **Yalnızca bireysel**, sessiz çalışma |
+
+Kişi, kat ve saat seçilir; **masayı sistem seçer.** İstek kat, tarih/saat, süre, kişi sayısı ve tekrar anahtarıyla gelir; uygun yerler kapasite ve koda göre denenir.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> held: yer tutuldu (15 dk)
+    held --> pending: talep gönderildi
+    pending --> confirmed: yönetici onayı
+    held --> cancelled: iptal
+    pending --> cancelled: iptal
+    confirmed --> cancelled: iptal
+    held --> expired: süre doldu
+    pending --> expired: onay süresi doldu
+    cancelled --> [*]
+    expired --> [*]
+    confirmed --> [*]
+```
+
+- **Çifte rezervasyon imkânsızdır.** Aynı yer ve çakışan zaman aralığını (`tstzrange`, yarı açık `[başlangıç, bitiş)`) engelleyen **GiST exclusion constraint** son garantidir. Bir rezervasyonun bittiği anda yenisi başlayabilir; gece yarısını aşan kayıtlar doğru işlenir.
+- **Kat kilidi.** Aynı katın işlemleri sıraya girer, farklı katlar birbirini beklemez. Onay ve iptal de aynı kilit sırasını kullandığından iki yönetici aynı kaydı aynı anda onaylayamaz (biri 200, diğeri 409 alır).
+- **Idempotency.** Aynı anahtarla aynı istek ilk sonucu döndürür; aynı anahtarla farklı plan reddedilir.
+- **Erişim belirteci.** Her rezervasyon, yalnızca o kaydın yoluna bağlı `HttpOnly` + `SameSite=Strict` çerezle sorgulanır; ziyaretçi başkasının kaydını göremez.
+- **Canlı durum.** Onay/iptal ziyaretçinin ekranına 12 saniyelik kontrollü sorgulamayla yansır.
+- **İletişim bilgisi ayrı tutulur:** olay geçmişinde ad, e-posta veya telefon bulunmaz.
+
+### Odak Asistanı
+Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) rezervasyon taslağı çıkaran sohbet arayüzü. Kapasiteyi ve atamayı **asistan değil veritabanı** belirler; asistan yalnızca uygunluğu sorgular ve taslağı klasik forma aktarır.
+
+- Sağlayıcı seçilebilir: yerel sahte sağlayıcı (test) ve **Gemini** (function calling, sunucu tarafında).
+- Modele ad, telefon, e-posta, bağlantı ve kimlik benzeri içerik **gitmez**; mesajlar süzülür (`backend/assistant-provider.mjs`).
+- Kota ve bütçe, ayrı bir veritabanı defteriyle atomik olarak uygulanır (migration 010–012).
+- **Varsayılan olarak kapalıdır.** Yayında yalnızca açıkça onaylanmış ve erişim kodu tanımlanmış kapalı pilot olarak açılabilir.
+
+### Bildirim ve giriş kartı
+- Rezervasyon olayları aynı transaction'da `notification_outbox` tablosuna yazılır; Gmail SMTP (`nodemailer`) ile gönderilir, yerelde sahte sağlayıcı kullanılır.
+- Onaylanan rezervasyon için e-postaya, rezervasyon bitişine kadar geçerli **HMAC imzalı** bir giriş kartı bağlantısı eklenir. Yönetici panelinde bu kart QR tarayıcıyla (`jsQR`) ya da ayrı manuel kodla doğrulanır; doğrulama giriş kaydı oluşturmaz.
+
+## Odak CRM
+
+`crm/` klasörü bağımsız bir React uygulamasıdır ve yayında `/crm/` altında sunulur. İşletmenin ders için tasarlanmış **14 tablolu** veri modelini ve **sentetik bir yıllık veriyi** (aynı `seed` her zaman aynı veriyi üretir) kullanır:
+
+| Veri | Adet | Veri | Adet |
+|---|---:|---|---:|
+| Müşteri | 800 | Rezervasyon | 1.260 |
+| Sipariş | 2.600 | Üyelik | 1.021 |
+| Sipariş kalemi | 3.839 | Dolap ataması | 183 |
+| Destek talebi | 120 | Kampanya / olay | 8 / 1.048 |
+| İzin kaydı / geçmişi | 2.400 / 2.508 | Denetim kaydı | 405 |
+
+**Roller ve yetkiler**
+
+| Yetki | İşletme Yöneticisi | Resepsiyon & Kafe | Destek & Üye İlişkileri | Pazarlama & Topluluk |
+|---|:---:|:---:|:---:|:---:|
+| Finans özeti, maskesiz kişisel veri, iade, silme/anonimleştirme | ✅ | — | — | — |
+| Satış, rezervasyon ve müşteri yazma | ✅ | ✅ | — | — |
+| Destek ve SLA çözümü | ✅ | — | ✅ | — |
+| Kampanya yönetimi | ✅ | — | — | ✅ |
+| Yönetim & Sistem | ✅ | — | — | — |
+
+**Öne çıkan mühendislik kararları**
+
+- Tutarlar **kuruş cinsinden tamsayı**, tarihler ISO 8601; silme yerine **anonimleştirme**; durum ve izinler **eklemeli tarihçeyle** tutulur.
+- Her yazma işlemi `idempotencyKey` ister; çift tıklama çift kayıt üretmez.
+- KPI'lar sabit yazılmaz: net satış, MRR, aktif/yeni müşteri, AOV, tekrar alım oranı, gece payı, grup odası ve dolap doluluğu, abonelik churn'ü ve pasifleşme riski veriden hesaplanır. Formüller: [`crm/docs/kpi-sozlugu.md`](crm/docs/kpi-sozlugu.md).
+- Pazarlamada 10 segmentli **RFM haritası**, kohort elde tutma ve yalnızca **KVKK izni olan** kitleye kampanya.
+- **Odak Asistanı (CRM):** çevrimdışı, kural tabanlı, salt okunur; dış yapay zekâ servisine veri göndermez (`Alt+A`). Ayrıca `Ctrl+K` komut paleti, gece teması ve yazdırma/PDF.
+- JSON **yedek alma/geri yükleme** (şema ve veri kalitesi denetimli) ve 16 maddelik veri kalitesi denetimi.
+
+**Web köprüsü.** Netlify'daki `/api/crm/*` işlevi, imzalı bir oturum çerezi (`HttpOnly`, `SameSite=Strict`, 8 saat) arkasında sitenin gerçek rezervasyonlarını listeler; yalnızca yönetici ve resepsiyon rolü onay/iptal yapabilir, diğer roller iletişim bilgisini **maskeli** görür. CRM, çevrimiçi değilse sessizce yerel sentetik veriyle çalışmaya devam eder. Köprü **yalnızca barındırılan (Supabase) kipte** açıktır; yerel demo sunucusunda yoktur.
+
+> [!IMPORTANT]
+> CRM'in kendi verisi (`localStorage`, anahtar `odak_crm_v1`) ve arayüzdeki demo hesapları bir prototiptir; rol seçimi tek başına güvenlik sağlamaz. Sunucu tarafı yetki yalnızca köprü uçlarında vardır.
+
+## Güvenlik ve gizlilik
+
+| Katman | Önlem |
+|---|---|
+| Kimlik | Yönetici girişi: Supabase Auth + **TOTP (MFA)**; JWT `RS256/ES256`, issuer/audience/süre ve JWKS doğrulaması (`jose`) |
+| Oturum | `HttpOnly` + `SameSite=Strict` (+ `Secure`) çerez; veritabanında yalnızca oturum değerinin **SHA-256 özeti** |
+| CSRF | Yazma isteklerinde `Origin` zorunlu ve izinli köken denetimi |
+| Veritabanı | Özel şema, varsayılan ret, **RLS**, yetkisiz roller için `revoke`, parametreli sorgular, ayrı `statement_timeout` |
+| Hız sınırı | Dağıtık, veritabanı destekli (migration 009); yönetici girişi ve asistan için ayrı kotalar |
+| Yayın | İzin listeli `dist/`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, kısıtlı `Permissions-Policy` |
+| Gizlilik | Olay geçmişinde kişisel veri yok; asistan girdisi süzülür; `.env*` ve yerel kimlik bilgileri Git dışında |
+| Karşılaştırma | Sırlar ve imzalar `timingSafeEqual` ile sabit sürede doğrulanır |
+
+Üretimde `ODAK_TOKEN_SECRET` (64 hex), `ODAK_CRM_PASSWORD` ve veritabanı bağlantıları **mutlaka** Netlify ortam değişkeni olarak tanımlanmalı; örnek şablon: [`.env.example`](.env.example).
+
+## Teknoloji
+
+| Alan | Kullanılan |
+|---|---|
+| Site | HTML5, CSS3, Vanilla JavaScript (derleme adımı yok), Three.js 0.180, yerel Fraunces & Manrope |
+| API | Node.js ≥ 22.18, `pg`, `jose`, `nodemailer`, `qrcode`, `jsqr`; Web `Request`/`Response` ile tek handler (yerel HTTP + Netlify Functions) |
+| Veri | PostgreSQL 17 (yerel taşınabilir) / Supabase; `btree_gist`, RLS, `security definer` işlevleri, **16 migration** |
+| CRM | React 19, Vite 8, Tailwind CSS 4, Radix UI, ECharts 6, Recharts, Three.js, Motion |
+| Test | `node:test`, Playwright (Chrome), PostgreSQL üzerinde gerçek yarış durumu testleri |
+| Yayın | Netlify (Functions, esbuild), Supabase (PostgreSQL + Auth), Gmail SMTP |
 
 ## Klasör yapısı
 
 ```text
 .
-├── index.html
-├── hakkimizda.html
-├── kesfet.html
-├── galeri.html
-├── rezervasyon.html
-├── iletisim.html
-├── css/                # Ortak stiller ve tasarım değerleri
-├── js/                 # Gezinme ve hero davranışları
-├── assets/
-│   ├── fonts/          # Yerel fontlar ve OFL lisansları
-│   ├── images/         # Marka, hero, hikâye, ürün ve galeri görselleri
-│   └── video/          # Sessiz hero videosu
-├── admin/              # Yerel yönetim arayüzü
-├── backend/            # API, yerel sunucu ve bildirim işleyicisi
-├── database/           # PostgreSQL migration, sentetik envanter ve testler
-├── netlify/functions/  # Yayın aşaması için hazırlanan bağdaştırıcılar
-├── docs/               # Tasarım, mimari, kullanım ve denetim belgeleri
-├── design-dna.json     # Yapılandırılmış marka profili
-└── istemler.md         # Geliştirme istemleri ve medya kayıtları
+├── index.html · hakkimizda.html · kesfet.html · galeri.html · rezervasyon.html · iletisim.html
+├── css/ · js/ · assets/        # Stiller, ön yüz kodu, fontlar, görseller, videolar
+├── admin/                      # Yönetici paneli (HTML + panel.js, QR çözücü)
+├── backend/                    # API, yönetici, asistan, bildirim, CRM köprüsü, yerel sunucu, yayın betiği
+├── database/
+│   ├── migrations/             # 001–015 şema, kurallar, kotalar, CRM köprüsü
+│   ├── seed.sql                # Sentetik envanter (yerler ve kapasiteler)
+│   └── tests/                  # API, yarış durumu, tarayıcı ve denetim testleri
+├── netlify/functions/          # reservations · manage · assistant · notifications · crm-bridge
+├── crm/                        # Odak CRM (React + Vite), kendi package.json'ı ve belgeleri
+├── docs/                       # Mimari, veritabanı, API, panel, asistan, yayın ve denetim belgeleri
+├── netlify.toml                # Derleme komutu, güvenlik başlıkları
+├── design-dna.json             # Yapılandırılmış marka profili
+└── Yerel-Demo*.cmd / .vbs      # Windows tek tıkla yerel demo
 ```
 
-## Geliştirme skill’leri
+## Çalıştırma
 
-Skill kaynakları üçüncü taraf projelerdir. Yerel kurulumlar `.agents/skills/` altında tutulur. Projeyi geliştirmek için gerekiyorsa Codex’in `skill-installer` aracıyla tablodaki kaynak ve klasörü seçin, ilgili deponun lisansını inceleyin ve destek dosyalarını skill klasörüyle birlikte kurun. Çalışan yerel kopyaları yeniden kurmak gerekmez.
+**Gereken:** Node.js 22.18+ · tam demo için Windows (taşınabilir PostgreSQL otomatik indirilir ve SHA-256 ile doğrulanır; Windows hizmeti kurulmaz).
 
-| Skill | Kaynak | Kaynak klasörü |
-|---|---|---|
-| Design DNA | [zanwei/design-dna](https://github.com/zanwei/design-dna) | Depo kökü |
-| Taste Skill | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | `skills/taste-skill` |
-| Frontend Design | [anthropics/skills](https://github.com/anthropics/skills) | `skills/frontend-design` |
-| Scrollcraft | [nateherkai/scroll-craft](https://github.com/nateherkai/scroll-craft) | `plugins/nateherk-design/skills/scroll-craft` |
-| Modern Web Guidance | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) | `skills/modern-web-guidance` |
-| UI UX Pro Max | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | `.claude/skills/ui-ux-pro-max` |
+### 1. Yalnızca site (derlemesiz)
+```powershell
+python -m http.server 8766 --bind 127.0.0.1
+```
+Altı sayfa ve 3D galeri açılır; rezervasyon sayfası bu modda tarayıcı simülasyonuyla çalışır.
 
-Design DNA’nın görsel ölçüm betikleri Node.js ve Sharp kullanır. Scrollcraft’ın video ve tarayıcı doğrulaması için FFmpeg ve Playwright, Modern Web Guidance için Node.js, UI UX Pro Max’in yerel araması için Python gerekir. Taste Skill tarayıcı kontrolü yerel olarak elle çalıştırılır.
+### 2. Tam demo: site + gerçek veritabanı + yönetici paneli
+```powershell
+npm ci
+npm run demo
+```
+Windows'ta çift tıklamak yeterlidir: `Yerel-Demo.cmd` (geçici veritabanı, 8813) veya `Yerel-Demo-Otomatik.vbs` (kalıcı veri, sabit port 8814). Başlatma penceresi bağlantıları ve bu çalıştırmaya özel sentetik yönetici parolasını gösterir.
 
-## İlerleme
-
-| Aşama | İçerik | Durum |
-|---|---|---|
-| I01 | Tasarım sistemi ve altı sayfalık iskelet | Onaylandı |
-| I02 | Masaüstü üst menü, logo, favicon ve şeffaf logo revizyonu | Onaylandı |
-| I03 | Responsive gezinme ve mobil menü | Onaylandı |
-| I04 | Sinematik hero ve çağrı bağlantıları | Onaylandı |
-| I05 | Ana sayfa marka hikâyesi | Onaylandı |
-| I06 | Keşfet, ürün ve hizmet kartları | Onaylandı |
-| I07 | 4:3 mekân galerisi ve büyük görüntüleme | Onaylandı |
-| I08 | Klasik rezervasyon ve kural tabanlı Odak Asistanı prototipi | Onaylandı |
-| I09 | Ortak altbilgi, onaylı son yerleşim ve ana sayfa video revizyonu | Onaylandı |
-| E01 | Hakkımızda ve marka manifestosu | Onaylandı |
-| E02 | İletişim, ziyaretçi rehberi ve isteğe bağlı Formspree altyapısı | Onaylandı |
-| I10 | Son kalite denetimi ve sürüm tutarlılığı | Tamamlandı |
-
-**Faz 1 tamamlandı.** `v1.0.0-frontend` temel ön yüzün referans sürümüdür. Klasik rezervasyon ve ilk kural tabanlı Odak Asistanı simülasyon olarak çalışır. [I10 kalite raporu](docs/quality-audit.md) son testleri ve doğrulanmamış koşulları içerir.
-
-**Faz 2 yerelde tamamlandı.** `v2.0.0-local` birleşik demo ve yerel sistem denetiminin referans sürümüdür.
-
-| Aşama | Sonuç |
+| Ekran | Adres (kalıcı demo) |
 |---|---|
-| F2.01 | Netlify ve Supabase teknik mimarisi onaylandı |
-| F2.02–F2.02.1 | PostgreSQL modeli ve iş kuralları izole ortamda doğrulandı |
-| F2.03–F2.04 | Rezervasyon API’si ve ziyaretçi entegrasyonu tamamlandı |
-| F2.05–F2.05.1 | Yönetici paneli, eş zamanlı demo ve kapasite kuralları tamamlandı |
-| F2.06 | İletişim ön izlemesi, Netlify Forms hazırlığı ve taklit e-posta kuyruğu tamamlandı |
-| F2.07 | Yerel güvenlik ve sistem denetimi onaylandı. Açık yerel P0 veya P1 bulunmadı |
+| Ana sayfa | http://127.0.0.1:8814/ |
+| Rezervasyon | http://127.0.0.1:8814/rezervasyon.html |
+| Yönetici paneli | http://127.0.0.1:8814/admin/ (`yonetici@example.invalid`) |
 
-Canlı ortam güvenlik testleri henüz yapılmadı. Gerçek Supabase Auth/JWT/MFA/RLS, Netlify HTTPS ve formlar, üretim yükü, Gmail API/OAuth ve e-posta teslimatı Faz 4 kapsamındadır. [Faz 2 denetimi](docs/phase-2-audit.md) · [Yayınlama planı](docs/deployment-plan.md)
+İki sekmede rezervasyon ve yönetici panelini açıp bir talep oluşturun, onaylayın; ziyaretçi ekranının kendiliğinden güncellendiğini görürsünüz. Ayrıntı: [`docs/local-demo-guide.md`](docs/local-demo-guide.md).
 
-Aşamaların kapsamı ve kabul ölçütleri [istemler.md](istemler.md) dosyasındadır. İlk kayıt, hazırlık anındaki gerçek çalışma ağacını içerir. Geçmiş aşamalar için ayrı geriye dönük commit oluşturulmaz.
+### 3. CRM
+```powershell
+cd crm
+npm ci
+npm run dev          # http://localhost:5173
+```
+Giriş ekranındaki dört demo hesabı (yönetici, resepsiyon, destek, pazarlama) sentetiktir; tanımları `crm/src/services/auth.js` içindedir.
 
-## Gerçekleştirilen testler
+## Testler
 
-- **I01:** Chrome ve Playwright ile altı sayfa ve beş ekran genişliğinde 30 kombinasyon. Ortak kaynaklar, bağlantılar, 320 px taşma kontrolü ve temel klavye erişimi doğrulandı.
-- **I02:** Altı sayfada dört genişlikte bağlantılar, logo oranı, favicon, etkin sayfa ve klavye odağı. Masaüstünde sabit üst menü ve kaydırma hedefinin görünürlüğü ölçüldü. Şeffaf logo revizyonu ayrıca üç genişlikte kontrol edildi.
-- **I03:** Altı sayfa ve altı genişlikte 36 kombinasyon. Enter, Boşluk, Tab, Escape, odağın geri dönmesi, dış tıklama, ekran boyutu değişimi, JavaScript kapalı kullanım ve azaltılmış hareket doğrulandı.
-- **I04:** Video oynatma, durdurma, devam ettirme, döngü ve fotoğraf yedeği tarayıcıda test edildi. Son kontrolde gerçek Fraunces Italic ve Manrope Medium, 44 × 44 px video kontrolü ve 320–1920 px aralığındaki sekiz test genişliği doğrulandı. Örneklenen görüntülerde en düşük kontrast başlıkta 4,56:1, buton metninde 8,18:1 ve konsept açıklamasında 6,48:1 ölçüldü. Parıltıları giderilmiş sessiz video kopyası 1920 × 1080 çözünürlüğü, 190 kareyi ve 7,916667 saniyelik görüntü süresini koruyor.
+| Komut | Ne doğrular | Gereksinim |
+|---|---|---|
+| `npm --prefix crm run test:audit` | **10 senaryo:** veri kalitesi, ders KPI'ları, RBAC ve maskeleme, müşteri izolasyonu, dedup/idempotency/KVKK, rezervasyon ve dolap çakışması, sipariş/iade/fiyat sabitliği, SLA, RFM ve kohort, yedekleme | Node |
+| `npm run test:api` | Rezervasyon API'si, kapasite, yarış durumu | PostgreSQL |
+| `npm run test:integration` · `test:admin` | Chrome ile ziyaretçi ve yönetici akışları | PostgreSQL + Chrome |
+| `npm run test:sync` | İki bağımsız tarayıcıda talep → onay → iptal eşzamanlaması | PostgreSQL + Chrome |
+| `npm run test:booking-rules` · `test:email` · `test:audit` · `test:assistant` | Rezervasyon kuralları, e-posta kuyruğu, sistem denetimi, asistan | PostgreSQL |
+| `node backend/build-netlify.mjs` | Yayın dizininin izinli dosyalardan oluştuğunu doğrular | Node |
 
-- **I05:** Hikâye görselinin 4:3 oranı, düz hero birleşimi, klavye ile CTA, tek seferlik kaydırma hareketi ve azaltılmış hareket davranışı tarayıcıda doğrulandı. Kitap ve fincan sembolünden üretilen şeffaf favicon altı sayfada kontrol edildi.
+> Birleşik depoda doğrulananlar: `npm --prefix crm ci` → `test:audit` **10/10 PASS** → `crm` derlemesi 0 hata → `build-netlify.mjs` ile `dist/crm/` dahil yayın dizini.
 
-- **I06:** Dokuz görsel ve detay, dört filtre, Tab odağı, Escape ve dışarı tıklamayla kapanma, odağın dönüşü ve JavaScript kapalıyken katalog görselleri yeniden test edildi. Son yerleşim 320–1440 px aralığında beş genişlikte kontrol edildi.
+## Yayın (Netlify + Supabase)
 
-- **I07:** Altı galeri görseli ve orijinal oranlı büyük görüntüleme, sayaç, gezinme ve kapatma kontrolleri, odağın dönüşü ve mobil görünüm 320–1440 px aralığında Chrome’da doğrulandı. Mimari maket fikri [I10 sonrası geliştirmeler](docs/future-enhancements.md) arasında kayıtlıdır.
+`netlify.toml` derlemeyi tek komutta yapar:
 
-- **I08:** Klasik form ve kural tabanlı sohbet 320–1440 px aralığında yeniden test edildi. Geçmiş zaman, kapasite, çakışma, alternatif, gece yarısı, yöntemler arası aktarım ve kişisel verinin kalıcı saklanmaması doğrulandı. [Doğal dil sınırları ve yer atama](docs/i08-yer-atama.md) belgelendi. Dil modeli entegrasyonu ertelendi.
+```text
+npm --prefix crm ci && npm --prefix crm run build && node backend/build-netlify.mjs
+```
 
-- **I09:** Altı sayfada ortak footer bağlantıları, duyarlı yerleşim ve klavyeyle sayfa başına dönüş doğrulandı. Yeni 10 saniyelik, 1600 × 900, 30 FPS sessiz hero videosunun oynatma, durdurma, devam ve döngü işlevleri ile mobil fotoğraf ve azaltılmış hareket davranışı test edildi. Son footer revizyonu altı sayfada 320, 390, 768 ve 1440 px genişliklerde logo oranı, buton yüksekliği, yatay taşma ve klavyeyle sayfa başına dönüş açısından yeniden test edildi.
+1. CRM derlenir (`crm/dist`, `base: './'` ile alt yola uyumlu).
+2. `build-netlify.mjs` izinli site dosyalarını `dist/` altına kopyalar, CRM çıktısını `dist/crm/` altına ekler.
+3. Netlify, `netlify/functions` içindeki beş işlevi `/api/*` yollarına bağlar.
 
-- **E01:** Dört konsept görselin yüklenmesi ve 4:3 oranı, üç kat, beş marka değeri, mobil taşma, azaltılmış hareket ve Keşfet bağlantısının klavyeyle kullanımı 320, 390, 768 ve 1440 px genişliklerde doğrulandı.
+**Ortam değişkenleri** ([`.env.example`](.env.example)): `ODAK_API_MODE=supabase`, `ODAK_ALLOWED_ORIGIN`, `ODAK_TOKEN_SECRET`, `ODAK_DATABASE_URL`, `ODAK_ADMIN_DATABASE_URL`, `ODAK_SUPABASE_URL`, `ODAK_CRM_PASSWORD`, isteğe bağlı SMTP ve yapay zekâ ayarları. Migration'lar sırayla uygulanır (`database/migrations/001…015`). Plan ve riskler: [`docs/deployment-plan.md`](docs/deployment-plan.md).
 
-- **E02:** Dört alan, 1000 karakter sınırı, ön izleme ve sekiz SSS doğrulandı. Formspree yanıtları taklit edilerek başarılı ve hatalı akışlar test edildi. Canlı form adresi boş. [Yayınlama planı](docs/deployment-plan.md) ve [gelecek kapsamı](docs/future-enhancements.md) belgelendi.
+## Durum ve sınırlar
 
-## Sürüm akışı
+| Alan | Durum |
+|---|---|
+| Faz 1: ön yüz, klasik rezervasyon, kural tabanlı asistan | ✅ Tamamlandı |
+| Faz 2: PostgreSQL modeli, API, yönetici paneli, eşzamanlı yerel demo, güvenlik denetimi | ✅ Yerelde tamamlandı |
+| Faz 3: Gemini kapalı pilotu, QR giriş kartı, yönetici hesap yönetimi | ✅ Yerelde çalışıyor |
+| CRM ve web köprüsü | ✅ Birleştirildi; köprü yalnızca barındırılan kipte |
+| Canlı güvenlik doğrulaması (gerçek Supabase Auth/MFA/RLS, Netlify başlıkları, yük) | ⏳ Yapılmadı |
+| Yeni işletme Gmail hesabıyla otomatik gönderim | ⏳ Uygulama şifresi girilip denenmeli |
+| Gerçek canlı form teslimatı, herkese açık Gemini erişimi | ⏳ Kapalı; sağlayıcı koşulları doğrulanmadan açılmamalı |
+| Kendi tanıtım videosu | ⏳ Geçici montaj `assets/video/odak-tanitim.mp4` yerine konacak |
 
-1. Her geliştirme aşamasının kabul testlerini çalıştır ve sonuçları paylaş.
-2. Aşama onayını bekle.
-3. İlerleme tablosunu güncelle. Açıklayıcı Türkçe commit mesajıyla onaylı değişiklikleri kaydet.
-4. Onaylanan değişiklikleri gizli GitHub deposundaki ilgili geliştirme dalına gönder. Faz 2 referansı `codex/faz-2` dalındadır. Commit ve sürüm bağlantısını paylaş.
+Ayrıntılı denetimler: [Faz 2 denetimi](docs/phase-2-audit.md) · [Kalite raporu](docs/quality-audit.md) · [Yayın öncesi denetim](docs/f305-prelaunch-audit.md) · [Gelecek geliştirmeler](docs/future-enhancements.md).
 
-## Ders projesi ve konsept medya
+## Belgeler
 
-Bu çalışma bir üniversite ders projesidir. Mekân görselleri ve video yapay zekâ desteğiyle hazırlanmış konsept tasvirleridir. Kesin adres, iletişim bilgileri ve çalışma saatleri henüz belirlenmedi. Yerel demo sentetik rezervasyon kayıtları oluşturur ve iletişim ön izlemesi sunar. Ticari rezervasyon kabulü ve gerçek mesaj teslimatı kapalıdır.
+| Konu | Belge |
+|---|---|
+| Mimari ve servis seçimi | [`docs/technical-architecture.md`](docs/technical-architecture.md) |
+| Veritabanı tasarımı | [`docs/database-design.md`](docs/database-design.md) |
+| Rezervasyon API'si | [`docs/reservation-api.md`](docs/reservation-api.md) |
+| Yönetici paneli | [`docs/admin-panel.md`](docs/admin-panel.md) |
+| Yapay zekâ asistanı | [`docs/ai-assistant-architecture.md`](docs/ai-assistant-architecture.md) · [`ai-assistant-gemini.md`](docs/ai-assistant-gemini.md) |
+| E-posta | [`docs/email-integration.md`](docs/email-integration.md) |
+| Tasarım sistemi | [`docs/design-system.md`](docs/design-system.md) |
+| CRM veri modeli, KPI, site entegrasyonu | [`crm/docs/`](crm/docs/) |
+
+## Marka
+
+Renkler: **Lacivert** `#0F3D6E` · **Orman yeşili** `#1F5A48` · **Turuncu** (vurgu) `#EE5406`. Başlıklarda Fraunces, gövdede Manrope. Slogan: *Senin alanın. Senin ritmin.*
+
+---
+
+<div align="center">
+<sub>Odak 10,5 · Bandırma · Üniversite ders projesi · Mekân görselleri yapay zekâ destekli konsept tasvirleridir.</sub>
+</div>
