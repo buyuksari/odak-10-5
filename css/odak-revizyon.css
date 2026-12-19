@@ -115,15 +115,22 @@ html[data-theme="dark"] .rezervasyon-baglantisi { color: #13202b; }
   border: 1px solid var(--o-cizgi-guclu);
   background: var(--o-yuzey-cam);
   font-size: 0;
+  /* Varsayılan buton dolgusu ve gizli metin düğümü simgeyi kaydırmasın. */
+  padding: 0;
+  line-height: 0;
   color: var(--renk-lacivert);
 }
 .renk-modu::before {
   content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
   inline-size: 20px;
   block-size: 20px;
   background: currentColor;
   -webkit-mask: var(--o-ikon-ay) center / contain no-repeat;
   mask: var(--o-ikon-ay) center / contain no-repeat;
+  transition: transform 280ms var(--o-egri), background-color 220ms var(--o-egri);
 }
 .renk-modu[aria-pressed="true"]::before {
   -webkit-mask-image: var(--o-ikon-gunes);
@@ -131,6 +138,10 @@ html[data-theme="dark"] .rezervasyon-baglantisi { color: #13202b; }
   color: var(--renk-turuncu);
 }
 .renk-modu:hover { border-color: var(--renk-lacivert); background: var(--o-yuzey); }
+@media (hover: hover) and (pointer: fine) {
+  .renk-modu:hover::before { transform: rotate(-18deg) scale(1.06); }
+  .renk-modu[aria-pressed="true"]:hover::before { transform: rotate(24deg) scale(1.06); }
+}
 
 /* ---------- 4. Mobil menü: içerik itmeyen açılır panel ---------- */
 @media (max-width: 980px) {
@@ -228,6 +239,22 @@ html[data-theme="dark"] .rezervasyon-baglantisi { color: #13202b; }
 .hero-baglanti--birincil:hover { background: #fff8ea; transform: translateY(-1px); }
 .hero-video-dugmesi { background: rgb(14 24 33 / 40%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 #ana-icerik .home-hero h1 .hero-baslik-italik { color: color-mix(in srgb, var(--renk-krem) 92%, var(--renk-turuncu)); }
+
+/* Hero üst etiketi: koyu zemin üzerinde cam hap; mevcut turuncu vurgu çizgisi (::before) korunur.
+   Not: anasayfa.css bu etiketi ana sayfada gizliyor (#ana-icerik .hero-ust-etiket); görünürlük değişmez. */
+.hero-ust-etiket {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .4rem .95rem .4rem .8rem;
+  border: 1px solid color-mix(in srgb, var(--renk-krem) 30%, transparent);
+  border-radius: var(--o-hap);
+  background: rgb(14 24 33 / 34%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 0 1px color-mix(in srgb, var(--renk-turuncu) 16%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  letter-spacing: .01em;
+}
 
 /* Bölüm başlıklarında ortak "ayraç" motifi */
 .kesit h2, .ucret h2, .hak-katlar h2, .urun-grup-baslik, .galeri-fotograflar-ust h2, .iletisim-sss h2 {
@@ -355,6 +382,52 @@ html[data-theme="dark"] .rezervasyon-baglantisi { color: #13202b; }
 }
 .ucret dt { font-size: .95rem; color: var(--renk-yesil); letter-spacing: .01em; }
 .ucret dd { margin-block-start: .5rem; }
+/* Ana sayfa giriş paketleri: anasayfa.css düz şerit yapıyor; burada aynı üç sütun, cam kart yüzeyine alınır.
+   Seçici özgüllüğü anasayfa.css'teki body:has(.home-hero) kurallarını geçecek kadar yüksektir. */
+html body:has(.home-hero) main .ucret dl { gap: clamp(.75rem, 2vw, 1.25rem); margin-block: 2rem 2.5rem; border-block: 0; }
+html body:has(.home-hero) main .ucret dl > div {
+  position: relative;
+  padding: 1.5rem 1.5rem 1.6rem;
+  border: 1px solid var(--o-cizgi);
+  border-radius: var(--o-kose-m);
+  background: linear-gradient(180deg, rgb(255 255 255 / 55%), transparent 46%), var(--o-yuzey);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), var(--o-golge-1);
+  overflow: hidden;
+}
+html[data-theme="dark"] body:has(.home-hero) main .ucret dl > div {
+  background: linear-gradient(180deg, rgb(255 255 255 / 7%), transparent 46%), var(--o-yuzey);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), var(--o-golge-1);
+}
+html body:has(.home-hero) main .ucret dl > div::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 2px;
+  background: linear-gradient(90deg, var(--renk-turuncu), color-mix(in srgb, var(--renk-turuncu) 30%, transparent));
+  transform: scaleX(.2);
+  transform-origin: left center;
+}
+@media (max-width: 767px) {
+  html body:has(.home-hero) main .ucret dl > div { padding: 1.2rem 1.25rem 1.3rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+  html body:has(.home-hero) main .ucret dl > div:hover {
+    transform: translateY(-3px);
+    border-color: var(--o-cizgi-guclu);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), var(--o-golge-2);
+  }
+  html[data-theme="dark"] body:has(.home-hero) main .ucret dl > div:hover {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), var(--o-golge-2);
+  }
+  html body:has(.home-hero) main .ucret dl > div:hover::before { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html body:has(.home-hero) main .ucret dl > div {
+    transition: transform var(--o-sure) var(--o-egri), box-shadow var(--o-sure) var(--o-egri), border-color var(--o-sure) var(--o-egri);
+  }
+  html body:has(.home-hero) main .ucret dl > div::before { transition: transform 420ms var(--o-egri); }
+}
 .eylem { min-block-size: 52px; padding-inline: 1.6rem; box-shadow: var(--o-golge-2); }
 .eylem:hover { background: var(--renk-yesil); }
 html[data-theme="dark"] .eylem { color: #13202b; }
@@ -447,8 +520,11 @@ html[data-theme="dark"] .urun-filtreleri button[aria-pressed="true"] { color: #1
   border: 1px solid var(--o-cizgi);
   border-radius: var(--o-kose-l);
   background: var(--o-yuzey);
-  box-shadow: var(--o-golge-1);
+  /* Üst ışık kenarı: kartın üst kenarında ince iç parlama (Liquid Glass 2.0 dili). */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), var(--o-golge-1);
+  overflow: hidden;
 }
+html[data-theme="dark"] .urun-karti { box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), var(--o-golge-1); }
 .urun-karti img {
   border-radius: calc(var(--o-kose-l) - 8px);
   background: var(--o-yuzey-2);
@@ -459,13 +535,19 @@ html[data-theme="dark"] .urun-filtreleri button[aria-pressed="true"] { color: #1
 .urun-alt-baslik { font-size: .9375rem; }
 .urun-karti button { margin-inline: .75rem; padding: 0; gap: .45rem; }
 .urun-karti button svg { transition: transform var(--o-sure) var(--o-egri); }
+@media (prefers-reduced-motion: no-preference) {
+  .urun-karti img { transition: transform 420ms var(--o-egri); }
+}
 .urun-karti:has(button[hidden]) { cursor: default; }
 @media (hover: hover) and (pointer: fine) {
   .urun-karti:has(button:not([hidden])):hover {
     transform: translateY(-4px);
     border-color: var(--o-cizgi-guclu);
-    box-shadow: var(--o-golge-3);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), var(--o-golge-3);
   }
+  html[data-theme="dark"] .urun-karti:has(button:not([hidden])):hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), var(--o-golge-3); }
+  /* Görsel hafifçe yaklaşır; taşma çerçevede temiz kırpılır. */
+  .urun-karti:has(button:not([hidden])):hover img { transform: scale(1.03); }
   .urun-karti:hover button { text-decoration: none; color: var(--renk-yesil); }
   .urun-karti:hover button svg { transform: translateX(4px); }
 }
@@ -708,6 +790,21 @@ html[data-theme="dark"] .galeri-bina .maket-stage {
 .galeri-fotograflar-ust h2 { font-family: var(--font-baslik); font-weight: var(--agirlik-baslik); }
 .galeri-fotograflar-ust button { border-radius: var(--o-hap); padding-inline: 1.1rem; }
 .odak-yeni-gorunum .galeri-fotograf { border-radius: var(--o-kose-m); box-shadow: var(--o-golge-1); }
+/* Üst ışık kenarı: görselin üstünde ince iç parlama; tıklamayı engellemez. */
+.odak-yeni-gorunum .galeri-fotograf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+  pointer-events: none;
+}
+/* galeri.css'teki 1.085 yakınlaştırma, diğer kartlarla aynı hafif 1.03'e çekilir (çerçeve zaten kırpar). */
+.odak-yeni-gorunum .galeri-fotograf:focus-visible img { transform: scale(1.03); }
+@media (hover: hover) and (pointer: fine) {
+  .odak-yeni-gorunum .galeri-fotograf:hover img { transform: scale(1.03); }
+}
 .galeri-kare figcaption { font: 500 1.05rem/1.35 var(--font-baslik); margin-block-start: .6rem; }
 .galeri-buyut {
   border-radius: 50%;
@@ -811,7 +908,24 @@ html[data-theme="dark"] .rez-yontem label:has(:checked) { color: #13202b; }
 @media (hover: hover) and (pointer: fine) {
   .rez-kat:not(:has(:checked)):hover { transform: translateY(-2px); box-shadow: var(--o-golge-2); }
 }
+/* Kart zaten overflow: hidden; görsel çerçevede kırpılarak hafifçe yaklaşır. */
 .rez-kat img { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .rez-kat img { transition: transform 420ms var(--o-egri); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .rez-kat:hover img { transform: scale(1.03); }
+}
+/* Üst ışık kenarı (seçili kartta ::before onay işaretidir, orada çizilmez). */
+.rez-kat:not(:has(:checked))::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%) 30%, rgb(255 255 255 / 75%) 70%, transparent);
+  pointer-events: none;
+}
 @media (min-width: 62rem) {
   .rez-kat img { border-radius: calc(var(--o-kose-m) - 6px); margin: 6px 6px 0; inline-size: calc(100% - 12px); }
 }
@@ -1049,9 +1163,46 @@ html[data-theme="dark"] .iletisim-dugme--ana { color: #13202b; }
   text-decoration-thickness: 1px;
 }
 
+/* ---------- 12c. Kaydırmaya bağlı ilerleme çizgisi ve bölüm belirmesi ---------- */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Üst cam barın alt kenarında, sayfa ilerledikçe soldan sağa dolan 2px Odak turuncusu çizgi. */
+    .site-header::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: -1px;
+      block-size: 2px;
+      background: var(--renk-turuncu);
+      transform: scaleX(0);
+      transform-origin: left center;
+      pointer-events: none;
+      animation: o-ilerleme linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes o-ilerleme { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* Büyük bölümler ekrana girerken netleşir ve 14px yukarıdan yerine oturur.
+       İkinci seçici, kâğıt dokusu için konan "animation: none" kuralını (özgüllük eşit, sonra gelir) geçer. */
+    body :is(.kesit, .gece, .marka-hikayesi, .ucret, .hak-katlar, .hak-ilkeler-zemin),
+    body.odak-yeni-gorunum :is(.kesit, .gece, .marka-hikayesi, .ucret, .hak-katlar, .hak-ilkeler-zemin) {
+      animation: o-bolum-belir linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    @keyframes o-bolum-belir {
+      from { opacity: 0; transform: translateY(14px); filter: blur(3px); }
+      to { opacity: 1; transform: none; filter: none; }
+    }
+  }
+}
+
 /* ---------- 13. Hareket azaltma ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
   .urun-karti:hover, .rez-kat:hover { transform: none !important; }
+  .urun-karti:hover img, .rez-kat:hover img, .odak-yeni-gorunum .galeri-fotograf:hover img,
+  .odak-yeni-gorunum .galeri-fotograf:focus-visible img, .renk-modu:hover::before,
+  html body:has(.home-hero) main .ucret dl > div:hover { transform: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
