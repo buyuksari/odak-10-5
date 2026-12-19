@@ -548,7 +548,11 @@ export default function App() {
 
   // Kayıtlı oturumla açılışta da web kayıtları çekilir.
   useEffect(() => {
-    if (readSession()) syncWebReservations(store);
+    const saved = readSession();
+    if (!saved) return;
+    // "Oturumu açık tut": sunucu çerezi süresi dolmuş olabilir, önce yenilenir.
+    const account = DEMO_ACCOUNTS.find((a) => a.email === saved.email);
+    loginRemote(saved.email, account?.password).then(() => syncWebReservations(store));
   }, []);
 
   const go = (id, nextFocus = null) => {

@@ -75,6 +75,13 @@ function applyOne(r, customers, reservations) {
   const status = WEB_STATUS[r.status];
   const existing = reservations.find((x) => x.idempotencyKey === key);
   if (existing) {
+    // Maskeli gelmiş iletişim, sonradan maskesiz (Yönetici) gelirse gerçek değerle tamamlanır.
+    const field = r.channel === 'email' ? 'email' : r.channel === 'phone' ? 'phone' : null;
+    const raw = String(r.contact_value ?? '').trim();
+    const holder = field && raw && !raw.includes('*') ? customers.find((c) => c.customerId === existing.customerId) : undefined;
+    if (holder && (!holder[field] || String(holder[field]).includes('*'))) {
+      customers = customers.map((c) => (c === holder ? { ...c, [field]: raw } : c));
+    }
     // Yerelde tamamlanan / gelmedi işaretlenen kayıt web durumuyla ezilmez.
     if (!status || status === existing.status || !['confirmed', 'cancelled'].includes(existing.status)) return { customers, reservations, added: 0 };
     return { customers, reservations: reservations.map((x) => (x === existing ? { ...x, status } : x)), added: 0 };
@@ -110,7 +117,7 @@ function applyOne(r, customers, reservations) {
   return { customers: nextCustomers, reservations: [...reservations, reservation], added: 1 };
 }
 
-let current = { ...DISCONNECTED, syncing: false, syncedAt: null };
+let current = { ...DISCONNECTED, pendingRefs: [], syncing: false, syncedAt: null };
 const listeners = new Set();
 const publish = (patch) => {
   current = { ...current, ...patch };
@@ -122,7 +129,7 @@ export async function syncWebReservations(store) {
   publish({ syncing: true });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let result = { ...DISCONNECTED, added: 0, syncedAt: new Date().toISOString() };
+  let result = { ...DISCONNECTED, pendingRefs: [], added: 0, syncedAt: new Date().toISOString() };
   try {
     const response = await fetch(API_URL, { credentials: 'include', signal: controller.signal });
     const body = response.ok ? await response.json() : null;
@@ -138,7 +145,8 @@ export async function syncWebReservations(store) {
         store.commit({ Customers: acc.customers, Reservations: acc.reservations });
       }
       const days = records.map((r) => toIso(r.starts_at ?? r.startsAt ?? (r.date && `${r.date}T00:00`))?.slice(0, 10)).filter(Boolean).sort();
-      result = { connected: true, count: records.length, added: acc.added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt };
+      result = { connected: true, count: records.length, added: acc.added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt,
+        pendingRefs: records.filter((r) => r.status === 'pending').map((r) => String(r.reference)) };
     }
   } catch {
     // Ağ hatası, zaman aşımı ya da bozuk yanıt: yerel mod sessizce sürer.
@@ -147,6 +155,22 @@ export async function syncWebReservations(store) {
   }
   publish({ ...result, syncing: false });
   return result;
+}
+
+/** CRM'deki kararı web sunucusuna bildirir (`confirm` | `cancel`). Asla hata fırlatmaz. */
+export async function transitionWebReservation(reference, action) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API_URL}/${encodeURIComponent(reference)}/${action}`, { method: 'POST', credentials: 'include', signal: controller.signal });
+    const body = response.ok ? await response.json().catch(() => ({})) : null;
+    if (!body || body.ok === false) return { ok: false };
+    return { ok: true, status: body.status ?? (action === 'confirm' ? 'confirmed' : 'cancelled') };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const subscribe = (listener) => {

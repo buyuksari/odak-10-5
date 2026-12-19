@@ -20,7 +20,7 @@ import { fmtDate, fmtDateTime, lower } from '../components/format.js';
 import { useAction } from '../components/useAction.jsx';
 import { useStore } from '../services/useStore.js';
 import { store } from '../services/store.js';
-import { useWebSync } from '../services/webSync.js';
+import { transitionWebReservation, useWebSync } from '../services/webSync.js';
 import { assignLocker, createReservation, newIdempotencyKey, releaseLocker, transitionReservation } from '../services/crmActions.js';
 import { appNow } from '../services/clock.js';
 import { maskCustomerForRole } from '../domain/rules.js';
@@ -517,6 +517,19 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
   const [message, setMessage] = useState('');
   const names = new Map(Customers.map((c) => [c.customerId, c.fullName]));
   const now = Date.parse(appNow());
+  const webSync = useWebSync(store);
+  const webRef = (r) => (r.idempotencyKey?.startsWith('WEB-') ? r.idempotencyKey.slice(4) : null);
+
+  const confirmWeb = async (ref) => {
+    clear();
+    const res = await transitionWebReservation(ref, 'confirm');
+    if (res.ok) {
+      setMessage('Web rezervasyonu onaylandı');
+      webSync.refresh();
+    } else {
+      setMessage('Web sunucusuna ulaşılamadı; onay iletilemedi.');
+    }
+  };
 
   // 3D maketten gelen "bu kaynağı rezerve et" isteği.
   useEffect(() => {
@@ -537,7 +550,11 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
   const move = (r, next, label) => {
     setMessage('');
     const linked = next === 'cancelled' && r.orderId ? ` · Bağlı sipariş ${r.orderId}: iade gerekiyorsa Satış ekranından yapın.` : '';
-    run(transitionReservation, { reservationId: r.reservationId, status: next }, `${r.reservationId}: ${label}${linked}`);
+    const response = run(transitionReservation, { reservationId: r.reservationId, status: next }, `${r.reservationId}: ${label}${linked}`);
+    const ref = webRef(r);
+    if (next === 'cancelled' && ref && response?.ok !== false) {
+      transitionWebReservation(ref, 'cancel').then(() => webSync.refresh());
+    }
   };
 
   const dirty = Boolean(query || floor || type || status || !onlyDay);
@@ -561,6 +578,9 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
         const hint = early ? 'Rezervasyon saati henüz gelmedi' : undefined;
         return (
           <span className="flex items-center gap-1" title={hint}>
+            {webRef(r) && webSync.pendingRefs.includes(webRef(r)) && (
+              <Button size="sm" className={cn(COMPACT, ACCENT)} title="Web rezervasyonunu sunucuda onayla" onClick={() => confirmWeb(webRef(r))}>Web Onayla</Button>
+            )}
             <Button size="sm" className={COMPACT} disabled={early} onClick={() => move(r, 'completed', 'tamamlandı')}>Tamamla</Button>
             <Button size="sm" className={cn(COMPACT, ACCENT)} disabled={early} onClick={() => move(r, 'no_show', 'gelmedi olarak işaretlendi')}>No-Show (Gelmedi)</Button>
             <Button variant="outline" size="sm" className={COMPACT} onClick={() => move(r, 'cancelled', 'iptal edildi')}>İptal Et</Button>
