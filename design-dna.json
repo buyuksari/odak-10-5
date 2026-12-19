@@ -1,0 +1,139 @@
+{
+  "meta": {
+    "name": "Odak 10,5",
+    "description": "I01 tasarım profili",
+    "source_references": [
+      "istemler.md",
+      "assets/images/logo.png"
+    ],
+    "created_at": "2026-12-07"
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "Onaylı marka paleti",
+      "primary": {
+        "hex": "#0F3D6E",
+        "role": "Ana vurgu"
+      },
+      "secondary": {
+        "hex": "#1F5A48",
+        "role": "İkincil vurgu"
+      },
+      "accent": {
+        "hex": "#EE5406",
+        "role": "Dekoratif ayrıntı"
+      },
+      "neutral": {
+        "scale": [
+          "#E6DEC8",
+          "#333F4C"
+        ],
+        "usage": "Açık yüzey ve gövde metni"
+      },
+      "surface": {
+        "background": "#E6DEC8",
+        "section": "#0F3D6E"
+      },
+      "contrast_strategy": "Krem ile laciverti iki yönde kullan. Turuncuyu dekoratif ayrıntıya ayır."
+    },
+    "typography": {
+      "font_families": {
+        "heading": "Fraunces, serif",
+        "body": "Manrope, sans-serif"
+      },
+      "type_scale": {
+        "heading_1": {
+          "size": "clamp(2.125rem, 1.5rem + 3.5vw, 4.5rem)",
+          "weight": 580,
+          "line_height": 1.08
+        },
+        "body": {
+          "size": "1rem",
+          "line_height": 1.65,
+          "weight": 400
+        },
+        "editorial_accent": {
+          "family": "Fraunces",
+          "style": "italic",
+          "weight": 540
+        },
+        "interface": {
+          "family": "Manrope",
+          "weight": 500,
+          "active_weight": 600
+        },
+        "slogan": {
+          "family": "Manrope",
+          "weight": 500
+        }
+      },
+      "font_style_notes": "Fraunces ana ve bölüm başlıklarında; gerçek Fraunces Italic yalnız seçili başlıklarda. Manrope gezinme, açıklama, buton, etiket, slogan ve küçük metinlerde."
+    },
+    "spacing": {
+      "base_unit": 8,
+      "scale": [
+        8,
+        16,
+        24,
+        32,
+        48,
+        64,
+        96
+      ]
+    },
+    "layout": {
+      "max_content_width": "1200px",
+      "grid_system": "Mobilde tek sütun, geniş ekranda 3:2 editoryal özet",
+      "breakpoints": [
+        "48rem"
+      ]
+    },
+    "shape": {
+      "border_radius": {
+        "small": "4px",
+        "medium": "8px"
+      },
+      "border_usage": "İnce ayırıcı çizgi"
+    },
+    "elevation": {
+      "shadow_style": "Hafif ve düşük opaklık"
+    },
+    "motion": {
+      "easing": "ease-out",
+      "duration_scale": {
+        "micro": "160ms",
+        "normal": "240ms"
+      },
+      "reduced_motion": "Hareket yalnızca no-preference tercihinde etkin"
+    },
+    "components": {
+      "header": "Ortak doğal akış",
+      "navigation": "Doğrudan HTML bağlantıları",
+      "footer": "Tam genişlikli lacivert yüzey"
+    }
+  },
+  "design_style": {
+    "aesthetic": "Cinematic Academic Editorial — Contemporary & Immersive",
+    "visual_language": "Lacivert ve krem yüzeyler, belirgin tipografi, ince çizgiler",
+    "composition": "Asimetrik 3:2 oranı ve geniş boşluklar",
+    "imagery": "Onaylı konsept varlıkları sonraki adımlarda kullanılır",
+    "interaction_feel": "Sakin, görünür klavye odağı",
+    "brand_voice_in_ui": {
+      "language": "tr",
+      "slogan": "Senin alanın. Senin ritmin."
+    }
+  },
+  "visual_effects": {
+    "overview": {
+      "effect_intensity": "I01: düşük",
+      "performance_tier": "Yerel CSS"
+    },
+    "scroll_effects": {
+      "enabled": false
+    },
+    "text_effects": {
+      "enabled": false
+    },
+    "composite_notes": "I01 iskeletinde hareket, gezinme bağlantısının kısa geçişiyle sınırlıdır."
+  }
+}

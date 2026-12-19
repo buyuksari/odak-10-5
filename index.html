@@ -1,15 +1,166 @@
 <!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Odak 10,5 CRM</title>
-    <link rel="icon" type="image/png" href="./odak-mark.png" />
-    <!-- Yalnızca bağımsız (standalone) sayfa içindir; tema dosyası html/body'ye dokunmaz. -->
-    <style>body { margin: 0; }</style>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<html lang="tr" data-type="place">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bandırma’da planlanan Odak 10,5, çalışma alanlarını ve kahve deneyimini bir araya getiren bir kütüphane kafe konsepti.">
+  <meta name="page-type" content="place">
+  <meta name="site-kind" content="other">
+  <meta name="page-kind" content="place">
+  <title>Ana Sayfa | Odak 10,5</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/images/favicon.png?v=sembol">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css?v=hero-20261208">
+  <link rel="stylesheet" href="css/footer.css?v=i09-ince">
+  <link rel="stylesheet" href="css/anasayfa.css?v=sade1">
+  <script src="js/script.js?v=20261217-tema2" defer></script>
+  <link rel="stylesheet" href="css/gece-modu.css?v=2">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261218">
+</head>
+<body id="sayfa-basi" tabindex="-1">
+  <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
+  <header class="site-header">
+    <div class="icerik">
+      <a class="marka" href="index.html" aria-label="Odak 10,5 ana sayfa">
+        <img src="assets/images/logo-header.webp" alt="Odak 10,5" width="1034" height="791">
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" hidden>
+        <span class="menu-etiket">Menü</span>
+        <span class="menu-isaret" aria-hidden="true"></span>
+      </button>
+      <div class="mobil-gezinme" id="primary-navigation">
+        <nav aria-label="Ana gezinme">
+          <ul class="gezinme" role="list">
+            <li><a href="index.html" aria-current="page">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+          </ul>
+        </nav>
+        <a class="rezervasyon-baglantisi" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="ana-icerik" tabindex="-1">
+    <section class="home-hero" aria-labelledby="home-hero-title">
+      <div class="hero-medya" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 767px)" srcset="assets/images/odak-hero-mobile.webp" width="1122" height="1402">
+          <img src="assets/images/odak-hero-desktop.webp" alt="" width="1600" height="900" fetchpriority="high">
+        </picture>
+        <video id="hero-video" data-src="assets/video/odak-hero.mp4?v=20261208" width="1600" height="900"
+          muted loop playsinline autoplay preload="none"></video>
+      </div>
+
+      <div class="icerik hero-yerlesim">
+        <div class="hero-metin">
+          <p class="hero-ust-etiket">Bandırma’nın Yeni Nesil Çalışma Kafesi Konsepti</p>
+          <h1 id="home-hero-title"><span>Odaklanmak için alan</span> <span class="hero-baslik-italik">Üretmek için zaman</span></h1>
+          <p class="hero-aciklama">Bireysel ve grup çalışma alanlarını kahve deneyimiyle birleştiren, 7/24 açık yeni nesil çalışma merkezi.</p>
+          <div class="hero-eylemler">
+            <a class="hero-baglanti hero-baglanti--birincil" href="rezervasyon.html">Rezervasyon Yap</a>
+            <a class="hero-baglanti" href="kesfet.html">Çalışma Alanlarını Keşfet</a>
+          </div>
+        </div>
+
+        <div class="hero-dip">
+          <p class="hero-slogan">Senin alanın. Senin ritmin.</p>
+          <div class="hero-medya-bilgisi">
+            <p class="hero-konsept">Yapay zekâ destekli mekân tasviri</p>
+            <button class="hero-video-dugmesi" type="button" aria-controls="hero-video" aria-label="Videoyu oynat" hidden>
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path class="hero-simge-oynat" d="M8.5 5.5 19 12 8.5 18.5Z" fill="currentColor"/>
+                <path class="hero-simge-durdur" d="M9 6.5v11m6-11v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kesit" aria-labelledby="tanitim-baslik">
+      <div class="icerik">
+        <h2 id="tanitim-baslik">Odak'ta bir gün</h2>
+        <figure class="tanitim-film">
+          <video controls playsinline preload="none" width="1280" height="720" poster="assets/images/galeri/zemin-kat-kafe-cam-onu.webp" aria-label="Odak 10,5 kütüphane kafe tanıtım filmi">
+            <source src="assets/video/odak-tanitim.mp4" type="video/mp4">
+          </video>
+          <figcaption>Yapay zekâ destekli mekân tasvirlerinden hazırlanan tanıtım filmi.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="gece"><img src="assets/images/galeri/dis-cephe-aksam.webp" alt="Binanın akşam görünümü, yapay zekâ destekli tasvir" loading="lazy"><div class="icerik"><h2>Saat kaç olursa olsun, masan hazır olsun.</h2><p>7/24 açık. Bir rezervasyon en fazla dört saat sürer ve gece yarısını aşabilir.</p></div></section>
+
+    <section class="marka-hikayesi" aria-labelledby="marka-hikayesi-baslik">
+      <div class="icerik hikaye-yerlesim">
+        <figure class="hikaye-gorsel">
+          <img src="assets/images/hikaye.webp" alt="Bir çalışma masasının etrafında dizüstü bilgisayar, defter ve kitaplarla birlikte çalışan dört öğrenci." width="1200" height="900" loading="lazy" decoding="async">
+          <figcaption>Yapay zekâ destekli mekân tasviri</figcaption>
+        </figure>
+
+        <div class="hikaye-metin">
+          <h2 id="marka-hikayesi-baslik"><span class="hikaye-marka-adi">Odak 10,5</span> nasıl ortaya çıktı?</h2>
+          <p>Bir sınava hazırlanırken sessiz bir masaya, grup ödevi yaparken konuşabileceğin bir alana ihtiyaç duyarsın. Bazen de çalışmaya dönmeden önce bir kahve molası iyi gelir. Odak 10,5 fikri, bu farklı ihtiyaçlara aynı yerde alan açma düşüncesinden doğdu.</p>
+          <p>Bandırma’da, tek başına odaklanabileceğin ve arkadaşlarınla birlikte çalışabileceğin alanları bir kafe ortamında buluşturmayı planlıyoruz. Nasıl çalışacağına ve ne zaman mola vereceğine sen karar verirsin.</p>
+          <p class="hikaye-slogan">Senin alanın. Senin ritmin.</p>
+          <a class="hikaye-baglanti" href="hakkimizda.html">Hikâyemizi Keşfet</a>
+        </div>
+      </div>
+    </section>
+    <section class="ucret"><div class="icerik"><h2>Saatlik ücret yok.</h2><p>Giriş paketini seç, ödemeyi girişte yap.</p><dl><div><dt>Giriş + çay</dt><dd>150 TL</dd></div><div><dt>Giriş + filtre kahve</dt><dd>180 TL</dd></div><div><dt>Giriş + özel kahve</dt><dd>220 TL</dd></div></dl><a class="eylem" href="rezervasyon.html">Rezervasyon Yap</a></div></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="icerik footer-icerik">
+      <div class="footer-giris">
+        <div>
+          <h2 class="footer-slogan">Senin alanın. Senin ritmin.</h2>
+        </div>
+        <a class="footer-cta" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+      <div class="footer-bilgiler">
+        <div class="footer-marka">
+          <a class="footer-logo" href="index.html" aria-label="Odak 10,5 ana sayfa">
+            <img src="assets/images/logo-header.webp" alt="Odak 10,5 Kütüphane Kafe" width="1034" height="791" loading="lazy" decoding="async">
+          </a>
+          <p>Çalışma, odaklanma ve kahve deneyimini bir araya getiren kafe konsepti.</p>
+        </div>
+        <nav aria-labelledby="footer-sayfalar">
+          <h3 id="footer-sayfalar">Sayfalar</h3>
+          <ul role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+            <li><a href="rezervasyon.html">Rezervasyon Yap</a></li>
+            <li class="footer-crm"><a href="crm/">Personel / CRM</a></li>
+          </ul>
+        </nav>
+        <div>
+          <h3>Konum ve iletişim</h3>
+          <p>Bandırma, Balıkesir</p>
+          <p data-contact-address hidden></p>
+        </div>
+        <div>
+          <h3>Çalışma saatleri</h3>
+          <p class="footer-saat"><strong>7/24</strong> Her gün açık</p>
+        </div>
+      </div>
+      <div class="footer-alt">
+        <div>
+          <p>© Odak 10,5 · Üniversite ders projesi</p>
+          <p>Konsept görseller yapay zekâ desteğiyle hazırlanmıştır · Bandırma 7/24 Kütüphane &amp; Kafe.</p>
+        </div>
+        <a class="footer-yukari" href="#sayfa-basi" aria-label="Yukarı dön">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 19V5m-5 5 5-5 5 5"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</body>
 </html>

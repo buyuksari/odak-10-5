@@ -1,51 +1,39 @@
-# Odak 10,5 CRM — Proje Kuralları
+# Odak 10,5 — Proje devri
 
-## Proje Kimliği
-- Marka: **Odak 10,5** (Bandırma'da 7/24 hedefli 3 katlı çalışma kütüphanesi & kafe; çalışma biçimine göre ayrıştırılmış odak deneyimi).
-- Katlar (kanonik adlar):
-  - `Zemin Kat - Kafe & Bahçe` (kod `ZK`, iç `floor: 1`): kafe, konuşmalı masalar, bahçe
-  - `1. Kat - Üretim ve Sınav` (kod `K1`, iç `floor: 2`): yalıtımlı grup odaları, YKS/KPSS deneme oturumları
-  - `2. Kat - Derin Odak` (kod `K2`, iç `floor: 3`): sessiz bireysel masalar, ücretli şifreli dolaplar
-- Dil: Arayüz ve dokümantasyon tamamen Türkçe.
+Bu klasör yürürlükteki Odak 10,5 üniversite ders projesidir. Bandırma için planlanan çalışma kafesinin ziyaretçi sitesi, rezervasyon prototipi ve yönetici panelini içerir. Marka sloganı “Senin alanın. Senin ritmin.” Kullanıcıyla Türkçe iletişim kur, tercihlerini koru ve küçük değişiklikleri yerinde uygula.
 
-## Marka Renkleri ve İzole Tema
-- Kanonik 5 renk: Turuncu `#EE5406`, Lacivert `#0F3D6E`, Krem `#E6DEC8`, Yeşil `#1F5A48`, Antrasit `#333F4C`.
-- Tipografi: Başlıklar `Fraunces`, gövde `Manrope` (fallback `system-ui`).
-- Tema izolasyonu: Tüm stiller `.odak-crm` kapsayıcısı ve `--odak-*` CSS değişkenleri içine izole edilir; global `body`/`html` stilleri bozulmaz (yapı, mevcut React web sitesine sonradan entegre edilebilir olmalı).
+## Güncel yapı
 
-## Roller (4 İç Rol — RBAC)
-- `İşletme Yöneticisi`: Tüm ekranlar, finansal KPI'lar, maskesiz müşteri verisi, sipariş iadesi, Yönetim & Sistem ekranı.
-- `Resepsiyon & Kafe`: Günlük operasyon (Müşteriler, Katlar/Rezervasyon/Dolap, Satış/Üyelik, Destek talebi açma). Finans özetini göremez, iade yapamaz, destek talebini çözemez, telefon/e-posta maskeli (`05** *** ** 42`), kayıt silemez.
-- `Destek & Üye İlişkileri`: Destek & Şikâyetler (talep açma ve SLA çözümü); Müşteriler (maskeli) ve Katlar/Dolaplar salt okunur. Satış, rezervasyon, dolap yazamaz.
-- `Pazarlama & Topluluk`: Pazarlama & Analitik (RFM, Kohort, Kampanya) ve salt okunur, maskeli müşteri listesi. Yalnızca KVKK izni açık müşterilere kampanya hedefleyebilir; satış/rezervasyon değiştiremez.
-- Müşteri/öğrenci bir CRM rolü değildir; web sitesinden `Kanal: Web` ile veri gönderir.
+- Altı ziyaretçi sayfası: `index.html`, `hakkimizda.html`, `kesfet.html`, `galeri.html`, `rezervasyon.html`, `iletisim.html`.
+- Yönetici paneli: `admin/index.html`, `admin/panel.js`, `admin/panel.css`, `admin/panel-revizyon.css`.
+- HTML, CSS ve Vanilla JavaScript. Yerel Fraunces ve Manrope fontları, WebP mekân görselleri ve MP4 videolar. Ortak tasarım `css/style.css`, `css/tokens.css`, `css/odak-revizyon.css`; gündüz varsayılan, kullanıcının seçebildiği gece modu `css/gece-modu.css`.
+- 3D galeri: `js/galeri-bina.js`, `js/galeri-bina-modeli.js`, yerel Three.js kaynakları. Kat seçimi, bahçe, otomatik tur, fotoğraf filtreleme, tam ekran fotoğraflar ve sağ rezervasyon paneli korunmalı. Bahçe binanın yanlarına ve arkasına uzanıyor, arka tarafta dört masa ve sekiz sandalye var. Yürüyüş yolları açık kalmalı.
+- Rezervasyon ve asistan: `js/reservation*.js`, `js/assistant.js`, `backend/api.mjs`, `backend/assistant*.mjs`, `backend/admin.mjs`, `backend/entry-pass.mjs`. Gerçek Gemini pilotu, klasik rezervasyon, kapasite/yer atama, yönetici onayı/iptali ve QR giriş akışı mevcut.
+- Node.js 22.18+ ve PostgreSQL. Üretimde Supabase, Netlify Functions ve Gmail SMTP. `database/migrations`, `database/seed.sql`, `netlify/functions` temel kaynaklar. Güvenli yayımlama dizini `dist` yalnız `backend/build-netlify.mjs` içindeki izinli dosyalardan oluşturulur.
 
-## 6+1 Ekran Mimarisi
-1. Yönetici Paneli (Overview)
-2. Müşteriler & 360°
-3. Katlar, Rezervasyon & Dolaplar
-4. Satış & Üyelikler (2 sekme: Günlük İşlemler / Abonelikler)
-5. Destek & Şikâyetler
-6. Pazarlama & Analitik (3 sekme: RFM 10'lu Harita / Kohort / Kampanyalar)
-7. Yönetim & Sistem (yalnızca `Yönetici` rolünde görünür: RBAC matrisi, Audit Log, Veri Kalitesi, JSON Yedekleme)
+## Yerel çalışma
 
-## Veri Bütünlüğü, Muhasebe ve KVKK Kuralları
-- Tarihler: Standart **ISO 8601** (UTC/offset tutarlı). Veri dönemi `2026-01-01` – `2026-12-31` (01.01–31.12.2026); varsayılan panel dönemi Aralık 2026.
-- Para: Tüm tutarlar **kuruş cinsinden tamsayı (`integer`)** saklanır, arayüzde TL olarak biçimlendirilir.
-- İşlem ayrımları: `completed`, `cancelled`, `refunded`, `partial_refund` ve rezervasyonda `no_show` ayrı tutulur. İptaller net satışa katılmaz; iade net gelirden düşülür; aynı iptal/iade iki kez düşülmez.
-- Kayıp ayrımı: Abonelik iptali/yenilememe = **gerçek kayıp (churn)**; sözleşmesiz günlük/kafe müşterisinin uzun süre gelmemesi = **pasifleşme riski**.
-- Güncel durum / tarihçe ayrımı: Durum ve KVKK izin değişiklikleri üzerine yazılmaz; eklemeli (`append-only`) tarihçe/AuditLog tutulur.
-- Dedup & idempotency: Çift müşteri kaydı engellenir; yazma işlemlerinde `idempotencyKey` zorunludur.
-- KVKK: Silme yerine **anonimleştirme** yapılır (kişisel alanlar maskelenir, geçmiş finansal kayıtlar bozulmaz). Gerçek kişisel veri üretilmez (`Müşteri 0001` vb.).
-- KPI kuralı: Hiçbir KPI sabit (hardcoded) yazılmaz; tümü canlı veriden hesaplanır. Sıfıra bölme engellenir. Kapalı destek kayıtlarından memnuniyet puanı uydurulmaz.
+- Güncel kalıcı demo: `Yerel-Demo-Otomatik.vbs` (Windows); gerekirse `wscript.exe Yerel-Demo-Otomatik.vbs --open`. Başlatıcı mevcut PostgreSQL verisini kullanır ve Gemini yapılandırmasını yerelden yükler. Sabit port 8814.
+- Ana sayfa: http://127.0.0.1:8814/ — yönetici: http://127.0.0.1:8814/admin/ — rezervasyon: http://127.0.0.1:8814/rezervasyon.html.
+- Yerel yönetici hesabı `yonetici@example.invalid`. Parola `.env.demo-admin.local` dosyasında; kullanıcı kendi bilgisayarında güvenli biçimde erişebilir. Üretim yöneticisi Supabase Auth ve MFA kullanır.
+- Eski `Yerel-Demo.cmd` ayrı 8813 demosunu çalıştırır. Güncel kalıcı veriyi kullanmak için 8814 başlatıcısını tercih et; yeni port veya ikinci sunucu oluşturma. Kod değişikliği sunucu modüllerini etkiliyorsa mevcut kalıcı başlatıcıyı güvenli biçimde yeniden başlat; veri dizinini silme.
+- `npm ci` yalnız bağımlılıklar gerektiğinde; `node backend/build-netlify.mjs` güvenli yayın dizinini doğrular. `package.json` içindeki test komutlarını ve `database/tests` dosyalarını incele; testlerde sentetik veri kullan. Bir değişikliği ilgili normal kullanıcı akışında doğrula.
 
-## Mimari ve Kota Tasarrufu Kuralları
-- Klasör yapısı:
-  - `src/domain/`: şema, katalog, iş kuralları
-  - `src/data/`: sentetik üretici
-  - `src/services/`: site entegrasyon adaptörü & store
-  - `src/components/`: ortak UI
-  - `src/modules/`: ekranlar
-  - `docs/`: dokümantasyon
-- Yanıtlar kısa ve net olur.
-- Önceki çalışan özellikler korunur; istenmeyen paket eklenmez.
+## İşletme ve güvenlik
+
+- 7/24 açık, rezervasyon en fazla dört saat, rezervasyon zorunlu değil. Bahçe 15, kafe 30, beş adet altı kişilik ortak grup masası, üç toplantı odası ve 55 bireysel masa. Toplantı odalarının kapasitesini mevcut envanterden doğrula. Sabit giriş paketleri ve üyelik ücretleri mevcut veri kaynaklarında. Bahçe dışında sigara içilmez; içecek satışı kafede, tüketimi diğer alanlarda da mümkün. Birinci kat bireysel veya grupla sesli çalışma ve toplantı odaları; ikinci kat sessiz çalışma.
+- Yeni işletme adresi `odak3550@gmail.com`. `js/contact-settings.js` ortak iletişim adresi; yerel SMTP bildirim alıcısı güncellendi. Yeni hesabın SMTP uygulama şifresi henüz girilmedi, eski SMTP gönderen hesabı halen yapılandırılmış olabilir. Yeni hesap için uygulama şifresini kullanıcı güvenli yerel dosyaya girmeli; test etmeden otomatik gönderimin çalıştığını iddia etme.
+- `.env*` (örnek dosya hariç), yerel kimlik bilgileri, API anahtarları, Git geçmişindeki şifreler, yedekler ve gerçek kişisel veriler paylaşılmamalı veya loglanmamalı. Sırları yalnız gereken sunucu işlemlerinde kullan. Yönetici yetkileri, RLS ve JWT/MFA kontrolleri, güvenli QR bağlantıları ve mevcut minimum yetkili veritabanı rolleri korunmalı.
+- Git deposu özel. Gizli yapılandırmayı veya geçici belgeleri commit/push etme. Değişikliklerden önce `git status` ve `git diff` ile mevcut kullanıcı işini kontrol et, gerekirse ayrı kontrol noktası oluştur. Kullanıcının isteği olmadan ana dala birleştirme, canlı dağıtım, ödeme veya hesap açma yapma.
+
+## Devam eden işler
+
+- Dal `codex/claude-tam-revizyon`. Claude öncesi tasarım kontrol noktası `de4508f`, Claude görsel revizyonu `0ab988a`. Son yerel değişiklikler bu devirle ayrıca kaydedilecek. Eski tasarım istenirse sonraki işlerin korunmasını sağlayarak ilgili kontrol noktasından geri dön.
+- Ana sayfadaki eski kat tanıtımının yerine `assets/video/odak-tanitim.mp4` eklendi. Kullanıcı bu geçici görsel montajı beğenmedi ve kendi videosunu hazırlayıp gönderecek. Geldiğinde aynı bölümde değiştir; özgün dosyayı koru ve güvenli yayın listesine dahil et.
+- İletişim formu yerelde e-posta uygulamasında taslak açıyor; Netlify üretim derlemesinde form işleme modu hazırlanmış durumda. Gerçek canlı form teslimatını ve yeni Gmail SMTP hesabını ayrıca doğrula.
+- Mevcut yayın `https://odak105.netlify.app/`. Free kota nedeniyle yayın erişimi kesilmişti; canlı durumu yeniden doğrula. Kullanıcı ücretsiz çözüm istiyor. Son revizyonlar yerel ortamda, yayımlanmadan önce test edilmesi gerekiyor. Üretimde herkese açık Gemini erişimi sağlayıcı koşulları doğrulanmadan etkinleştirilmemeli.
+- Grup arkadaşının CRM sistemi daha sonra bağlanacak. Önce CRM kaynaklarını ve API sözleşmesini incele; mevcut rezervasyon ve yönetici verilerini koruyarak entegrasyon yap. Sunum öncelikli.
+
+## Ek referanslar
+
+`README.md` ve `docs/design-system.md`, `docs/technical-architecture.md`, `docs/reservation-api.md`, `docs/admin-panel.md`, `docs/supabase-integration.md`, `docs/email-integration.md`, `docs/deployment-plan.md`, `docs/ai-assistant-gemini.md` geçmiş tasarım ve teknik kararları içerir. Daha eski belgelerdeki port, e-posta veya model bilgileri güncel kaynak koduyla karşılaştırılmalıdır.

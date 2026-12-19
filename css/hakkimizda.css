@@ -1,0 +1,201 @@
+.hakkimizda h2,
+.hakkimizda h3 {
+  color: inherit;
+  margin: 0;
+  font-family: var(--font-baslik);
+  font-weight: var(--agirlik-baslik);
+}
+
+.hakkimizda h2 {
+  font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.85rem);
+  line-height: 1.1;
+}
+
+.hak-acilis,
+.hak-katlar,
+.hak-kapanis {
+  padding-block: clamp(24px, 4.4vw, 56px);
+}
+
+.hak-acilis {
+  display: grid;
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+  padding-block-end: clamp(20px, 3vw, 40px);
+}
+
+.hak-manifesto h1 {
+  font-size: clamp(2.2rem, 1.65rem + 3vw, 4.5rem);
+  max-inline-size: 12ch;
+  margin-block-end: var(--bosluk-2);
+}
+
+.hak-manifesto p + p {
+  margin-block-start: var(--bosluk-1);
+}
+
+.hak-giris-metni {
+  color: var(--renk-yesil);
+  font-size: clamp(1.0625rem, 1rem + .35vw, 1.35rem);
+  font-weight: var(--agirlik-yari-kalin);
+}
+
+.hak-fotograf {
+  margin: 0;
+}
+
+.hak-fotograf img,
+.hak-kat img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.hak-fotograf figcaption {
+  font-size: .9375rem;
+  margin-block-start: var(--bosluk-1);
+}
+
+.hak-katlar {
+  border-block-start: 1px solid var(--renk-lacivert);
+}
+
+.hak-katlar h2,
+.hak-kat h3,
+.hak-kapanis h2 {
+  color: var(--renk-lacivert);
+}
+
+.hak-kat-izgara {
+  display: grid;
+  gap: var(--bosluk-3);
+  margin-block-start: var(--bosluk-2);
+}
+
+.hak-kat {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--bosluk-1);
+  align-content: start;
+}
+
+.hak-kat img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  position: relative;
+}
+
+.hak-kat h3 {
+  font-size: clamp(1.4rem, 1.2rem + .55vw, 1.9rem);
+  line-height: 1.12;
+}
+
+.hak-ilkeler-zemin {
+  background: var(--renk-yesil);
+  color: var(--renk-krem);
+}
+
+.hak-ilkeler {
+  display: grid;
+  gap: var(--bosluk-3);
+  padding-block: clamp(24px, 4vw, 48px);
+}
+
+.hak-ilkeler h2,
+.hak-kapanis h2 {
+  margin-block-end: var(--bosluk-1);
+}
+
+.hak-degerler {
+  border-block-start: 1px solid currentColor;
+  padding-block-start: var(--bosluk-2);
+}
+
+.hak-degerler dl {
+  display: grid;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.hak-degerler dt {
+  font-weight: var(--agirlik-yari-kalin);
+}
+
+.hak-degerler dd {
+  margin: 0;
+}
+
+.hak-kapanis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--bosluk-2);
+}
+
+.hak-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bosluk-1);
+  min-block-size: var(--dokunma-alani);
+  padding: 8px 14px;
+  border: 1px solid var(--renk-lacivert);
+  border-radius: var(--kose-kucuk);
+  background: var(--renk-lacivert);
+  color: var(--renk-krem);
+  font-weight: var(--agirlik-yari-kalin);
+  text-decoration: none;
+}
+
+.hak-cta:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--renk-lacivert);
+  text-decoration: underline;
+  outline-color: var(--renk-lacivert);
+}
+
+@media (min-width: 42rem) {
+  .hak-kat-izgara {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--bosluk-2);
+  }
+
+  .hak-ilkeler,
+  .hak-degerler dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hak-degerler {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 62rem) {
+  .hak-acilis {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .hak-kat-izgara {
+    gap: var(--bosluk-3);
+  }
+
+  .hak-degerler dl {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hak-kat img {
+      animation: hak-kare-giris linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+  }
+}
+
+@keyframes hak-kare-giris {
+  from { opacity: 0.9; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

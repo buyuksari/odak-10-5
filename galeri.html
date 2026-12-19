@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="tr" data-type="place">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Odak 10,5’in mekân konseptine ayrılan galeri.">
+  <meta name="page-type" content="place">
+  <meta name="site-kind" content="other">
+  <meta name="page-kind" content="place">
+  <title>Galeri | Odak 10,5</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/images/favicon.png?v=sembol">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/footer.css?v=i09-ince">
+  <link rel="stylesheet" href="css/galeri.css">
+  <script src="js/script.js?v=20261217-tema2" defer></script>
+  <script src="js/gallery.js" defer></script>
+  <link rel="stylesheet" href="css/mimari-maket.css">
+  <script type="module" src="js/galeri-bina.js?v=bahce-3"></script>
+  <link rel="stylesheet" href="css/gece-modu.css?v=2">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261218">
+</head>
+<body id="sayfa-basi" tabindex="-1">
+  <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
+  <header class="site-header">
+    <div class="icerik">
+      <a class="marka" href="index.html" aria-label="Odak 10,5 ana sayfa">
+        <img src="assets/images/logo-header.webp" alt="Odak 10,5" width="1034" height="791">
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" hidden>
+        <span class="menu-etiket">Menü</span>
+        <span class="menu-isaret" aria-hidden="true"></span>
+      </button>
+      <div class="mobil-gezinme" id="primary-navigation">
+        <nav aria-label="Ana gezinme">
+          <ul class="gezinme" role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html" aria-current="page">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+          </ul>
+        </nav>
+        <a class="rezervasyon-baglantisi" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="ana-icerik" tabindex="-1">
+    <div class="icerik galeri-giris">
+      <h1>Mekân galerisi</h1>
+      <p>Maketi sürükleyerek döndür veya bir kat seçip içini keşfet.</p>
+      <p class="galeri-konsept">Görseller, Odak 10,5 işletme konseptini temsil etmek için yapay zekâ desteğiyle hazırlanmıştır.</p>
+    </div>
+
+    <div class="icerik galeri-bina maket-layout">
+      <section class="maket-view" aria-label="Maket ve kat seçimi">
+        <div class="maket-controls" role="group" aria-label="Kat seçimi">
+          <button type="button" data-area="genel" aria-pressed="true">Bütün bina</button>
+          <button type="button" data-area="bahce" aria-pressed="false">Bahçe</button>
+          <button type="button" data-area="zemin" aria-pressed="false">Zemin kat</button>
+          <button type="button" data-area="bir" aria-pressed="false">1. kat</button>
+          <button type="button" data-area="iki" aria-pressed="false">2. kat</button>
+        </div>
+        <div id="maket-stage" class="maket-stage">
+          <img id="maket-fallback" src="assets/images/galeri/dis-cephe-aksam.webp" width="1600" height="893" alt="Geniş cam cepheli Odak 10,5 dış mekân konsept görseli">
+        </div>
+        <div class="maket-tools" role="group" aria-label="Kamera kontrolleri" hidden>
+          <button type="button" data-view="left" aria-label="Sola döndür" title="Maketi sola döndür">←</button>
+          <button type="button" data-view="right" aria-label="Sağa döndür" title="Maketi sağa döndür">→</button>
+          <button type="button" data-view="in" aria-label="Yakınlaştır" title="Makete yaklaş">+</button>
+          <button type="button" data-view="out" aria-label="Uzaklaştır" title="Maketten uzaklaş">−</button>
+          <button type="button" data-model-top title="Maketi yukarıdan göster">Tepeden görünüm</button>
+          <button type="button" data-model-tour aria-pressed="false" title="Katları sırayla göster">Turu başlat</button>
+          <button type="button" data-reset-view title="Başlangıç görünümüne dön">Tüm yapıyı gör</button>
+        </div>
+        <p id="maket-status" class="maket-status" role="status"></p>
+        <noscript><p>Fotoğraf galerisi aşağıda açık.</p></noscript>
+      </section>
+      <aside class="maket-info" aria-labelledby="maket-panel-title">
+        <img id="maket-panel-photo" src="assets/images/galeri/dis-cephe-aksam.webp" width="1600" height="893" alt="Odak 10,5 dış cephe konsepti">
+        <div class="maket-info-body">
+          <h2 id="maket-panel-title">Bina ve bahçe</h2>
+          <a class="maket-cta" href="rezervasyon.html">Rezervasyon Yap</a>
+        </div>
+      </aside>
+    </div>
+    <div class="icerik"><p class="maket-note">Konsept mimari görselleştirme. Yerleşim, ölçüler ve yapay zekâ destekli referans görseller temsilidir.</p></div>
+    <section class="icerik galeri-fotograflar" id="galeri-fotograflar" aria-labelledby="galeri-fotograflar-baslik">
+      <div class="galeri-fotograflar-ust">
+        <h2 id="galeri-fotograflar-baslik">Fotoğraf galerisi</h2>
+        <button type="button" id="maket-reset" hidden>Tümünü göster</button>
+      </div>
+    <div class="galeri-izgara">
+      <figure class="galeri-kare" data-gallery-area="genel">
+        <button class="galeri-fotograf" type="button" aria-label="Dış cephe görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Bandırma’da planlanan çalışma kafesinin akşam görünümü. Geniş cam cephe, çalışma alanlarıyla kafe bölümünü dışarıdan görünür kılıyor." disabled>
+          <img src="assets/images/galeri/dis-cephe-aksam.webp" alt="Akşam ışığında, iç mekânı görünen geniş cam cepheli Odak 10,5 konsepti" width="1600" height="893" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Dış cephe</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Zemin kat görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Kahve molası vermek, sohbet etmek ve daha rahat bir ortamda çalışmak için planlanan sosyal alan." disabled>
+          <img src="assets/images/galeri/galeri-02.webp" alt="Pencere yanında ahşap masaların yer aldığı zemin kat ve kafe konsepti" width="1376" height="768" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Zemin kat</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bir">
+        <button class="galeri-fotograf" type="button" aria-label="Birinci kat görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Ortak masalar, grup ödevleri ve birlikte yürütülen çalışmalar için düşünülüyor." disabled>
+          <img src="assets/images/galeri/galeri-03.webp" alt="Yeşil sandalyeler ve ortak masalarda birlikte çalışan öğrencileri gösteren birinci kat konsepti" width="1376" height="768" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Birinci kat</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="iki">
+        <button class="galeri-fotograf" type="button" aria-label="İkinci kat görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Bölmeli masalar, bireysel çalışma ve sınava hazırlık için düşünülen sessiz alanın odağında." disabled>
+          <img src="assets/images/galeri/galeri-04.webp" alt="Uzun sıralar boyunca bölmeli çalışma masalarının yer aldığı sessiz ikinci kat konsepti" width="1376" height="768" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>İkinci kat</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Kahve alanı görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Çalışmaya ara vermek isteyenler için planlanan hazırlık ve servis tezgâhı." disabled>
+          <img src="assets/images/galeri/zemin-kat-kahve-tezgahi.webp" alt="Espresso makinesi ve vitrin bulunan servis tezgâhının konsept tasviri" width="1600" height="900" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Kahve alanı</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bahce">
+        <button class="galeri-fotograf" type="button" aria-label="Bahçe görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Açık havada oturmak ve mola vermek için düşünülen bahçe alanı." disabled>
+          <img src="assets/images/galeri/bahce-cam-cephe.webp" alt="Cam cephe önündeki açık hava çalışma masaları" width="1600" height="900" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Bahçe</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bahce">
+        <button class="galeri-fotograf" type="button" aria-label="Bahçe girişi görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Ahşap yürüyüş yolundan cam kapılara açılan bahçe girişi." disabled>
+          <img src="assets/images/galeri/bahce-girisi.webp" alt="Ahşap yürüyüş yolundan cam kapılara açılan bahçe girişi" width="1600" height="900" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Bahçe girişi</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bahce">
+        <button class="galeri-fotograf" type="button" aria-label="Bahçe · çalışma masaları görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Ağaçlar ve fenerler arasındaki açık hava çalışma masaları." disabled>
+          <img src="assets/images/galeri/bahce-calisma-masalari.webp" alt="Ağaçlar ve fenerler arasındaki açık hava çalışma masaları" width="1600" height="900" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Bahçe · çalışma masaları</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bahce">
+        <button class="galeri-fotograf" type="button" aria-label="Bahçe · üstten görünüm görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Bahçenin ve açık cam kapıların üstten görünümü." disabled>
+          <img src="assets/images/galeri/bahce-yuksek-aci.webp" alt="Bahçenin ve açık cam kapıların üstten görünümü" width="1600" height="900" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Bahçe · üstten görünüm</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Zemin kat · bahçeye bakış görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Cam kapıların yanında ahşap masalar ve kafe oturma alanı." disabled>
+          <img src="assets/images/galeri/zemin-kat-bahceye-bakis.webp" alt="Cam kapıların yanında ahşap masalar ve kafe oturma alanı" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Zemin kat · bahçeye bakış</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Zemin kat · kafe düzeni görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Kahve tezgâhı, uzun ahşap masalar ve bahçeye açılan pencereler." disabled>
+          <img src="assets/images/galeri/zemin-kat-kafe-duzeni.webp" alt="Kahve tezgâhı, uzun ahşap masalar ve bahçeye açılan pencereler" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Zemin kat · kafe düzeni</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Zemin kat · ortak masa görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Kafede dizüstü bilgisayarın etrafında çalışan dört öğrenci." disabled>
+          <img src="assets/images/galeri/zemin-kat-ortak-masa.webp" alt="Kafede dizüstü bilgisayarın etrafında çalışan dört öğrenci" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Zemin kat · ortak masa</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bir">
+        <button class="galeri-fotograf" type="button" aria-label="Birinci kat · üstten görünüm görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Ortak çalışma masaları ve cam bölmeli alanların üstten görünümü." disabled>
+          <img src="assets/images/galeri/birinci-kat-yuksek-aci.webp" alt="Ortak çalışma masaları ve cam bölmeli alanların üstten görünümü" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Birinci kat · üstten görünüm</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bir">
+        <button class="galeri-fotograf" type="button" aria-label="Birinci kat · ortak masalar görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Yeşil sandalyeli ortak masalar ve yanlarında cam bölmeli odalar." disabled>
+          <img src="assets/images/galeri/birinci-kat-ortak-masalar.webp" alt="Yeşil sandalyeli ortak masalar ve yanlarında cam bölmeli odalar" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Birinci kat · ortak masalar</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="bir">
+        <button class="galeri-fotograf" type="button" aria-label="Toplantı odaları · cam cephe görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Birinci kattaki toplantı odalarının ortak çalışma alanından görünümü." disabled>
+          <img src="assets/images/galeri/birinci-kat-toplanti-odalari.webp" alt="Birinci kattaki toplantı odalarının ortak çalışma alanından görünümü" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Toplantı odaları · cam cephe</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="iki">
+        <button class="galeri-fotograf" type="button" aria-label="İkinci kat · pencere sırası görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Geniş pencerelerin yanındaki bölmeli bireysel çalışma masaları." disabled>
+          <img src="assets/images/galeri/ikinci-kat-pencere-sirasi.webp" alt="Geniş pencerelerin yanındaki bölmeli bireysel çalışma masaları" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>İkinci kat · pencere sırası</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="iki">
+        <button class="galeri-fotograf" type="button" aria-label="İkinci kat · sessiz salon görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Lacivert sandalyeler ve bölmeli masalarla sessiz çalışma salonu." disabled>
+          <img src="assets/images/galeri/ikinci-kat-sessiz-salon.webp" alt="Lacivert sandalyeler ve bölmeli masalarla sessiz çalışma salonu" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>İkinci kat · sessiz salon</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="iki">
+        <button class="galeri-fotograf" type="button" aria-label="İkinci kat · üstten görünüm görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Bölmeli çalışma masalarının üstten görünümü." disabled>
+          <img src="assets/images/galeri/ikinci-kat-yuksek-aci.webp" alt="Bölmeli çalışma masalarının üstten görünümü" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>İkinci kat · üstten görünüm</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Kafe · tezgâh ve masalar görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Kahve tezgâhı ve çalışma masalarının yüksek açıdan görünümü." disabled>
+          <img src="assets/images/galeri/zemin-kat-kafe-ust-aci.webp" alt="Kahve tezgâhı ve çalışma masalarının yüksek açıdan görünümü" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Kafe · tezgâh ve masalar</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Kafe · pencere önü görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Bahçeye bakan geniş pencerelerin önündeki ahşap çalışma masaları." disabled>
+          <img src="assets/images/galeri/zemin-kat-kafe-cam-onu.webp" alt="Bahçeye bakan geniş pencerelerin önündeki ahşap çalışma masaları" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Kafe · pencere önü</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Kafe · servis alanı görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Servis tezgâhı ve oturma alanının mekân içinden görünümü." disabled>
+          <img src="assets/images/galeri/zemin-kat-kafe-servis.webp" alt="Servis tezgâhı ve oturma alanının mekân içinden görünümü" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Kafe · servis alanı</figcaption>
+      </figure>
+      <figure class="galeri-kare" data-gallery-area="zemin">
+        <button class="galeri-fotograf" type="button" aria-label="Kafe · üstten yerleşim görselini büyüt" aria-haspopup="dialog" aria-controls="galeri-detay" data-aciklama="Çalışma masalarının, servis tezgâhının ve oturma alanının kuşbakışı görünümü." disabled>
+          <img src="assets/images/galeri/zemin-kat-kafe-yerlesim.webp" alt="Çalışma masalarının, servis tezgâhının ve oturma alanının kuşbakışı görünümü" width="1448" height="1086" decoding="async" loading="lazy">
+          <svg class="galeri-buyut" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24">
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <figcaption>Kafe · üstten yerleşim</figcaption>
+      </figure>
+    </div>
+
+    </section>
+    <dialog id="galeri-detay" class="galeri-detay" aria-labelledby="galeri-detay-baslik">
+      <div class="galeri-detay-ust">
+        <h2 id="galeri-detay-baslik"></h2>
+        <button type="button" class="galeri-kapat" aria-label="Görsel penceresini kapat" autofocus>×</button>
+      </div>
+      <img class="galeri-detay-gorsel" alt="">
+      <p class="galeri-detay-aciklama"></p>
+      <div class="galeri-detay-araclari">
+        <button type="button" class="galeri-onceki">Önceki görsel</button>
+        <span class="galeri-sayac" aria-hidden="true"></span>
+        <span class="galeri-duyuru" role="status"></span>
+        <button type="button" class="galeri-sonraki">Sonraki görsel</button>
+      </div>
+    </dialog>
+  </main>
+
+  <footer class="site-footer">
+    <div class="icerik footer-icerik">
+      <div class="footer-giris">
+        <div>
+          <h2 class="footer-slogan">Senin alanın. Senin ritmin.</h2>
+        </div>
+        <a class="footer-cta" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+      <div class="footer-bilgiler">
+        <div class="footer-marka">
+          <a class="footer-logo" href="index.html" aria-label="Odak 10,5 ana sayfa">
+            <img src="assets/images/logo-header.webp" alt="Odak 10,5 Kütüphane Kafe" width="1034" height="791" loading="lazy" decoding="async">
+          </a>
+          <p>Çalışma, odaklanma ve kahve deneyimini bir araya getiren kafe konsepti.</p>
+        </div>
+        <nav aria-labelledby="footer-sayfalar">
+          <h3 id="footer-sayfalar">Sayfalar</h3>
+          <ul role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+            <li><a href="rezervasyon.html">Rezervasyon Yap</a></li>
+            <li class="footer-crm"><a href="crm/">Personel / CRM</a></li>
+          </ul>
+        </nav>
+        <div>
+          <h3>Konum ve iletişim</h3>
+          <p>Bandırma, Balıkesir</p>
+          <p data-contact-address hidden></p>
+        </div>
+        <div>
+          <h3>Çalışma saatleri</h3>
+          <p class="footer-saat"><strong>7/24</strong> Her gün açık</p>
+        </div>
+      </div>
+      <div class="footer-alt">
+        <div>
+          <p>© Odak 10,5 · Üniversite ders projesi</p>
+          <p>Konsept görseller yapay zekâ desteğiyle hazırlanmıştır · Bandırma 7/24 Kütüphane &amp; Kafe.</p>
+        </div>
+        <a class="footer-yukari" href="#sayfa-basi" aria-label="Yukarı dön">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 19V5m-5 5 5-5 5 5"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

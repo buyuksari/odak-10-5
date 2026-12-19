@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="tr" data-type="place">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Odak 10,5 için ziyaret bilgileri, sıkça sorulan sorular ve iletişim formu ön izlemesi.">
+  <meta name="page-type" content="place">
+  <meta name="site-kind" content="other">
+  <meta name="page-kind" content="place">
+  <title>İletişim | Odak 10,5</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/images/favicon.png?v=sembol">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/footer.css?v=i09-ince">
+  <link rel="stylesheet" href="css/iletisim.css">
+  <link rel="stylesheet" href="css/iletisim-yeni.css">
+  <script src="js/script.js?v=20261217-tema2" defer></script>
+  <script type="module" src="js/contact.js?v=f206"></script>
+  <link rel="stylesheet" href="css/gece-modu.css?v=2">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261218">
+</head>
+<body id="sayfa-basi" tabindex="-1">
+  <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
+  <header class="site-header">
+    <div class="icerik">
+      <a class="marka" href="index.html" aria-label="Odak 10,5 ana sayfa">
+        <img src="assets/images/logo-header.webp" alt="Odak 10,5" width="1034" height="791">
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" hidden>
+        <span class="menu-etiket">Menü</span>
+        <span class="menu-isaret" aria-hidden="true"></span>
+      </button>
+      <div class="mobil-gezinme" id="primary-navigation">
+        <nav aria-label="Ana gezinme">
+          <ul class="gezinme" role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html" aria-current="page">İletişim</a></li>
+          </ul>
+        </nav>
+        <a class="rezervasyon-baglantisi" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="ana-icerik" class="iletisim-sayfa" tabindex="-1">
+    <div class="icerik iletisim-giris">
+      <h1>İletişim ve ziyaretçi rehberi</h1>
+      <p>Odak 10,5’in planlanan çalışma deneyimi hakkında bilgi al veya bir mesaj taslağı hazırla.</p>
+    </div>
+
+    <div class="icerik iletisim-yerlesim">
+      <section class="iletisim-ziyaret" aria-labelledby="ziyaret-baslik">
+        <figure>
+          <img src="assets/images/galeri/dis-cephe-aksam.webp" alt="Odak 10,5 için tasarlanan cam cepheli çalışma kafesinin akşam görünümü" width="1600" height="893" fetchpriority="high" decoding="async">
+          <figcaption>Yapay zekâ destekli dış cephe konsept tasviri.</figcaption>
+        </figure>
+        <h2 id="ziyaret-baslik">Ziyaret bilgileri</h2>
+        <dl class="iletisim-bilgiler">
+          <div><dt>Konum</dt><dd>Bandırma, Balıkesir</dd></div>
+          <div><dt>Çalışma saatleri</dt><dd>Haftanın her günü, 24 saat açık</dd></div>
+          <div><dt>İletişim kanalları</dt><dd><span data-contact-address hidden></span></dd></div>
+        </dl>
+      </section>
+
+      <section class="iletisim-mesaj" aria-labelledby="iletisim-form-baslik">
+        <h2 id="iletisim-form-baslik">Bize yaz</h2>
+        <p id="iletisim-demo">Bu form bir ders projesi ön izlemesidir. Örnek bilgiler kullan. Mesaj ve kişisel bilgiler gönderilmez veya kalıcı olarak saklanmaz.</p>
+        <p id="iletisim-veri">Gönderim açıldığında ad soyad, e-posta, konu ve mesaj, talebini yanıtlamak için Netlify Forms tarafından işlenir ve Odak 10,5’in yetkili iletişim ekibine iletilir. Hassas bilgi paylaşma. <a href="https://www.netlify.com/privacy/">Netlify gizlilik politikası</a></p>
+        <noscript><p>Mesaj ön izlemesi için JavaScript gerekir.</p></noscript>
+        <form id="iletisim-form" aria-describedby="iletisim-demo iletisim-veri" autocomplete="off" name="iletisim" method="post" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+          <input type="hidden" name="form-name" value="iletisim">
+          <fieldset disabled>
+            <legend>Tüm alanlar zorunludur</legend>
+            <div hidden><label>Bu alanı boş bırak <input type="text" name="bot-field" autocomplete="off" tabindex="-1"></label></div>
+            <div class="iletisim-kimlik">
+              <div class="iletisim-alan">
+                <label for="iletisim-ad">Ad soyad</label>
+                <input id="iletisim-ad" name="name" type="text" maxlength="100" required aria-describedby="iletisim-ad-hata">
+                <p class="iletisim-hata" id="iletisim-ad-hata"></p>
+              </div>
+              <div class="iletisim-alan">
+                <label for="iletisim-eposta">E-posta</label>
+                <input id="iletisim-eposta" name="email" type="email" maxlength="254" required aria-describedby="iletisim-eposta-hata">
+                <p class="iletisim-hata" id="iletisim-eposta-hata"></p>
+              </div>
+            </div>
+            <div class="iletisim-alan">
+              <label for="iletisim-konu">Konu</label>
+              <select id="iletisim-konu" name="subject" required aria-describedby="iletisim-konu-hata">
+                <option value="">Konu seç</option>
+                <option>Genel bilgi</option>
+                <option>Çalışma alanları</option>
+                <option>Rezervasyon sistemi</option>
+                <option>Giriş ve deneme paketleri</option>
+                <option>Kişisel dolaplar</option>
+                <option>İş birliği ve öneriler</option>
+                <option>Diğer</option>
+              </select>
+              <p class="iletisim-hata" id="iletisim-konu-hata"></p>
+            </div>
+            <div class="iletisim-alan">
+              <label for="iletisim-mesaj">Mesaj</label>
+              <textarea id="iletisim-mesaj" name="message" rows="5" maxlength="1000" required aria-describedby="iletisim-sayac iletisim-mesaj-hata"></textarea>
+              <span id="iletisim-sayac">0 / 1000 karakter</span>
+              <p class="iletisim-hata" id="iletisim-mesaj-hata"></p>
+            </div>
+            <p id="iletisim-form-durum" role="status"></p>
+            <button class="iletisim-dugme iletisim-dugme--ana" type="submit">Mesajı ön izle</button>
+          </fieldset>
+        </form>
+
+        <div id="iletisim-onizleme" hidden>
+          <h3 id="iletisim-onizleme-baslik" tabindex="-1">Mesaj ön izlemesi</h3>
+          <p id="iletisim-onizleme-notu">Mesajın hiçbir kişi veya kuruma gönderilmedi.</p>
+          <p id="iletisim-gonderim-durum" role="status" tabindex="-1"></p>
+          <dl class="iletisim-onizleme-listesi">
+            <div><dt>Ad soyad</dt><dd data-mesaj="ad"></dd></div>
+            <div><dt>E-posta</dt><dd data-mesaj="eposta"></dd></div>
+            <div><dt>Konu</dt><dd data-mesaj="konu"></dd></div>
+            <div><dt>Mesaj</dt><dd data-mesaj="mesaj"></dd></div>
+          </dl>
+          <div class="iletisim-eylemler">
+            <button class="iletisim-dugme iletisim-dugme--ana" type="button" id="iletisim-gonder" hidden>Mesajı gönder</button>
+            <button class="iletisim-dugme iletisim-dugme--ana" type="button" id="iletisim-duzenle">Düzenle</button>
+            <button class="iletisim-dugme" type="button" id="iletisim-temizle">Temizle</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="icerik iletisim-sss" aria-labelledby="sss-baslik">
+      <h2 id="sss-baslik">Sıkça sorulan sorular</h2>
+      <div class="iletisim-sorular">
+        <details><summary>Çalışma saatleri nedir?</summary><p>Odak 10,5 haftanın 7 günü, 24 saat açık. Gece ve gece yarısını aşan rezervasyonlar desteklenir. Tek rezervasyon en fazla dört saattir.</p></details>
+        <details><summary>Rezervasyon yapmak gerekiyor mu?</summary><p>Rezervasyon zorunlu değildir. Uygun yer bulunduğu sürece doğrudan gelerek çalışma alanlarımızı kullanabilirsin. Özellikle yoğun saatlerde tercih ettiğin alanda yerini ayırtmak için önceden rezervasyon yapmanı öneririz.</p></details>
+        <details><summary>Katlar arasındaki farklar neler?</summary><p>Zemin kat sosyal çalışma ve kahve molaları için, birinci kat bireysel veya grupla sesli çalışma alanları ve projeksiyonlu toplantı odaları için, ikinci kat ise sessiz ve bireysel çalışma için tasarlanıyor.</p></details>
+        <details><summary>Grup ödevi için hangi kat uygun?</summary><p>Birinci kat, grup ödevleri, ortak projeler ve ekip çalışmaları için ayrılan çalışma alanı olarak planlanıyor.</p></details>
+        <details><summary>Tek başıma sessizce nerede çalışabilirim?</summary><p>İkinci kat bireysel odaklanma, okuma ve sınava hazırlık için sessiz bir ortam sunmak üzere tasarlanıyor.</p></details>
+        <details><summary>Giriş ve deneme paketleri neleri kapsayacak?</summary><p>Giriş paketleri farklı çalışma ihtiyaçlarına göre erişim seçenekleri, deneme paketleri ise sınava hazırlık materyalleri sunmayı hedefliyor. Giriş paketleri ve üyelik ücretleri <a href="kesfet.html#fiyat-tarifesi">Keşfet sayfasındaki tarifede</a> yer alıyor. Deneme paketlerinin ayrıntıları ayrıca duyurulacak.</p></details>
+        <details><summary>Kişisel eşyalarımı bırakabileceğim dolap olacak mı?</summary><p>İkinci katta kişisel eşya dolapları planlanıyor. Dolapların kullanım koşulları ve kilit sistemi henüz belirlenmedi.</p></details>
+        <details><summary>Kafe ve bahçe nasıl kullanılacak?</summary><p>Zemin kattaki kafe kahve molaları ve sosyal çalışma için, bahçe ise açık havada oturmak için düşünülüyor. İçecekler zemin kattaki kafede satılır, bütün katlarda ve bahçede tüketilebilir. Açık bahçede sigara içilebilir. Kapalı alanlarda sigara içilmez. Kafe seçkisi hakkında <a href="kesfet.html">Keşfet sayfasına</a> bakabilirsin.</p></details>
+      </div>
+    </section>
+
+    <nav class="icerik iletisim-kisayol" aria-label="Ziyaretini planla">
+      <a href="kesfet.html">Çalışma Alanlarını Keşfet</a>
+      <a href="galeri.html">Mekânı Keşfet</a>
+      <a href="rezervasyon.html">Çalışma Planını Oluştur</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="icerik footer-icerik">
+      <div class="footer-giris">
+        <div>
+          <h2 class="footer-slogan">Senin alanın. Senin ritmin.</h2>
+        </div>
+        <a class="footer-cta" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+      <div class="footer-bilgiler">
+        <div class="footer-marka">
+          <a class="footer-logo" href="index.html" aria-label="Odak 10,5 ana sayfa">
+            <img src="assets/images/logo-header.webp" alt="Odak 10,5 Kütüphane Kafe" width="1034" height="791" loading="lazy" decoding="async">
+          </a>
+          <p>Çalışma, odaklanma ve kahve deneyimini bir araya getiren kafe konsepti.</p>
+        </div>
+        <nav aria-labelledby="footer-sayfalar">
+          <h3 id="footer-sayfalar">Sayfalar</h3>
+          <ul role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+            <li><a href="rezervasyon.html">Rezervasyon Yap</a></li>
+            <li class="footer-crm"><a href="crm/">Personel / CRM</a></li>
+          </ul>
+        </nav>
+        <div>
+          <h3>Konum ve iletişim</h3>
+          <p>Bandırma, Balıkesir</p>
+          <p data-contact-address hidden></p>
+        </div>
+        <div>
+          <h3>Çalışma saatleri</h3>
+          <p class="footer-saat"><strong>7/24</strong> Her gün açık</p>
+        </div>
+      </div>
+      <div class="footer-alt">
+        <div>
+          <p>© Odak 10,5 · Üniversite ders projesi</p>
+          <p>Konsept görseller yapay zekâ desteğiyle hazırlanmıştır · Bandırma 7/24 Kütüphane &amp; Kafe.</p>
+        </div>
+        <a class="footer-yukari" href="#sayfa-basi" aria-label="Yukarı dön">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 19V5m-5 5 5-5 5 5"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

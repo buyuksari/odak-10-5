@@ -1,0 +1,57 @@
+/* Yalnız index.html kullanır. */
+.kesit{background-color:var(--renk-krem)}
+#ana-icerik .hero-ust-etiket{display:none}
+#ana-icerik .home-hero{min-height:min(860px,calc(100svh - 92px))}
+#ana-icerik .home-hero h1{font-size:clamp(2.4rem,5.4vw,4.8rem);line-height:.98;font-weight:500;letter-spacing:-.015em;max-width:16ch}
+.kesit{padding-block:clamp(4rem,9vw,8rem)}
+.tanitim-film{margin:2rem 0 0}
+.tanitim-film video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:18px;background:#0b2a4c;box-shadow:0 16px 44px #0b2a4c24}
+.tanitim-film figcaption{margin-top:.75rem;font-size:.875rem}
+.kesit h2,.gece h2,.ucret h2{font:500 clamp(2rem,4.2vw,3.6rem)/1.05 var(--font-baslik);color:var(--renk-lacivert);margin:0 0 1rem}
+.kesit-duzen{display:grid;grid-template-columns:5fr 7fr;gap:clamp(1.5rem,4vw,4rem);margin-top:2.5rem}
+.kesit input{position:absolute;opacity:0}
+.kat{display:block;cursor:pointer;padding:1.25rem 0 1.25rem 1.25rem;border-top:1px solid #0f3d6e40;border-left:4px solid transparent}
+.kat b{display:block;font:500 1.6rem/1.2 var(--font-baslik);color:var(--renk-lacivert)}
+.kat{transition:background-color .25s ease,border-color .25s ease}
+.kat b{transition:color .25s ease,transform .25s ease}
+@media(hover:hover) and (pointer:fine){
+  .kat:hover{background:#0f3d6e08;border-left-color:var(--renk-turuncu)}
+  .kat:hover b{color:var(--renk-yesil);transform:translateX(.25rem)}
+}
+@media(prefers-reduced-motion:reduce){.kat,.kat b{transition:none}.kat:hover b{transform:none}}
+.sahne{position:relative;min-height:430px}
+.sahne img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.kesit-duzen:has(#k2:checked) [for=k2],.kesit-duzen:has(#k1:checked) [for=k1],.kesit-duzen:has(#k0:checked) [for=k0],.kesit-duzen:has(#kb:checked) [for=kb]{border-left-color:var(--renk-turuncu);background:#0f3d6e0d}
+.kesit-duzen:has(input:focus-visible) .katlar{outline:2px solid var(--renk-lacivert)}
+.kesit-duzen:has(#k2:checked) .i2,.kesit-duzen:has(#k1:checked) .i1,.kesit-duzen:has(#k0:checked) .i0,.kesit-duzen:has(#kb:checked) .ib{opacity:1}
+.gece{position:relative;min-height:78vh;display:flex;align-items:flex-end;background:#0b2a4c}
+.gece>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gece::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b2a4cf2,#0b2a4c10 70%)}
+.gece .icerik{position:relative;z-index:1;padding-block:3rem;color:var(--renk-krem)}
+.gece h2{color:var(--renk-krem);max-width:16ch}
+#ana-icerik .marka-hikayesi{padding-block:clamp(4rem,9vw,8rem);background:var(--renk-yesil);color:var(--renk-krem)}
+#ana-icerik .marka-hikayesi :is(h2,p,a,span,figcaption){color:var(--renk-krem)}
+.ucret{padding-block:clamp(4rem,8vw,7rem)}
+.ucret dl{display:grid;grid-template-columns:repeat(3,1fr);margin:2.5rem 0;border-block:2px solid var(--renk-lacivert)}
+.ucret dl div{padding:1.5rem 0}
+.ucret dt{font-weight:600}
+.ucret dd{margin:0;font:500 clamp(2.2rem,5vw,4rem)/1.1 var(--font-baslik);color:var(--renk-lacivert)}
+.eylem{display:inline-flex;align-items:center;min-height:48px;padding:0 1.5rem;background:var(--renk-lacivert);color:var(--renk-krem);border-radius:4px;font-weight:700;text-decoration:none}
+@media(max-width:767px){.kesit-duzen{grid-template-columns:1fr}.sahne{order:-1;min-height:280px}.ucret dl{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.sahne img{transition:none}}
+#ana-icerik .hikaye-gorsel{opacity:1;transform:none}#ana-icerik .hikaye-gorsel img{display:block;width:100%;height:auto;opacity:1}
+
+/* Ana sayfa sadeleştirmesi: tekrar eden süs öğeleri kaldırıldı. */
+body:has(.home-hero) :is(.kesit,.ucret) h2{padding-block-start:0}
+body:has(.home-hero) :is(.kesit,.ucret) h2::before{display:none}
+body:has(.home-hero) .ucret dl{gap:0;margin-block:2rem 2.5rem;border-block:1px solid var(--o-cizgi,#0f3d6e33)}
+body:has(.home-hero) .ucret dl div{padding:1.4rem 1.5rem 1.4rem 0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+body:has(.home-hero) .ucret dl div+div{padding-inline-start:1.5rem;border-inline-start:1px solid var(--o-cizgi,#0f3d6e33)}
+body:has(.home-hero) .ucret dl div::before{display:none}
+body:has(.home-hero) #ana-icerik .marka-hikayesi{background:var(--renk-yesil)}
+body:has(.home-hero) .hikaye-gorsel img{box-shadow:none}
+body:has(.home-hero) .hikaye-baglanti::after{display:none}
+@media(max-width:767px){
+  body:has(.home-hero) .ucret dl div,body:has(.home-hero) .ucret dl div+div{padding:1.1rem 0;border-inline-start:0}
+  body:has(.home-hero) .ucret dl div+div{border-block-start:1px solid var(--o-cizgi,#0f3d6e33)}
+}

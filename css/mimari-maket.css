@@ -1,0 +1,149 @@
+.maket-page { background: #f3efe3; color: var(--renk-antrasit); }
+.maket-header, .maket-main { width: min(100% - 2 * var(--kenar-boslugu), 1320px); margin-inline: auto; }
+.maket-header { display: flex; align-items: center; justify-content: space-between; padding-block: .65rem; border-bottom: 1px solid #a8a697; }
+.maket-header img { display: block; object-fit: contain; }
+.maket-header a { color: var(--renk-lacivert); }
+.maket-main { padding-block: clamp(1.45rem, 3vw, 3rem) 2rem; }
+.maket-intro h1 { color: var(--renk-lacivert); font-size: clamp(2rem, 4.4vw, 3.85rem); margin: 0; line-height: 1.08; }
+.maket-intro p { margin: .6rem 0 1.5rem; }
+.maket-layout { display: grid; grid-template-columns: minmax(0, 2.45fr) minmax(0, 1fr); gap: clamp(.9rem, 2.3vw, 2rem); align-items: start; }
+.maket-view, .maket-info { border: 1px solid #afa99b; background: #fbf9f0; min-width: 0; }
+.maket-controls, .maket-tools { display: flex; flex-wrap: wrap; gap: .5rem; padding: .65rem .8rem; }
+.maket-tools[hidden] { display: none; }
+.maket-view button { min-height: 44px; min-width: 44px; background: transparent; border: 1px solid #a39d8e; padding: .4rem .72rem; color: var(--renk-lacivert); cursor: pointer; font: inherit; }
+.maket-view button:hover { border-color: var(--renk-lacivert); }
+.maket-view button[aria-pressed="true"] { color: white; background: var(--renk-lacivert); border-color: var(--renk-lacivert); }
+.maket-stage { height: clamp(300px, 40vw, 570px); background: #dcd9d0; position: relative; }
+.maket-stage canvas, .maket-stage img { display: block; inline-size: 100%; block-size: 100%; }
+.maket-stage canvas { cursor: grab; touch-action: none; }
+.maket-stage canvas:active { cursor: grabbing; }
+.maket-stage img { object-fit: cover; }
+.maket-stage img[hidden] { display: none; }
+.maket-status { margin: 0; padding: .15rem .85rem .65rem; font-size: .86rem; }
+.maket-status:empty { display: none; }
+.maket-info img { display: block; inline-size: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.maket-info-body { padding: clamp(1rem, 2vw, 1.55rem); }
+.maket-info h2 { margin: 0 0 .55rem; color: var(--renk-lacivert); font-size: clamp(1.5rem, 2.2vw, 2.05rem); line-height: 1.12; }
+.maket-info p { margin: 0 0 .75rem; }
+.maket-info ul { margin: .65rem 0 1rem; padding-inline-start: 1.2rem; }
+.maket-info ul:empty { display: none; }
+.maket-cta { display: inline-flex; align-items: center; min-height: 44px; background: var(--renk-lacivert); color: white; padding: .55rem .9rem; text-decoration: none; }
+.maket-note { font-size: .875rem; margin: .9rem 0 0; }
+.maket-page :focus-visible { outline: 3px solid var(--renk-yesil); outline-offset: 3px; }
+@media (max-width: 760px) { .maket-layout { grid-template-columns: minmax(0, 1fr); } .maket-stage { height: clamp(285px, 70vw, 440px); } }
+
+.galeri-fotograflar { margin-block: 1.45rem 2rem; }
+.maket-gallery-layout .maket-stage { height: clamp(235px, calc(100svh - 425px), 490px); }
+@media (max-width: 760px) {
+  .maket-gallery-layout .maket-stage { height: clamp(235px, calc(100svh - 455px), 440px); }
+}
+.maket-gallery-layout :is(.maket-controls, .maket-tools) { justify-content: center; }
+.galeri-fotograflar-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .65rem; }
+.galeri-fotograflar-ust h2 { margin: 0; color: var(--renk-lacivert); font-size: clamp(1.4rem, 2.3vw, 2rem); }
+.galeri-fotograflar-ust button { min-height: 44px; padding-inline: .75rem; color: var(--renk-lacivert); background: transparent; border: 1px solid currentColor; font: inherit; cursor: pointer; }
+.galeri-fotograflar-ust button:hover { background: var(--renk-lacivert); color: white; }
+.galeri-fotograflar [hidden] { display: none; }
+.maket-thumbnails { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: .9rem; }
+.maket-thumbnails[hidden] { display: none; }
+.maket-thumbnails button { width: 76px; min-height: 44px; border: 1px solid #afa99b; padding: 2px; background: transparent; cursor: pointer; }
+.maket-thumbnails button[aria-pressed="true"] { outline: 2px solid var(--renk-lacivert); outline-offset: 2px; }
+.galeri-bina .maket-stage { height: clamp(330px, 62svh, 690px); background: #ebe6d8; overflow: hidden; }
+.galeri-bina :is(.maket-controls, .maket-tools) { justify-content: center; }
+.galeri-bina .maket-tools button { border-color: var(--renk-lacivert); font-weight: 650; }
+.galeri-bina .maket-tools [data-view] { font-size: 1.25rem; line-height: 1; }
+.galeri-bina .maket-tools button:hover { background: var(--renk-lacivert); color: white; }
+.galeri-bina .maket-tools button:focus-visible { outline: 2px solid var(--renk-lacivert); outline-offset: 2px; }
+.galeri-bina .maket-status { text-align: center; }
+@media (max-width: 760px) {
+  .galeri-bina .maket-stage { height: clamp(300px, 52svh, 460px); }
+}
+
+.galeri-bina :is(.maket-view, .maket-info) {
+  border: 1px solid rgb(15 61 110 / 15%);
+  border-radius: 16px;
+  background: #faf7ee;
+  box-shadow: 0 12px 32px rgb(51 63 76 / 10%);
+  overflow: hidden;
+}
+
+.galeri-bina .maket-controls {
+  padding: .8rem;
+  background: #f5f1e6;
+  border-bottom: 1px solid rgb(15 61 110 / 12%);
+}
+
+.galeri-bina .maket-controls button {
+  border-color: transparent;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.galeri-bina .maket-controls button[aria-pressed="false"]:hover {
+  background: rgb(15 61 110 / 8%);
+  border-color: rgb(15 61 110 / 15%);
+}
+
+.galeri-bina .maket-stage {
+  background: radial-gradient(ellipse at 49% 35%, #f9f6ed 0%, #e7e0d0 100%);
+}
+
+.galeri-bina .maket-tools {
+  padding: .9rem .8rem;
+  border-top: 1px solid rgb(15 61 110 / 10%);
+  background: #f5f1e6;
+  gap: .45rem;
+}
+
+.galeri-bina .maket-tools button:not([aria-pressed="true"]):not(:hover) {
+  border-color: rgb(15 61 110 / 28%);
+}
+
+.galeri-bina .maket-tools button[data-view] {
+  width: 44px;
+  padding-inline: 0;
+  border-radius: 10px;
+  font-size: 1.25rem;
+}
+
+.galeri-bina .maket-tools button[data-view]:not(:hover) {
+  background: #fffdf7;
+  border-color: rgb(15 61 110 / 14%);
+}
+
+.galeri-bina .maket-tools button[data-reset-view]:not(:hover) {
+  border-color: transparent;
+  color: white;
+  background: var(--renk-lacivert);
+}
+
+.galeri-bina .maket-tools button[data-reset-view]:hover {
+  background: var(--renk-yesil);
+  border-color: var(--renk-yesil);
+}
+
+.galeri-bina .maket-status {
+  padding-block: .1rem .85rem;
+  color: var(--renk-yesil);
+  font-weight: 600;
+}
+
+.galeri-bina .maket-info-body {
+  border-top: 3px solid var(--renk-turuncu);
+  padding: clamp(1rem, 2vw, 1.6rem);
+}
+
+.galeri-bina .maket-info h2 {
+  font-family: var(--font-baslik);
+  font-weight: var(--agirlik-baslik);
+  margin-bottom: 1rem;
+}
+
+.galeri-bina .maket-cta {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.galeri-bina .maket-cta:hover {
+  background: var(--renk-yesil);
+}

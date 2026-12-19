@@ -1,0 +1,120 @@
+:root { color-scheme: only light; }
+
+.renk-modu {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: 700 1.45rem/1 var(--font-govde);
+  cursor: pointer;
+  justify-self: end;
+}
+
+.renk-modu:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+
+@media (min-width: 981px) {
+  .site-header .icerik:has(.renk-modu) {
+    grid-template-columns: minmax(5rem, 1fr) auto auto 44px;
+    gap: clamp(.4rem, 1.3vw, 1.25rem);
+  }
+  .site-header .icerik:has(.renk-modu) .gezinme { column-gap: clamp(0px, .7vw, 12px); }
+}
+
+@media (max-width: 980px) {
+  .site-header .icerik:has(.renk-modu) { grid-template-columns: minmax(0, 1fr) 44px auto; }
+  .site-header .renk-modu { grid-column: 2; grid-row: 1; }
+  .site-header .menu-toggle { grid-column: 3; grid-row: 1; }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --renk-krem: #18232d;
+  --renk-antrasit: #e5decf;
+  --renk-lacivert: #b8d0ef;
+  --renk-yesil: #93c9af;
+  --renk-turuncu: #f2a16a;
+  --renk-hata: #ffb6a8;
+  --gece-panel: #233340;
+  --gece-kenar: #526371;
+}
+
+html[data-theme="dark"] .site-header { background: #14202a; }
+html[data-theme="dark"] .marka img {
+  background: #e6dec8;
+  border-radius: 6px;
+}
+
+html[data-theme="dark"] .odak-yeni-gorunum :is(#ana-icerik, .kesit) {
+  background-color: var(--renk-krem);
+  background-blend-mode: normal, normal, normal, normal, multiply, multiply;
+}
+
+/* Logo, photo-led sections and the original brand surfaces keep their warm foreground. */
+html[data-theme="dark"] :is(.home-hero, .gece, .site-footer, .hak-ilkeler-zemin, .marka-hikayesi, .iletisim-giris, .iletisim-sss, .katalog-giris) {
+  --renk-krem: #eee5d3;
+  --renk-antrasit: #eee5d3;
+  --renk-lacivert: #173651;
+  --renk-yesil: #194638;
+  color: var(--renk-krem);
+}
+
+html[data-theme="dark"] .home-hero { --hero-koyu: #0e1821; }
+html[data-theme="dark"] .site-footer { background: #11202d; }
+html[data-theme="dark"] .site-footer .footer-cta:hover { color: #eee5d3; }
+html[data-theme="dark"] .kat,
+html[data-theme="dark"] .ucret dl { border-color: var(--gece-kenar); }
+html[data-theme="dark"] .kat:hover,
+html[data-theme="dark"] .kesit-duzen:has(#k2:checked) [for=k2],
+html[data-theme="dark"] .kesit-duzen:has(#k1:checked) [for=k1],
+html[data-theme="dark"] .kesit-duzen:has(#k0:checked) [for=k0],
+html[data-theme="dark"] .kesit-duzen:has(#kb:checked) [for=kb] { background: var(--gece-panel); }
+
+html[data-theme="dark"] .galeri-bina :is(.maket-view, .maket-info, .maket-controls, .maket-tools) {
+  background: var(--gece-panel);
+  border-color: var(--gece-kenar);
+}
+html[data-theme="dark"] .galeri-bina .maket-stage {
+  background: radial-gradient(ellipse at center, #48545a, #202f39);
+}
+html[data-theme="dark"] .galeri-bina .maket-view button:not([aria-pressed="true"]):not(:hover) {
+  background: #293d4c;
+  border-color: var(--gece-kenar);
+}
+html[data-theme="dark"] .galeri-bina .maket-view button:is(:hover,[aria-pressed="true"]),
+html[data-theme="dark"] .galeri-bina .maket-view button[data-reset-view]:not(:hover),
+html[data-theme="dark"] .galeri-bina .maket-cta {
+  color: #17232d;
+  background: var(--renk-lacivert);
+}
+html[data-theme="dark"] .galeri-bina .maket-cta:hover { background: var(--renk-yesil); }
+
+html[data-theme="dark"] .galeri-detay::backdrop,
+html[data-theme="dark"] .urun-detay::backdrop { background: rgb(8 13 19 / 88%); }
+
+html[data-theme="dark"] .rez-icerik .rez-not,
+html[data-theme="dark"] .rez-yerlesim > div:first-child,
+html[data-theme="dark"] .rez-ozet,
+html[data-theme="dark"] .odak-chat,
+html[data-theme="dark"] .odak-chat-draft {
+  background: var(--gece-panel);
+  border-color: var(--gece-kenar);
+}
+html[data-theme="dark"] .rez-yontem label:not(:has(:checked)),
+html[data-theme="dark"] .rez-kat:not(:has(:checked)),
+html[data-theme="dark"] .rez-yerlesim :is(input:not([type="radio"]), textarea),
+html[data-theme="dark"] #odak-chat-log { background: #182832; }
+html[data-theme="dark"] .rez-yontem label:not(:has(:checked)):hover,
+html[data-theme="dark"] .rez-kat:not(:has(:checked)):hover,
+html[data-theme="dark"] .odak-chat-line[data-speaker="assistant"] { background: #324959; }
+html[data-theme="dark"] #odak-chat-error,
+html[data-theme="dark"] .rez-error-summary { color: var(--renk-hata); }
+html[data-theme="dark"] #rez-entry-list img { background: white; }
+html[data-theme="dark"] #ana-icerik .iletisim-mesaj { background: var(--gece-panel); }
+html[data-theme="dark"] .iletisim-mesaj :is(input:not([type="hidden"]), select, textarea) {
+  border-bottom-color: var(--gece-kenar);
+}
+html[data-theme="dark"] .iletisim-mesaj select option { background: var(--gece-panel); color: var(--renk-antrasit); }

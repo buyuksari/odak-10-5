@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Yönetim | Odak 10,5</title>
+  <link rel="icon" type="image/png" href="/assets/images/favicon.png?v=sembol">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/admin/panel.css">
+  <link rel="stylesheet" href="/admin/panel-revizyon.css?v=20261218">
+  <script defer src="/admin/qr-decoder.js"></script>
+  <script type="module" src="/admin/panel.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">İçeriğe geç</a>
+  <header class="bar"><span>Odak 10,5 <strong>Yönetim</strong></span><span class="local-label">Yerel çalışma alanı</span></header>
+  <p id="notice" role="status" tabindex="-1"></p>
+  <section class="login" id="login">
+    <img class="login-logo" src="/assets/images/logo.png" alt="Odak 10,5" width="120" height="100">
+    <h1>Yönetici girişi</h1>
+    <p>Ders projesi yönetim ortamı. Yerel testte yalnızca sentetik yönetici hesabını kullan.</p>
+    <form id="login-form" method="post">
+      <label>E-posta<input name="email" type="email" maxlength="254" required autocomplete="username"></label>
+      <label for="admin-password">Şifre</label><div class="password-row"><input id="admin-password" name="password" type="password" maxlength="200" required autocomplete="current-password"><button type="button" id="password-toggle" disabled aria-pressed="false" aria-controls="admin-password">Göster</button></div>
+      <button disabled>Giriş yap</button>
+    </form>
+    <form id="mfa-form" method="post" hidden>
+      <div id="mfa-enrollment" hidden>
+        <p>İlk girişin için doğrulama uygulamanda yeni bir hesap oluştur ve QR kodunu tara. Ardından uygulamadaki altı haneli kodu gir.</p>
+        <img id="mfa-qr" alt="İki aşamalı doğrulama kurulum kodu" width="240" height="240">
+        <p>Manuel kurulum anahtarı: <code id="mfa-secret"></code></p>
+      </div>
+      <label>Doğrulama kodu<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+      <button disabled>Doğrula</button>
+      <button type="button" id="mfa-cancel">Girişe dön</button>
+    </form>
+  </section>
+  <div id="dashboard" class="dashboard" hidden>
+    <button id="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation">Yönetim menüsü</button>
+    <nav id="navigation" aria-label="Yönetim bölümleri">
+      <button data-page="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg><span>Genel bakış</span></button>
+      <button data-page="reservations"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h12v16H6z M9 9h6 M9 13h6 M9 16h4"/></svg><span>Rezervasyonlar</span></button>
+      <button data-page="calendar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v14H4z M4 10h16 M8 4v4 M16 4v4"/></svg><span>Takvim</span></button>
+      <button data-page="inventory"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18 M6 20V4h12v16 M9 8h2 M13 8h2 M9 12h2 M13 12h2"/></svg><span>Alan ve kapasite</span></button>
+      <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16 M4 12h16 M4 17h16 M8 5v4 M15 10v4 M10 15v4"/></svg><span>Sistem ayarları</span></button>
+      <button data-page="checkin"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 14h2 M14 18v2 M18 18h2v2h-2z M6.5 6.5h1v1h-1z M16.5 6.5h1v1h-1z M6.5 16.5h1v1h-1z"/></svg><span>Giriş kontrolü</span></button>
+      <button data-page="history"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 1 3 6 M4 6v6h6 M12 8v5l3 2"/></svg><span>İşlem geçmişi</span></button>
+      <button data-page="admins"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14.5c1.8.8 3 2.6 3 4.9"/></svg><span>Yöneticiler</span></button>
+      <div class="account"><span class="account-mark" aria-hidden="true">O</span><div><strong>Yönetici</strong><small id="account-id">Yerel oturum</small></div><button id="logout" type="button" hidden>Güvenli çıkış</button></div>
+    </nav>
+    <main id="content" tabindex="-1">
+      <div class="panel-heading"><h1 id="title"></h1><div class="refresh"><span id="last-update">Veri bekleniyor</span><button id="refresh-now" type="button">Yenile</button></div></div>
+      <div id="panel"></div>
+    </main>
+  </div>
+  <dialog id="detail" aria-labelledby="detail-heading">
+    <div class="dialog-top"><h2 id="detail-heading">Rezervasyon detayı</h2><button id="close-detail" type="button">Kapat</button></div>
+    <p id="detail-status" role="status"></p>
+    <dl id="detail-data"></dl>
+    <div id="detail-actions" class="actions"></div>
+    <form id="confirm" hidden>
+      <p id="confirm-message"></p>
+      <div class="actions"><button>İşlemi onayla</button><button type="button" id="abort-action">Vazgeç</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

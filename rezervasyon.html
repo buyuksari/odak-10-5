@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="tr" data-type="place">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bu ders projesinde rezervasyon deneyimi ön izleme amaçlıdır.">
+  <meta name="page-type" content="place">
+  <meta name="site-kind" content="other">
+  <meta name="page-kind" content="place">
+  <title>Rezervasyon | Odak 10,5</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/images/favicon.png?v=sembol">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/footer.css?v=i09-ince">
+  <link rel="stylesheet" href="css/rezervasyon.css">
+  <script src="js/script.js?v=20261217-tema2" defer></script>
+  <script type="module" src="js/reservation-entry.js"></script>
+  <link rel="stylesheet" href="css/gece-modu.css?v=2">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261218">
+</head>
+<body id="sayfa-basi" tabindex="-1">
+  <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
+  <header class="site-header">
+    <div class="icerik">
+      <a class="marka" href="index.html" aria-label="Odak 10,5 ana sayfa">
+        <img src="assets/images/logo-header.webp" alt="Odak 10,5" width="1034" height="791">
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" hidden>
+        <span class="menu-etiket">Menü</span>
+        <span class="menu-isaret" aria-hidden="true"></span>
+      </button>
+      <div class="mobil-gezinme" id="primary-navigation">
+        <nav aria-label="Ana gezinme">
+          <ul class="gezinme" role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+          </ul>
+        </nav>
+        <a class="rezervasyon-baglantisi" href="rezervasyon.html" aria-current="page">Rezervasyon Yap</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="ana-icerik" tabindex="-1">
+    <div class="rez-giris">
+      <div class="icerik">
+        <h1>Çalışma alanını rezerve et</h1>
+        <p>Çalışma alanını ve zamanını seçerek örnek yer atamasını incele.</p>
+      </div>
+    </div>
+    <div class="icerik rez-icerik">
+      <p class="rez-not" id="rez-mod-notu">Ders projesi simülasyonu. Kapasite, uygunluk ve yer kodları örnektir. Gerçek rezervasyon yapılmaz. Gerçek kişisel bilgilerini girme.</p>
+      <p id="rez-yukleme">Rezervasyon formu hazırlanıyor. Form açılmazsa JavaScript’in etkin olduğunu kontrol et.</p>
+      <div class="rez-yerlesim" id="rez-uygulama" inert>
+        <div>
+          <fieldset class="rez-yontem">
+            <legend>Rezervasyon yöntemi</legend>
+            <label><input type="radio" name="yontem" value="klasik" checked> Klasik rezervasyon</label>
+            <label><input type="radio" name="yontem" value="asistan"> Odak Asistanı ile rezervasyon</label>
+          </fieldset>
+          <ol id="rez-ai-progress" class="rez-ai-progress" aria-label="Rezervasyon aşamaları" hidden><li>Plan oluştur</li><li>Bilgilerini gir</li><li>Talep durumu</li></ol>
+          <p id="rez-adim">Adım 1 / 4 · Çalışma alanı</p>
+          <form id="rez-form" novalidate autocomplete="off">
+            <div id="rez-error-summary" class="rez-error-summary" role="alert" hidden><strong>Devam etmek için şu alanları düzelt:</strong><ul></ul></div>
+            <section data-adim="0" aria-labelledby="alan-baslik">
+              <h2 id="alan-baslik" tabindex="-1">Çalışma alanı</h2>
+              <div id="rez-asistan" class="rez-sohbet" hidden>
+                <h3>Odak Asistanı</h3>
+                <p>Kural tabanlı yönlendirme.</p>
+                <p>Merhaba! Bugün nasıl bir çalışma planın var?</p>
+                <div class="rez-ornekler" aria-label="Örnek çalışma ihtiyaçları">
+                  <button type="button" data-ihtiyac="sessiz">Tek başıma sınava hazırlanacağım</button>
+                  <button type="button" data-ihtiyac="grup">Arkadaşlarımla grup ödevi yapacağız</button>
+                  <button type="button" data-ihtiyac="sosyal">Bilgisayarımla rahat bir ortamda çalışacağım</button>
+                </div>
+                <label for="ihtiyac">Çalışma ihtiyacını yaz</label>
+                <div class="rez-yazi">
+                  <input id="ihtiyac" type="text" maxlength="160">
+                  <button id="ihtiyac-yanitla" type="button">Öneri al</button>
+                </div>
+                <p id="rez-yanit" role="status"></p>
+              </div>
+              <template id="rez-sohbet-sablon">
+                <section class="odak-chat" aria-labelledby="odak-chat-title" hidden>
+                  <div class="odak-chat-head">
+                    <div><h3 id="odak-chat-title">Odak Asistanı</h3><p id="odak-chat-mode"></p></div>
+                    <button id="odak-chat-new" type="button">Yeni sohbet</button>
+                  </div>
+                  <div id="odak-chat-log" role="log" aria-label="Sohbet mesajları" tabindex="0"></div>
+                  <div id="odak-chat-options" class="rez-ornekler" aria-label="Plan seçenekleri"></div>
+                  <p id="odak-chat-status" role="status"></p>
+                  <p id="odak-chat-error" role="alert"></p>
+                  <label for="odak-chat-message">Çalışma planın</label>
+                  <div class="odak-chat-compose">
+                    <textarea id="odak-chat-message" rows="2" maxlength="600" autocomplete="off"
+                      aria-describedby="odak-chat-help odak-chat-error"></textarea>
+                    <button id="odak-chat-send" type="button">Gönder</button>
+                  </div>
+                  <p id="odak-chat-help">Kişisel bilgi yazma. Enter ile gönder, Shift+Enter ile yeni satır aç.</p>
+                  <section class="odak-chat-draft" aria-labelledby="odak-chat-draft-title">
+                    <h4 id="odak-chat-draft-title">Rezervasyon planın</h4>
+                    <dl id="odak-chat-summary"></dl>
+                    <p id="odak-chat-availability" role="status"></p>
+                    <div class="odak-chat-actions">
+                      <button id="odak-chat-transfer" type="button" hidden>Planı onayla ve devam et</button>
+                      <button id="odak-chat-edit" type="button" hidden>Bilgileri değiştir</button>
+                    </div>
+                  </section>
+                </section>
+              </template>
+              <fieldset class="rez-alanlar" aria-describedby="alan-hata rez-kisi-bilgi">
+                <legend>Alanını seç</legend>
+                <label class="rez-kat">
+                  <img src="assets/images/galeri/galeri-06.webp" alt="" width="1024" height="768">
+                  <span><input type="radio" name="alan" value="bahce" required aria-describedby="alan-hata"> <strong>Bahçe</strong><small>Açık ortak alan, toplam 15 kişi. Yalnızca kişi sayın kadar yer ayrılır.</small></span>
+                </label>
+                <label class="rez-kat">
+                  <img src="assets/images/urunler/g01-zemin-kat.webp" alt="" width="1024" height="768">
+                  <span><input type="radio" name="alan" value="zemin" required aria-describedby="alan-hata"> <strong>Kafe alanı</strong><small>İç mekânda ortak kullanım, toplam 30 kişi. Yalnızca kişi sayın kadar yer ayrılır.</small></span>
+                </label>
+                <label class="rez-kat">
+                  <img src="assets/images/urunler/g02-birinci-kat.webp" alt="" width="1024" height="768">
+                  <span><input type="radio" name="alan" value="toplanti" required aria-describedby="alan-hata"> <strong>Toplantı odaları</strong><small>Birinci katta 3 ayrı toplantı odası.</small></span>
+                </label>
+                <label class="rez-kat">
+                  <img src="assets/images/urunler/g02-birinci-kat.webp" alt="" width="1024" height="768">
+                  <span><input type="radio" name="alan" value="bir" required aria-describedby="alan-hata"> <strong>Grup masaları</strong><small>5 ortak masa, her biri 6 kişilik. Birlikte gelenler aynı masada kalır. Bireysel rezervasyon da yapılabilir.</small></span>
+                </label>
+                <label class="rez-kat">
+                  <img src="assets/images/urunler/g03-ikinci-kat.webp" alt="" width="1024" height="768">
+                  <span><input type="radio" name="alan" value="iki" required aria-describedby="alan-hata"> <strong>Sessiz çalışma alanı</strong><small>55 tek kişilik masa, yalnızca bireysel rezervasyon.</small></span>
+                </label>
+              </fieldset>
+              <p class="rez-hata" id="alan-hata"></p>
+              <p id="rez-kisi-bilgi" role="status"></p>
+            </section>
+            <section data-adim="1" aria-labelledby="zaman-baslik" hidden>
+              <h2 id="zaman-baslik" tabindex="-1">Zaman ve kişi sayısı</h2>
+              <p id="rez-zaman-notu">Saatler cihazının yerel saatine göredir. Simülasyon günün her saatine açıktır.</p>
+              <div class="rez-alan-izgara">
+                <div><label for="tarih">Tarih</label><input id="tarih" name="tarih" type="date" required aria-describedby="tarih-hata"><p class="rez-hata" id="tarih-hata"></p></div>
+                <div><label for="saat">Başlangıç saati</label><input id="saat" name="saat" type="time" required aria-describedby="saat-hata"><p class="rez-hata" id="saat-hata"></p></div>
+                <div><label for="sure">Çalışma süresi (saat)</label><input id="sure" name="sure" type="number" inputmode="decimal" required aria-describedby="sure-kural sure-hata"><p id="sure-kural"></p><p class="rez-hata" id="sure-hata"></p></div>
+                <div><label for="kisi">Kişi sayısı</label><input id="kisi" name="kisi" type="number" inputmode="numeric" required aria-describedby="kisi-kural kisi-hata"><p id="kisi-kural"></p><p class="rez-hata" id="kisi-hata"></p></div>
+              </div>
+              <p id="rez-uygunluk" role="status"></p>
+              <div id="rez-alternatif" class="rez-ornekler"></div>
+            </section>
+            <section data-adim="2" aria-labelledby="iletisim-baslik" hidden>
+              <h2 id="iletisim-baslik" tabindex="-1">İletişim bilgisi</h2>
+              <p id="rez-ai-contact-plan" class="rez-not" hidden></p>
+              <p id="rez-iletisim-notu">Denemek için örnek ad, telefon veya e-posta kullan. Bu bilgiler gönderilmez ve saklanmaz.</p>
+              <div class="rez-alan-izgara">
+                <div><label for="ad">Ad soyad</label><input id="ad" type="text" required maxlength="100" aria-describedby="ad-hata rez-katilimci-hata"><p class="rez-hata" id="ad-hata"></p></div>
+                <div><label for="ulasim">Telefon veya e-posta</label><input id="ulasim" type="text" required maxlength="120" aria-describedby="ulasim-hata rez-katilimci-hata"><p class="rez-hata" id="ulasim-hata"></p></div>
+              </div>
+              <div id="rez-katilimcilar"></div>
+              <p class="rez-hata" id="rez-katilimci-hata" role="status"></p>
+              <div id="rez-not-alani"><label for="not">Not (isteğe bağlı)</label>
+              <textarea id="not" maxlength="300" rows="3"></textarea></div>
+            </section>
+            <section data-adim="3" aria-labelledby="onizleme-baslik" hidden>
+              <h2 id="onizleme-baslik" tabindex="-1">Planı gözden geçir</h2>
+              <p id="rez-katilimci-ozet"></p>
+              <p id="rez-onizleme-notu">Özetteki alanı, zamanı ve örnek yer kodunu kontrol et. Gerekirse önceki adıma dönüp düzenleyebilirsin.</p>
+            </section>
+            <section data-adim="4" aria-labelledby="sonuc-baslik" hidden>
+              <h2 id="sonuc-baslik" tabindex="-1">Simülasyon sonucu</h2>
+              <p id="rez-ai-result" hidden></p>
+              <section id="rez-entry" aria-labelledby="rez-entry-title" hidden><h3 id="rez-entry-title">Giriş kartların</h3><div id="rez-entry-list"></div></section>
+              <p id="rez-sonuc-notu">Örnek çalışma planı özette gösteriliyor. Gerçek rezervasyon yapılmadı.</p>
+            </section>
+            <p id="rez-db-durum" class="rez-db-durum" role="status"></p>
+            <p id="rez-db-sure" hidden></p>
+            <p id="rez-db-referans" hidden></p>
+            <p id="rez-db-guncelleme" hidden></p>
+            <div class="rez-eylem">
+              <button id="rez-geri" type="button" hidden>Geri</button>
+              <button id="rez-aktar" type="button" hidden>Klasik forma aktar</button>
+              <button id="rez-ileri" type="submit">Devam et</button>
+              <button id="rez-db-yenile" type="button" hidden>Durumu güncelle</button>
+              <button id="rez-db-iptal" type="button" hidden>Yer ayırmayı iptal et</button>
+              <button id="rez-yeni" type="button" hidden>Yeni plan</button>
+            </div>
+          </form>
+        </div>
+        <aside class="rez-ozet" aria-labelledby="ozet-baslik">
+          <h2 id="ozet-baslik">Çalışma planı</h2>
+          <dl>
+            <div><dt>Alan</dt><dd data-ozet="alan">Seçilmedi</dd></div>
+            <div><dt>Başlangıç</dt><dd data-ozet="basla">Belirlenmedi</dd></div>
+            <div><dt>Bitiş</dt><dd data-ozet="bitis">Belirlenmedi</dd></div>
+            <div><dt>Süre</dt><dd data-ozet="sure">Belirlenmedi</dd></div>
+            <div><dt>Kişi</dt><dd data-ozet="kisi">Belirlenmedi</dd></div>
+            <div><dt>Örnek yer</dt><dd data-ozet="yer">Atanmadı</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="icerik footer-icerik">
+      <div class="footer-giris">
+        <div>
+          <h2 class="footer-slogan">Senin alanın. Senin ritmin.</h2>
+        </div>
+        <a class="footer-cta" href="rezervasyon.html">Rezervasyon Yap</a>
+      </div>
+      <div class="footer-bilgiler">
+        <div class="footer-marka">
+          <a class="footer-logo" href="index.html" aria-label="Odak 10,5 ana sayfa">
+            <img src="assets/images/logo-header.webp" alt="Odak 10,5 Kütüphane Kafe" width="1034" height="791" loading="lazy" decoding="async">
+          </a>
+          <p>Çalışma, odaklanma ve kahve deneyimini bir araya getiren kafe konsepti.</p>
+        </div>
+        <nav aria-labelledby="footer-sayfalar">
+          <h3 id="footer-sayfalar">Sayfalar</h3>
+          <ul role="list">
+            <li><a href="index.html">Ana Sayfa</a></li>
+            <li><a href="hakkimizda.html">Hakkımızda</a></li>
+            <li><a href="kesfet.html">Keşfet</a></li>
+            <li><a href="galeri.html">Galeri</a></li>
+            <li><a href="iletisim.html">İletişim</a></li>
+            <li><a href="rezervasyon.html">Rezervasyon Yap</a></li>
+            <li class="footer-crm"><a href="crm/">Personel / CRM</a></li>
+          </ul>
+        </nav>
+        <div>
+          <h3>Konum ve iletişim</h3>
+          <p>Bandırma, Balıkesir</p>
+          <p data-contact-address hidden></p>
+        </div>
+        <div>
+          <h3>Çalışma saatleri</h3>
+          <p class="footer-saat"><strong>7/24</strong> Her gün açık</p>
+        </div>
+      </div>
+      <div class="footer-alt">
+        <div>
+          <p>© Odak 10,5 · Üniversite ders projesi</p>
+          <p>Konsept görseller yapay zekâ desteğiyle hazırlanmıştır · Bandırma 7/24 Kütüphane &amp; Kafe.</p>
+        </div>
+        <a class="footer-yukari" href="#sayfa-basi" aria-label="Yukarı dön">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 19V5m-5 5 5-5 5 5"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

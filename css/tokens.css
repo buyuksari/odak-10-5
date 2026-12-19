@@ -1,0 +1,49 @@
+/* Marka değerleri ve ortak yerleşim ölçeği bu dosyada tanımlanır. */
+:root {
+  --renk-lacivert: #0f3d6e;
+  --renk-yesil: #1f5a48;
+  --renk-krem: #e6dec8;
+  --renk-antrasit: #333f4c;
+  --renk-turuncu: #ee5406;
+  --renk-hata: #8e2e0e;
+
+  --font-baslik: Fraunces, serif;
+  --font-govde: Manrope, sans-serif;
+  --agirlik-normal: 400;
+  --agirlik-orta: 500;
+  --agirlik-yari-kalin: 600;
+  --agirlik-baslik: 580;
+  --agirlik-italik: 540;
+  --boyut-govde: 1rem;
+  --boyut-baslik: clamp(2.125rem, 1.5rem + 3.5vw, 4.5rem);
+
+  --bosluk-1: 8px;
+  --bosluk-2: 16px;
+  --bosluk-3: 24px;
+  --bosluk-4: 32px;
+  --bosluk-6: 48px;
+  --bosluk-8: 64px;
+  --bosluk-12: 96px;
+  --kenar-boslugu: var(--bosluk-2);
+  --icerik-genisligi: 1200px;
+  --metin-genisligi: 58ch;
+  --dokunma-alani: 44px;
+  --ust-serit-yuksekligi: 5.25rem;
+  --logo-masaustu: 4.75rem;
+  --logo-mobil: 2.75rem;
+
+  --kose-kucuk: 4px;
+  --kose-orta: 8px;
+  --golge-hafif: 0 8px 24px color-mix(in srgb, var(--renk-antrasit) 12%, transparent);
+  --cizgi: 1px solid currentColor;
+  --odak: 2px solid currentColor;
+  --hareket-hizli: 160ms;
+  --hareket-normal: 240ms;
+  --hareket-egri: ease-out;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --kenar-boslugu: var(--bosluk-4);
+  }
+}

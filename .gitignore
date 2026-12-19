@@ -1,15 +1,70 @@
-node_modules
-dist
+# Sırlar ve yerel kimlik bilgileri
+.env
+.env.*
+!.env.example
+.envrc
+.npmrc
+.pypirc
+.netrc
+_netrc
+credentials
+credentials.*
+secrets
+secrets.*
+hosts.yml
+gh-config.yml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+
+# Yerel araçlar, bağımlılıklar ve önbellekler
+/.agents/
+/.codex/
+/.aws/
+/.vscode/
+/.idea/
+/node_modules/
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.cache/
+.npm/
+.pytest_cache/
+.taste-skill/
+.odak-setup-review/
+playwright-report/
+test-results/
+coverage/
+
+# Derleme çıktıları, günlükler ve geçici dosyalar
+/dist/
+/build/
+/out/
 *.log
-.env*
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+.remux-*
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-.claude/settings.local.json
+# Local Netlify folder
+.netlify
 
-# Playwright geçici görüntüleri
+# CRM (crm/ alt klasoru)
+crm/node_modules/
+crm/dist/
+crm/.playwright-mcp/
+crm/.impeccable/review/
+crm/.claude/settings.local.json
+crm/referans-katlar/
 .playwright-mcp/
-
-# Tasarım inceleme kareleri
-.impeccable/review/
-
-# Referans kat fotoğrafları (build dışı)
-referans-katlar/
