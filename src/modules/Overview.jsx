@@ -668,7 +668,7 @@ export default function Overview({ role, onNavigate, animate, onPeriodChange, on
   return (
     <div className="@container flex flex-col gap-4" data-report="overview">
       <div className="hidden items-center gap-3 print:flex">
-        <img src="/odak-logo.png" alt="Odak 10,5 Kütüphane & Kafe" className="h-12 w-auto object-contain" />
+        <img src={`${import.meta.env.BASE_URL}odak-logo.png`} alt="Odak 10,5 Kütüphane & Kafe" className="h-12 w-auto object-contain" />
         <div className="min-w-0">
           <p className="text-xl font-bold"><span className="font-marka">Odak 10,5</span> · Yönetici Raporu · {periodName(range).toLocaleUpperCase('tr-TR')}</p>
           <p className="text-xs">{summary}</p>

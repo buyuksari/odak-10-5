@@ -537,12 +537,11 @@ export default function App() {
     setAssistantOpen(false);
     setSearch({ open: false, host: undefined });
   };
-  const login = (user, remember) => {
+  const login = (user, remember, password) => {
     saveSession(user, remember);
     startSession(user);
     // Arka planda sunucu oturumu ve web rezervasyonları; sunucu yoksa sessizce atlanır.
-    const account = DEMO_ACCOUNTS.find((a) => a.email === user.email);
-    loginRemote(user.email, account?.password).then(() => syncWebReservations(store));
+    loginRemote(user.email, password).then(() => syncWebReservations(store));
   };
   const logout = () => { clearSession(); logoutRemote(); startSession(null); };
 

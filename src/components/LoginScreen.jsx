@@ -34,7 +34,7 @@ export default function LoginScreen({ dark, onToggleTheme, onLogin }) {
       return;
     }
     setError('');
-    onLogin(user, remember);
+    onLogin(user, remember, password);
   };
 
   const fill = (account) => {

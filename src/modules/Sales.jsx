@@ -471,7 +471,7 @@ function OrderDetail({ orderId, role, onNavigate }) {
           </div>
           <p className="ok-muted">
             {order.status === 'completed'
-              ? 'İptal ve tam iade, bağlı abonelik ve dolabı da kapatır.'
+              ? (canRefund ? 'İptal ve tam iade, bağlı abonelik ve dolabı da kapatır.' : 'İptal, bağlı abonelik ve dolabı da kapatır.')
               : 'Kısmi iadeli sipariş iptal edilemez; kalan tutar için Tam İade kullanın.'}
           </p>
         </>
