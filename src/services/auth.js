@@ -60,3 +60,19 @@ export function clearSession() {
 }
 
 export const defaultScreenForRole = (role) => DEMO_ACCOUNTS.find((a) => a.role === role)?.defaultScreen ?? 'overview';
+
+/** Sunucu oturumu (ana site köprüsü). Sunucu yoksa ya da hata verirse sessizce yok sayılır. */
+async function postRemote(path, body) {
+  try {
+    const response = await fetch(`../api/crm/${path}`, {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export const loginRemote = (email, password) => postRemote('login', { email, password });
+export const logoutRemote = () => postRemote('logout');

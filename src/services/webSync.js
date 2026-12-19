@@ -1,0 +1,161 @@
+/**
+ * Ana site (odak-10-5) web rezervasyonlarını CRM store'una aktaran köprü.
+ * Sunucu yoksa ya da hata verirse sessizce "bağlı değil" kalır; yerel sentetik mod bozulmaz.
+ */
+import { useSyncExternalStore } from 'react';
+import { resourceIds } from '../domain/constants.js';
+
+const API_URL = '../api/crm/reservations';
+const TIMEOUT_MS = 5000;
+const DISCONNECTED = Object.freeze({ connected: false, count: 0, latestDay: null });
+
+const range = (prefix, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${String(from + i).padStart(2, '0')}`);
+
+/** Web alanı -> CRM kaynağı. `n`, yer kodundaki sıra numarasıdır (B-03 -> 3). */
+const AREAS = {
+  bahce: { floor: 1, resourceType: 'masa', pool: () => range('ZK-M', 9, 12), pick: (pool, n) => pool[(n - 1) % pool.length] },
+  zemin: { floor: 1, resourceType: 'masa', pool: () => range('ZK-M', 1, 8), pick: (pool, n) => pool[(n - 1) % pool.length] },
+  toplanti: { floor: 2, resourceType: 'grup_odasi', pool: () => range('K1-O', 1, 4), pick: (pool, n) => pool[Math.min(n, 3) - 1] },
+  bir: { floor: 2, resourceType: 'deneme', pool: () => resourceIds(2, 'deneme'), pick: (pool, n) => pool[(n - 1) % pool.length] },
+  iki: { floor: 3, resourceType: 'masa', pool: () => resourceIds(3, 'masa'), pick: (pool, n) => pool[(n - 1) % pool.length] },
+};
+const PREFIX_AREA = { B: 'bahce', Z: 'zemin', T: 'toplanti', G: 'bir', S: 'iki' };
+
+const overlaps = (r, startMs, endMs) => Date.parse(r.startsAt) < endMs && Date.parse(r.endsAt) > startMs && r.status !== 'cancelled';
+
+/**
+ * Web alanı ve yer kodunu CRM kaynağına çevirir. Saat aralığında boş kaynak seçilir;
+ * hepsi doluysa yer kodundan türeyen deterministik kaynağa düşer. Eşleşmezse null.
+ */
+export function mapWebPlace(area, place, existingReservations, startsAt, endsAt) {
+  const code = String(place ?? '').toUpperCase();
+  const key = String(area ?? '').toLowerCase() in AREAS ? String(area).toLowerCase() : PREFIX_AREA[code[0]];
+  const target = AREAS[key];
+  if (!target) return null;
+  const n = Math.max(1, Number.parseInt(code.replace(/\D/g, ''), 10) || 1);
+  const pool = target.pool();
+  const start = Date.parse(startsAt);
+  const end = Date.parse(endsAt);
+  const busy = new Set(existingReservations.filter((r) => r.floor === target.floor && r.resourceType === target.resourceType && overlaps(r, start, end)).map((r) => r.resourceId));
+  const wanted = target.pick(pool, n);
+  // Birebir eşleşen kaynaklar (oda, 2. kat masası) önce denenir; sonra ilk boş kaynak.
+  const exact = key === 'toplanti' || (key === 'iki' && n <= 40);
+  const resourceId = (exact && !busy.has(wanted) ? wanted : pool.find((id) => !busy.has(id))) ?? wanted;
+  return { floor: target.floor, resourceType: target.resourceType, resourceId };
+}
+
+/** Saat dilimi yoksa İstanbul saati kabul edilir; çıktı her zaman `+03:00` ofsetlidir. */
+export function toIso(value) {
+  if (!value) return null;
+  const text = String(value).trim().replace(' ', 'T');
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(text);
+  const ms = Date.parse(hasZone ? text : `${text.length === 10 ? `${text}T00:00:00` : text}+03:00`);
+  if (Number.isNaN(ms)) return null;
+  return `${new Date(ms + 3 * 3_600_000).toISOString().slice(0, 19)}+03:00`;
+}
+
+const digits = (v) => String(v ?? '').replace(/\D/g, '').slice(-10);
+const WEB_STATUS = { pending: 'confirmed', confirmed: 'confirmed', cancelled: 'cancelled', expired: 'cancelled' };
+
+/** Aynı kişiyi telefon (son 10 hane) ya da e-posta ile bulur. */
+function findCustomer(customers, channel, value) {
+  if (channel === 'email') {
+    const mail = String(value ?? '').trim().toLowerCase();
+    return mail ? customers.find((c) => c.email?.toLowerCase() === mail) : undefined;
+  }
+  const phone = digits(value);
+  return phone.length >= 7 ? customers.find((c) => digits(c.phone) === phone) : undefined;
+}
+
+const shortId = (reference) => String(reference).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase();
+
+/** Tek bir web kaydını `{ customers, reservations }` listelerine uygular; değişiklik yoksa aynı diziyi döndürür. */
+function applyOne(r, customers, reservations) {
+  const key = `WEB-${r.reference}`;
+  const status = WEB_STATUS[r.status];
+  const existing = reservations.find((x) => x.idempotencyKey === key);
+  if (existing) {
+    // Yerelde tamamlanan / gelmedi işaretlenen kayıt web durumuyla ezilmez.
+    if (!status || status === existing.status || !['confirmed', 'cancelled'].includes(existing.status)) return { customers, reservations, added: 0 };
+    return { customers, reservations: reservations.map((x) => (x === existing ? { ...x, status } : x)), added: 0 };
+  }
+
+  const startsAt = toIso(r.starts_at ?? r.startsAt ?? (r.date && `${r.date}T${r.start_time ?? r.start ?? '00:00'}`));
+  const endsAt = toIso(r.ends_at ?? r.endsAt ?? (r.date && `${r.date}T${r.end_time ?? r.end ?? '23:59'}`));
+  const slot = startsAt && endsAt && Date.parse(endsAt) > Date.parse(startsAt) && status && mapWebPlace(r.area, r.place, reservations, startsAt, endsAt);
+  if (!slot) return { customers, reservations, added: 0 };
+
+  let customer = findCustomer(customers, r.channel, r.contact_value);
+  let nextCustomers = customers;
+  if (!customer) {
+    const createdAt = toIso(r.created_at ?? r.createdAt);
+    customer = {
+      customerId: `CUS-W${shortId(r.reference)}`,
+      fullName: String(r.full_name ?? 'Web Müşterisi').trim() || 'Web Müşterisi',
+      phone: r.channel === 'phone' ? String(r.contact_value ?? '') : '',
+      email: r.channel === 'email' ? String(r.contact_value ?? '').trim() : '',
+      channel: 'Web',
+      status: 'active',
+      // Kayıt, rezervasyon başlangıcından geç olamaz.
+      createdAt: createdAt && Date.parse(createdAt) < Date.parse(startsAt) ? createdAt : startsAt,
+    };
+    nextCustomers = [...customers, customer];
+  }
+  const reservation = {
+    reservationId: `RSV-W${shortId(r.reference)}`,
+    customerId: customer.customerId,
+    ...slot,
+    startsAt, endsAt, status, channel: 'Web', idempotencyKey: key,
+  };
+  return { customers: nextCustomers, reservations: [...reservations, reservation], added: 1 };
+}
+
+let current = { ...DISCONNECTED, syncing: false, syncedAt: null };
+const listeners = new Set();
+const publish = (patch) => {
+  current = { ...current, ...patch };
+  listeners.forEach((l) => l());
+};
+
+/** Sunucudan web rezervasyonlarını çekip store'a idempotent işler. Asla hata fırlatmaz. */
+export async function syncWebReservations(store) {
+  publish({ syncing: true });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let result = { ...DISCONNECTED, added: 0, syncedAt: new Date().toISOString() };
+  try {
+    const response = await fetch(API_URL, { credentials: 'include', signal: controller.signal });
+    const body = response.ok ? await response.json() : null;
+    if (body?.ok === true && Array.isArray(body.reservations)) {
+      const records = body.reservations.filter((r) => r?.reference);
+      let state = store.getState();
+      let acc = { customers: state.Customers, reservations: state.Reservations, added: 0 };
+      for (const r of records) {
+        const next = applyOne(r, acc.customers, acc.reservations);
+        acc = { ...next, added: acc.added + next.added };
+      }
+      if (acc.customers !== state.Customers || acc.reservations !== state.Reservations) {
+        store.commit({ Customers: acc.customers, Reservations: acc.reservations });
+      }
+      const days = records.map((r) => toIso(r.starts_at ?? r.startsAt ?? (r.date && `${r.date}T00:00`))?.slice(0, 10)).filter(Boolean).sort();
+      result = { connected: true, count: records.length, added: acc.added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt };
+    }
+  } catch {
+    // Ağ hatası, zaman aşımı ya da bozuk yanıt: yerel mod sessizce sürer.
+  } finally {
+    clearTimeout(timer);
+  }
+  publish({ ...result, syncing: false });
+  return result;
+}
+
+const subscribe = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+/** Ekranlar için canlı durum ve elle yenileme. */
+export function useWebSync(store) {
+  const status = useSyncExternalStore(subscribe, () => current);
+  return { ...status, refresh: () => syncWebReservations(store) };
+}

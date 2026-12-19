@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ROLES, can, screenAccess } from './domain/roles.js';
-import { clearSession, defaultScreenForRole, readSession, saveSession } from './services/auth.js';
+import { DEMO_ACCOUNTS, clearSession, defaultScreenForRole, loginRemote, logoutRemote, readSession, saveSession } from './services/auth.js';
+import { syncWebReservations } from './services/webSync.js';
 import { CustomerAvatar } from './components/CustomerAvatar.jsx';
 import { EmptyState } from './components/EmptyState.jsx';
 import { ErrorBoundary } from './components/ErrorBanner.jsx';
@@ -14,7 +15,7 @@ import { StatusBadge } from './components/StatusBadge.jsx';
 import { lower } from './components/format.js';
 import { maskCustomerForRole } from './domain/rules.js';
 import { useStore } from './services/useStore.js';
-import { isSaveFailing } from './services/store.js';
+import { isSaveFailing, store } from './services/store.js';
 import { appNow } from './services/clock.js';
 import { FLOORS, LOCKER_IDS, floorTitle, resourceIds } from './domain/constants.js';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -536,8 +537,19 @@ export default function App() {
     setAssistantOpen(false);
     setSearch({ open: false, host: undefined });
   };
-  const login = (user, remember) => { saveSession(user, remember); startSession(user); };
-  const logout = () => { clearSession(); startSession(null); };
+  const login = (user, remember) => {
+    saveSession(user, remember);
+    startSession(user);
+    // Arka planda sunucu oturumu ve web rezervasyonları; sunucu yoksa sessizce atlanır.
+    const account = DEMO_ACCOUNTS.find((a) => a.email === user.email);
+    loginRemote(user.email, account?.password).then(() => syncWebReservations(store));
+  };
+  const logout = () => { clearSession(); logoutRemote(); startSession(null); };
+
+  // Kayıtlı oturumla açılışta da web kayıtları çekilir.
+  useEffect(() => {
+    if (readSession()) syncWebReservations(store);
+  }, []);
 
   const go = (id, nextFocus = null) => {
     setScreenId(id);

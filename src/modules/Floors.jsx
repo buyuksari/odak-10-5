@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react';
-import { Coffee, Headphones, Lock, LockOpen, Plus, Users } from 'lucide-react';
+import { Coffee, Globe, Headphones, Lock, LockOpen, Plus, RefreshCw, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -19,6 +19,8 @@ import { Tabs } from '../components/Tabs.jsx';
 import { fmtDate, fmtDateTime, lower } from '../components/format.js';
 import { useAction } from '../components/useAction.jsx';
 import { useStore } from '../services/useStore.js';
+import { store } from '../services/store.js';
+import { useWebSync } from '../services/webSync.js';
 import { assignLocker, createReservation, newIdempotencyKey, releaseLocker, transitionReservation } from '../services/crmActions.js';
 import { appNow } from '../services/clock.js';
 import { maskCustomerForRole } from '../domain/rules.js';
@@ -711,15 +713,35 @@ export default function Floors({ role, onNavigate, animate }) {
   const [floor, setFloor] = useState(0);
   const [tab, setTab] = useState('reservations');
   const [request, setRequest] = useState(null);
+  const web = useWebSync(store);
+  // Canlı web rezervasyonları veri döneminin ötesine (2027) sarkabilir: bugünün +30 günü de seçilebilir.
+  const maxDay = [DATA_PERIOD.end.slice(0, 10), new Date(Date.parse(appNow()) + 30 * 24 * HOUR).toISOString().slice(0, 10)].sort().at(-1);
   return (
     <div className="ok-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">Kat doluluğu, grup odaları ve şifreli dolaplar.</p>
-        <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Gün
-          <Input type="date" className="h-9 w-40 rounded-md border border-input bg-card py-0 text-foreground" value={day}
-            min={DATA_PERIOD.start.slice(0, 10)} max={DATA_PERIOD.end.slice(0, 10)}
-            onChange={(e) => e.target.value && setDay(e.target.value)} />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {web.connected && (
+            <span className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 py-1 pl-2.5 pr-1 text-xs font-semibold backdrop-blur-sm" role="status">
+              <span className="size-1.5 rounded-full bg-yesil" aria-hidden="true" />
+              Web bağlı · {web.count.toLocaleString('tr-TR')} kayıt
+              {web.latestDay && web.latestDay !== day && (
+                <button type="button" className="ok-link text-xs" onClick={() => setDay(web.latestDay)}>
+                  <Globe className="mr-1 inline size-3" aria-hidden="true" />Son web kaydına git
+                </button>
+              )}
+              <button type="button" onClick={web.refresh} disabled={web.syncing} aria-label="Web rezervasyonlarını yenile" title="Yenile"
+                className="grid size-6 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground disabled:cursor-wait">
+                <RefreshCw className={cn('size-3.5', web.syncing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
+              </button>
+            </span>
+          )}
+          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">Gün
+            <Input type="date" className="h-9 w-40 rounded-md border border-input bg-card py-0 text-foreground" value={day}
+              min={DATA_PERIOD.start.slice(0, 10)} max={maxDay}
+              onChange={(e) => e.target.value && setDay(e.target.value)} />
+          </label>
+        </div>
       </div>
       <Building day={day} selected={floor} onSelect={setFloor}
         onPickResource={can(role, 'writeOperations') ? (resource) => {
