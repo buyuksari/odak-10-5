@@ -174,4 +174,41 @@ if (hikaye && hikayeHareketi.matches && 'IntersectionObserver' in window) {
   hikaye.querySelectorAll('.hikaye-gorsel, .hikaye-metin').forEach((oge) => hikayeGozlemcisi.observe(oge));
 }
 
+// Personel / CRM bağlantısı: /crm/ yüklenirken ekran donmuş görünmesin diye anında bir geçiş örtüsü gösterilir.
+const crmBaglantilari = document.querySelectorAll('.footer-crm a, a[href="crm/"]');
+
+if (crmBaglantilari.length) {
+  let orttu = null;
+  let yedekZamanlayici = 0;
+
+  function orttuyuKaldir() {
+    clearTimeout(yedekZamanlayici);
+    orttu?.remove();
+    orttu = null;
+  }
+
+  function orttuyuGoster() {
+    if (orttu) return;
+    orttu = document.createElement('div');
+    orttu.className = 'crm-orttu';
+    orttu.setAttribute('role', 'status');
+    orttu.innerHTML = '<span class="crm-orttu-halka" aria-hidden="true"></span><p>Odak 10,5 · Personel Portalı açılıyor…</p>';
+    document.body.append(orttu);
+    // Gezinme iptal edilirse (Esc, ağ hatası) örtü sayfayı kilitli bırakmasın.
+    yedekZamanlayici = setTimeout(orttuyuKaldir, 15000);
+  }
+
+  for (const baglanti of crmBaglantilari) {
+    baglanti.addEventListener('click', (olay) => {
+      const yeniSekme = olay.ctrlKey || olay.metaKey || olay.shiftKey || olay.altKey || olay.button !== 0
+        || (baglanti.target && baglanti.target !== '_self') || baglanti.hasAttribute('download');
+      if (olay.defaultPrevented || yeniSekme) return;
+      orttuyuGoster();
+    });
+  }
+
+  // Geri tuşuyla dönüşte sayfa bfcache'ten gelir; örtü DOM'da kalmış olabilir.
+  window.addEventListener('pageshow', orttuyuKaldir);
+}
+
 if (document.querySelector('[data-contact-address]')) import('./contact-settings.js');
