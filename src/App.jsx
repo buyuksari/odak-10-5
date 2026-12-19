@@ -2,10 +2,11 @@ import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState
 import { flushSync } from 'react-dom';
 import {
   Building2, ChevronRight, Database, LayoutDashboard, LifeBuoy, Lock, Megaphone, Menu, Moon,
-  Printer, ReceiptText, Search, Settings, Sparkles, Sun, UserRound, Users,
+  LogOut, Printer, ReceiptText, Search, Settings, Sparkles, Sun, Users,
 } from 'lucide-react';
 import { LayoutGroup, MotionConfig, motion } from 'motion/react';
-import { ROLES, ROLE_LIST, can, screenAccess } from './domain/roles.js';
+import { ROLES, can, screenAccess } from './domain/roles.js';
+import { clearSession, defaultScreenForRole, readSession, saveSession } from './services/auth.js';
 import { CustomerAvatar } from './components/CustomerAvatar.jsx';
 import { EmptyState } from './components/EmptyState.jsx';
 import { ErrorBoundary } from './components/ErrorBanner.jsx';
@@ -32,6 +33,8 @@ const Admin = lazy(() => import('./modules/Admin.jsx'));
 // Ana parçayı 500 kB altında tutar; hemen indirilir ama ilk çizimi bekletmez.
 const OdakAssistant = lazy(() => import('./components/OdakAssistant.jsx').then((m) => ({ default: m.OdakAssistant })));
 const AnimatedNumber = lazy(() => import('./components/AnimatedNumber.jsx'));
+
+const LoginScreen = lazy(() => import('./components/LoginScreen.jsx'));
 // cmdk de ana parçanın dışında kalır; kabuk çizilince önceden indirilir. React.lazy kullanılmaz:
 // Suspense gecikmesi, Ctrl+K'nin hemen ardından yazılan harfleri yutardı.
 const loadCommand = () => import('@/components/ui/command');
@@ -52,7 +55,7 @@ const GROUPS = [
   { title: 'BÜYÜME & SİSTEM', ids: ['marketing', 'admin'] },
 ];
 
-const ROLE_SHORT = { [ROLES.ADMIN]: 'Yönetici', [ROLES.OPS]: 'Resepsiyon', [ROLES.SUPPORT]: 'Destek', [ROLES.MARKETING]: 'Pazarlama' };
+const initials = (name) => name.split(' ').map((w) => w[0]).join('');
 
 const THEME_KEY = 'odak-crm:theme';
 const DESKTOP = '(min-width: 960px)';
@@ -68,7 +71,7 @@ function readTheme() {
 
 /** Dekoratif (alt=""): marka adı yanında yazılı. Fildişi rozet iki temada da amblemi okunur tutar. */
 function Emblem() {
-  return <img src="/odak-mark.png" alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg bg-[#faf7f0] object-contain p-0.5 ring-1 ring-border" />;
+  return <img src={`${import.meta.env.BASE_URL}odak-mark.png`} alt="" width="32" height="32" className="size-8 shrink-0 rounded-lg bg-[#faf7f0] object-contain p-0.5 ring-1 ring-border" />;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
@@ -236,7 +239,7 @@ function ThemeButton({ dark, onToggle }) {
 }
 
 /** Sol panelin içeriği; masaüstünde yüzen panelde, mobilde Sheet çekmecesinde. */
-function RailContent({ items, activeId, role, pulse, shares, dark, onToggleTheme, onGo, onSearch, onAssistant, onRole }) {
+function RailContent({ items, activeId, role, session, pulse, shares, dark, onToggleTheme, onGo, onSearch, onAssistant, onLogout }) {
   return (
     <LayoutGroup>
       <div className="flex shrink-0 items-center gap-2.5 px-3 pb-2 pt-3">
@@ -300,18 +303,19 @@ function RailContent({ items, activeId, role, pulse, shares, dark, onToggleTheme
           Odak Asistanı
           <kbd className="ml-auto text-muted-foreground">Alt+A</kbd>
         </button>
-        <div className="grid grid-cols-2 gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Rol seçici">
-          {ROLE_LIST.map((r) => (
-            <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === role} onClick={() => onRole(r)}
-              className="relative h-7 min-w-0 cursor-pointer rounded-md text-[11.5px] font-semibold text-muted-foreground hover:text-foreground aria-pressed:font-bold aria-pressed:text-foreground">
-              {r === role && (
-                <motion.span layoutId="active-role" transition={{ duration: 0.16, ease: EASE_OUT }} aria-hidden="true"
-                  className="absolute inset-0 rounded-md bg-card shadow-sm dark:bg-white/12" />
-              )}
-              <span className="relative">{ROLE_SHORT[r]}</span>
-            </button>
-          ))}
+        <div className="flex items-center gap-2.5 rounded-lg bg-foreground/6 p-2">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground" aria-hidden="true">{initials(session?.name ?? ' ')}</span>
+          <span className="grid min-w-0 flex-1 leading-4">
+            <strong className="truncate text-[13px] font-bold">{session?.name}</strong>
+            <span className="truncate text-[11px] font-medium text-muted-foreground">{role}</span>
+          </span>
+          <button type="button" className={ICON_BUTTON} onClick={onLogout} aria-label="Çıkış Yap">
+            <LogOut className="size-4" aria-hidden="true" />
+          </button>
         </div>
+        <a href="../" className="text-center text-[11px] text-muted-foreground! no-underline! hover:underline!">
+          ← Ana site
+        </a>
         <DataStatus count={pulse.customers} onOpen={can(role, 'manageSystem') ? () => onGo('admin') : null} />
       </div>
     </LayoutGroup>
@@ -431,8 +435,9 @@ function useChartAnimation() {
 
 export default function App() {
   const chartAnimation = useChartAnimation();
-  const [role, setRole] = useState(ROLES.ADMIN);
-  const [screenId, setScreenId] = useState('overview');
+  const [session, setSession] = useState(readSession);
+  const role = session?.role ?? ROLES.ADMIN;
+  const [screenId, setScreenId] = useState(() => defaultScreenForRole(readSession()?.role));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [focus, setFocus] = useState(null);
   const [theme, setTheme] = useState(readTheme);
@@ -523,12 +528,16 @@ export default function App() {
     }
   };
 
-  const changeRole = (next) => {
-    setRole(next);
-    closeSearch();
+  const startSession = (user) => {
+    setSession(user);
+    setScreenId(defaultScreenForRole(user?.role));
     setFocus(null);
-    if (screenId === 'admin' && !can(next, 'manageSystem')) setScreenId('overview');
+    setDrawerOpen(false);
+    setAssistantOpen(false);
+    setSearch({ open: false, host: undefined });
   };
+  const login = (user, remember) => { saveSession(user, remember); startSession(user); };
+  const logout = () => { clearSession(); startSession(null); };
 
   const go = (id, nextFocus = null) => {
     setScreenId(id);
@@ -557,17 +566,25 @@ export default function App() {
       run: () => { closeSearch(); toggleTheme(); } },
     // Açık bir yerel <dialog> asistan panelinin üstünde kalacağından o sırada sunulmaz.
     !search.host && { id: 'assistant', label: 'Odak Asistanı’nı aç', icon: Sparkles, run: openAssistant },
-    ...ROLE_LIST.filter((r) => r !== role).map((r) => (
-      { id: `role-${r}`, label: `Rol değiştir: ${ROLE_SHORT[r]}`, icon: UserRound, run: () => { dismissSearch(); changeRole(r); } }
-    )),
+    { id: 'logout', label: 'Oturumu kapat', icon: LogOut, run: () => { dismissSearch(); logout(); } },
     screenAccess(role, 'overview') && { id: 'print', label: 'Yönetici Raporu Yazdır / PDF', icon: Printer,
       run: () => { dismissSearch(); if (screen.id !== 'overview') go('overview'); setPrintPending(true); } },
   ].filter(Boolean);
 
   const rail = (
-    <RailContent items={visible} activeId={screen.id} role={role} pulse={pulse} shares={shares} dark={dark} onToggleTheme={toggleTheme} onGo={go}
-      onSearch={canSearch ? openSearch : null} onAssistant={openAssistant} onRole={changeRole} />
+    <RailContent items={visible} activeId={screen.id} role={role} session={session} pulse={pulse} shares={shares} dark={dark} onToggleTheme={toggleTheme} onGo={go}
+      onSearch={canSearch ? openSearch : null} onAssistant={openAssistant} onLogout={logout} />
   );
+
+  if (!session) {
+    return (
+      <div className="odak-crm" data-theme={theme}>
+        <Suspense fallback={null}>
+          <LoginScreen dark={dark} onToggleTheme={toggleTheme} onLogin={login} />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -625,7 +642,7 @@ export default function App() {
                     <EmptyState
                       icon={Lock}
                       title="Bu ekran rolünüze kapalı"
-                      description={`${role} rolü ${screen.label} ekranını görüntüleyemez. Rol seçiciden yetkili bir role geçebilirsiniz.`}
+                      description={`${role} rolü ${screen.label} ekranını görüntüleyemez. Yetkili bir hesapla giriş yapabilirsiniz.`}
                     />
                   )}
                 </motion.div>

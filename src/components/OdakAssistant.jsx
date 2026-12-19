@@ -204,7 +204,7 @@ function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo })
   return (
     <>
       <header className="flex items-start gap-3 border-b border-border bg-card px-4 py-3">
-        <img src="/odak-mark.png" alt="" width="44" height="44" className="size-11 shrink-0 rounded-xl border border-border bg-[#faf7f0] object-contain p-0.5" />
+        <img src={`${import.meta.env.BASE_URL}odak-mark.png`} alt="" width="44" height="44" className="size-11 shrink-0 rounded-xl border border-border bg-[#faf7f0] object-contain p-0.5" />
         <div className="grid min-w-0 flex-1 gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <SheetTitle className="flex items-center gap-1.5 font-marka text-lg font-semibold leading-6">
