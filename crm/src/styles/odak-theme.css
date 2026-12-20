@@ -533,3 +533,10 @@
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
+
+/* Mobil taşma güvencesi ve select hizası */
+.odak-crm.ok-shell, .odak-crm .ok-content { min-width: 0; max-width: 100%; }
+.odak-crm.ok-shell { overflow-x: clip; }
+.odak-crm .ok-content { overflow-x: clip; }
+.odak-crm .ok-content :where(.overflow-x-auto) { max-width: 100%; }
+.odak-crm select { height: 36px; line-height: 1.2; box-sizing: border-box; padding-block: 0; vertical-align: middle; }

@@ -517,7 +517,8 @@ export default function App() {
   const [period, setPeriod] = useState(null);
   const shares = useFloorShares(data, period);
 
-  const visible = SCREENS.filter((s) => screenAccess(role, s.id) && (s.id !== 'admin' || can(role, 'manageSystem')));
+  const visible = SCREENS.filter((s) => screenAccess(role, s.id) && (s.id !== 'admin' || can(role, 'manageSystem')))
+    .map((s) => (s.id === 'overview' && !can(role, 'viewFinance') ? { ...s, label: 'Genel Bakış' } : s));
   const screen = visible.find((s) => s.id === screenId) ?? visible[0];
   const access = screenAccess(role, screen.id);
   const canSearch = Boolean(screenAccess(role, 'customers'));

@@ -84,6 +84,12 @@ const RESULT_COLUMNS = [
 
 const STATUS_LABEL = (r) => <StatusBadge status={r.label} />;
 
+const TABLE_LABEL = {
+  Customers: 'Müşteriler', Products: 'Ürünler', Orders: 'Siparişler', OrderItems: 'Sipariş Kalemleri', Memberships: 'Abonelikler',
+  Reservations: 'Rezervasyonlar', LockerAssignments: 'Dolap Atamaları', Interactions: 'Etkileşimler', Tickets: 'Destek Kayıtları',
+  Campaigns: 'Kampanyalar', CampaignEvents: 'Kampanya Olayları', Consents: 'KVKK İzinleri', ConsentHistory: 'İzin Geçmişi', AuditLogs: 'Denetim Günlüğü',
+};
+
 function ProfileCard({ title, label, rows, render }) {
   const columns = [
     { key: 'label', label, render },
@@ -151,7 +157,7 @@ function DataQuality() {
         <ProfileCard title="Kategori dağılımı (sipariş kalemi)" label="Kategori" rows={profile.categories} />
         <ProfileCard title="Sipariş durumu" label="Durum" rows={profile.orderStatus} render={STATUS_LABEL} />
         <ProfileCard title="Rezervasyon durumu" label="Durum" rows={profile.reservationStatus} render={STATUS_LABEL} />
-        <ProfileCard title="Kayıt adetleri" label="Tablo" rows={profile.tables} />
+        <ProfileCard title="Kayıt adetleri" label="Tablo" rows={profile.tables} render={(r) => TABLE_LABEL[r.label] ?? r.label} />
       </div>
     </>
   );

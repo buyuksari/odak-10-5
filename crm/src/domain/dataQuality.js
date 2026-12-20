@@ -82,14 +82,14 @@ const TESTS = [
       return !(String(c.fullName ?? '').trim().split(/\s+/).length >= 2 && /^500000\d{4}$/.test(c.phone)
         && /^[a-z0-9._-]+@ornek\.invalid$/.test(c.email));
     }).map((c) => c.customerId);
-    return check(bad, '≥800 müşteri, geçerli kimlik ve iletişim', `${customers.length} müşteri, ${bad.length} geçersiz`,
+    return check(bad, '≥800 müşteri, geçerli kimlik ve iletişim', `${customers.length.toLocaleString('tr-TR')} müşteri, ${bad.length.toLocaleString('tr-TR')} geçersiz`,
       customers[0]?.fullName, customers.length >= 800);
   }],
   ['Sipariş ve rezervasyon hacmi', (data) => {
     const o = rowsOf(data, 'Orders').length;
     const r = rowsOf(data, 'Reservations').length;
     const ok = o >= 2250 && o <= 2750 && r >= 1080 && r <= 1320;
-    return { ok, expected: 'Sipariş 2.250–2.750, rezervasyon 1.080–1.320', actual: `${o} sipariş, ${r} rezervasyon`, sample: '—' };
+    return { ok, expected: 'Sipariş 2.250–2.750, rezervasyon 1.080–1.320', actual: `${o.toLocaleString('tr-TR')} sipariş, ${r.toLocaleString('tr-TR')} rezervasyon`, sample: '—' };
   }],
   ['14 tabloda kayıt benzersizliği', (data) => {
     const tables = Object.keys(SCHEMA);
@@ -97,11 +97,11 @@ const TESTS = [
     const empty = tables.filter((name) => !rowsOf(data, name).length).map((name) => `${name} boş`);
     return check([...empty, ...bad], '14 dolu tablo, tekrar eden kayıt = 0', `${tables.length - empty.length} dolu tablo, ${bad.length} tekrar`, 'ORD-00001');
   }],
-  ['Şema uyumu (validateRecord)', (data) => {
+  ['Şema uyumu', (data) => {
     const bad = Object.keys(SCHEMA).flatMap((name) => rowsOf(data, name).flatMap((r) => validateRecord(name, r)));
     return check(bad, 'Şema hatası = 0', `${bad.length} hata`, 'Tüm kayıtlar geçerli');
   }],
-  ['FK bütünlüğü', (data) => {
+  ['İlişkisel bağ bütünlüğü', (data) => {
     const keys = Object.fromEntries(Object.entries(SCHEMA).map(([name, def]) => [name, new Set(rowsOf(data, name).map((r) => r[def.pk]))]));
     let links = 0;
     const bad = [];
@@ -120,9 +120,9 @@ const TESTS = [
       links += 1;
       if (!keys[log.entity]?.has(log.entityId)) bad.push(`${log.logId}→${log.entity}:${log.entityId}`);
     }
-    return check(bad, 'Kopuk referans = 0', `${links} bağ, ${bad.length} kopuk`, 'OrderItems.orderId → Orders');
+    return check(bad, 'Kopuk referans = 0', `${links.toLocaleString('tr-TR')} bağ, ${bad.length.toLocaleString('tr-TR')} kopuk`, 'Sipariş kalemleri → Siparişler');
   }],
-  ['ISO 8601 offset ve tarih sınırı', (data) => {
+  ['Tarih biçimi ve dönem sınırı', (data) => {
     const bad = [];
     let count = 0;
     const inspect = (label, value, upper) => {
@@ -137,7 +137,7 @@ const TESTS = [
         for (const r of row.refunds ?? []) inspect('Orders.refunds.at', r.at, END);
       }
     }
-    return check(bad, '01.01–31.12.2026 (+03:00); abonelik/dolap başlangıcı en çok +30, bitişi +60 gün', `${count} tarih, ${bad.length} ihlal`, DATA_PERIOD.start);
+    return check(bad, '01.01–31.12.2026 (+03:00); abonelik/dolap başlangıcı en çok +30, bitişi +60 gün', `${count.toLocaleString('tr-TR')} tarih, ${bad.length.toLocaleString('tr-TR')} ihlal`, DATA_PERIOD.start);
   }],
   ['Kronolojik sıra', (data) => {
     const born = new Map(rowsOf(data, 'Customers').map((c) => [c.customerId, t(c.createdAt)]));
@@ -163,7 +163,7 @@ const TESTS = [
     });
     rowsOf(data, 'Interactions').forEach((x) => after(x.interactionId, x, 'occurredAt'));
     rowsOf(data, 'CampaignEvents').forEach((x) => after(x.eventId, x, 'occurredAt'));
-    return check(bad, 'Sıra ihlali = 0', null, 'endsAt > startsAt, resolvedAt ≥ openedAt');
+    return check(bad, 'Sıra ihlali = 0', null, 'Bitiş > başlangıç, çözüm ≥ açılış');
   }],
   ['Negatif miktar / geçersiz fiyat / negatif net yok', (data) => {
     const price = (v) => Number.isInteger(v) && v > 0;
@@ -210,11 +210,11 @@ const TESTS = [
     return {
       ok,
       expected: 'İptal %3–6; Ort. sipariş 50–2.000 TL',
-      actual: rate === null || aov === null ? '—' : `İptal %${(rate * 100).toFixed(1)}; Ort. sipariş ${formatTL(Math.round(aov))}`,
+      actual: rate === null || aov === null ? '—' : `İptal %${(rate * 100).toFixed(1).replace('.', ',')}; Ort. sipariş ${formatTL(Math.round(aov))}`,
       sample: `${valid.length} geçerli sipariş`,
     };
   }],
-  ['Dedup (çift telefon / e-posta)', (data) => {
+  ['Tekil iletişim (çift telefon / e-posta)', (data) => {
     const customers = rowsOf(data, 'Customers');
     const bad = [
       ...duplicates(customers.map((c) => normalizePhone(c.phone)).filter(Boolean)),
@@ -222,13 +222,13 @@ const TESTS = [
     ];
     return check(bad, 'Çift kayıt = 0', `${bad.length} çift`, 'Telefon 10 haneye, e-posta küçük harfe indirgenir');
   }],
-  ['idempotencyKey benzersizliği', (data) => {
+  ['İşlem anahtarı benzersizliği', (data) => {
     const keys = (tables) => tables.flatMap((name) => rowsOf(data, name).map((r) => r.idempotencyKey));
     // AuditLogs kaynak işlemin anahtarını taşır; kendi içinde ayrıca denetlenir.
     const source = keys(['Orders', 'Reservations', 'ConsentHistory']);
     const logs = keys(['AuditLogs']).filter(Boolean);
     const bad = [...duplicates(source), ...duplicates(logs), ...source.filter((k) => !k).map(() => 'boş anahtar')];
-    return check(bad, 'Tekrar veya boş anahtar = 0', `${source.length + logs.length} anahtar, ${bad.length} ihlal`, source[0]);
+    return check(bad, 'Tekrar veya boş anahtar = 0', `${(source.length + logs.length).toLocaleString('tr-TR')} anahtar, ${bad.length.toLocaleString('tr-TR')} ihlal`, source[0]);
   }],
   ['Rezervasyon saat çakışması', (data) => {
     const blocking = rowsOf(data, 'Reservations').filter((r) => r.status === 'confirmed' || r.status === 'completed');
@@ -259,8 +259,8 @@ const TESTS = [
       .filter((l) => l.entity === 'Tickets' && l.details?.from === 'resolved' && l.details?.to === 'closed').map((l) => l.entityId));
     const invented = rowsOf(data, 'Tickets').filter((x) => x.satisfactionScore !== undefined && x.satisfactionScore !== null
       && !((x.status === 'resolved' || closedAfterResolve.has(x.ticketId)) && x.resolvedAt && x.satisfactionScore >= 1 && x.satisfactionScore <= 5)).map((x) => `${x.ticketId} geçersiz puan`);
-    return check([...unpermitted, ...unlogged, ...invented], 'İzinsiz sent = 0; her izin tarihçede; uydurma puan yok',
-      `${sent.length} gönderim: ${unpermitted.length} izinsiz, ${unlogged.length} tarihçesiz, ${invented.length} geçersiz puan`,
+    return check([...unpermitted, ...unlogged, ...invented], 'İzinsiz gönderim = 0; her izin tarihçede; uydurma puan yok',
+      `${sent.length.toLocaleString('tr-TR')} gönderim: ${unpermitted.length} izinsiz, ${unlogged.length} tarihçesiz, ${invented.length} geçersiz puan`,
       sent[0]?.eventId ?? '—', sent.length > 0);
   }],
   ['Veri tutarlılığı kontrolü', () => {

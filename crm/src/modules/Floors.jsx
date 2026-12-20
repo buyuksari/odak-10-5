@@ -126,7 +126,7 @@ function RecentReservationsFeed({ role, onNavigate, onShowAll }) {
   };
 
   return (
-    <section className="ok-card gap-2.5 py-3 print:hidden" aria-label="Son gelen rezervasyonlar">
+    <section className="ok-card min-w-0 max-w-full gap-2.5 py-3 print:hidden" aria-label="Son gelen rezervasyonlar">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="relative flex size-2" aria-hidden="true">
@@ -880,8 +880,8 @@ export default function Floors({ role, onNavigate, animate }) {
     setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
   return (
-    <div className="ok-stack">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="ok-stack min-w-0 max-w-full">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">Kat doluluğu, grup odaları ve şifreli dolaplar.</p>
         <div className="flex flex-wrap items-center gap-2">
           {web.connected && (

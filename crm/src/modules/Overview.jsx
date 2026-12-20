@@ -332,12 +332,12 @@ function HourlyCard({ rows, dashboard, finance, animate, className }) {
                   <ComposedChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} title="Saatlik yoğunluk, 00.00–23.00" barCategoryGap={1.5}>
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="hour" tickFormatter={(h) => String(h).padStart(2, '0')} interval={2} {...AXIS} />
-                    <YAxis width={28} allowDecimals={false} {...AXIS} />
+                    <YAxis width={28} allowDecimals={false} domain={[0, 'auto']} {...AXIS} />
                     <Tooltip content={<HourTip />} cursor={{ fill: 'var(--muted)', opacity: 0.5 }} />
                     <Bar dataKey="count" radius={[3, 3, 0, 0]} isAnimationActive={animate} animationDuration={450} animationEasing="ease-out">
                       {rows.map((r) => <Cell key={r.hour} fill={r.isNight ? NIGHT_COLOR : 'var(--grafik-1)'} fillOpacity={r.isNight ? 1 : 0.75} />)}
                     </Bar>
-                    <Line type="monotone" dataKey="count" stroke="var(--foreground)" strokeOpacity={0.55} strokeWidth={1.5}
+                    <Line type="linear" dataKey="count" stroke="var(--foreground)" strokeOpacity={0.55} strokeWidth={1.5}
                       dot={false} activeDot={false} isAnimationActive={animate} animationDuration={450} animationEasing="ease-out" />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -651,10 +651,10 @@ function FilterBar({ filter, onChange, previous, summary }) {
   };
 
   return (
-    <div role="toolbar" aria-label="Dönem ve kanal filtresi" className="flex min-h-11 flex-wrap items-center gap-1 rounded-xl border border-border bg-card/60 p-1 print:hidden">
+    <div role="toolbar" aria-label="Dönem ve kanal filtresi" className="flex min-h-11 min-w-0 max-w-full flex-wrap items-center gap-1 rounded-xl border border-border bg-card/60 p-1 print:hidden">
       <select
         aria-label="Dönem"
-        className={cn(CONTROL, 'w-36', customPeriod && ACTIVE_CONTROL)}
+        className={cn(CONTROL, 'w-36 max-w-full', customPeriod && ACTIVE_CONTROL)}
         value={filter.preset}
         onChange={(e) => {
           const chosen = PRESETS.find((p) => p.id === e.target.value);
@@ -664,7 +664,7 @@ function FilterBar({ filter, onChange, previous, summary }) {
         {PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
         <option value="custom">Özel</option>
       </select>
-      <span className="flex items-center gap-1.5">
+      <span className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
         <DateInput label="Başlangıç" active={customDates} value={filter.from} onCommit={(v) => setDate('from', v)} />
         <span className="text-muted-foreground" aria-hidden="true">–</span>
         <DateInput label="Bitiş" active={customDates} value={filter.to} onCommit={(v) => setDate('to', v)} />
@@ -674,7 +674,7 @@ function FilterBar({ filter, onChange, previous, summary }) {
         {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
       <Button variant="ghost" size="sm" className="h-9 rounded-lg" onClick={() => onChange(DEFAULT_FILTER)}>Sıfırla</Button>
-      <div className="ml-auto flex items-center gap-2 pr-1">
+      <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 pr-1">
         <p className="text-xs text-muted-foreground" role="status" title={summary}>
           {previous.covered ? `Kıyas: ${shortDay(previous.from)} – ${shortDay(previous.to)}` : 'Kıyas yok (veri aralığı dışı)'}
         </p>
@@ -731,7 +731,7 @@ export default function Overview({ role, onNavigate, animate, onPeriodChange, on
   const summary = `${day(range.from)} – ${day(range.to)} (${range.days} gün) · ${channelLabel} | Karşılaştırma: önceki ${previous.days} gün, ${day(previous.from)} – ${day(previous.to)}${previous.covered ? '' : ' (veri aralığı dışında, kıyas yok)'}`;
 
   return (
-    <div className="@container flex flex-col gap-4" data-report="overview">
+    <div className="@container flex min-w-0 max-w-full flex-col gap-4" data-report="overview">
       <div className="hidden items-center gap-3 print:flex">
         <img src={`${import.meta.env.BASE_URL}odak-logo.png`} alt="Odak 10,5 Kütüphane & Kafe" className="h-12 w-auto object-contain" />
         <div className="min-w-0">
