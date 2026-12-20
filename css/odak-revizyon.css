@@ -24,7 +24,7 @@
   --o-golge-2: 0 1px 2px rgb(25 36 42 / 5%), 0 14px 34px -12px rgb(25 36 42 / 20%);
   --o-golge-3: 0 2px 6px rgb(25 36 42 / 6%), 0 30px 64px -22px rgb(11 42 76 / 34%);
   /* Editoryal kitap kâğıdı gren dokusu: yalnız sayfa zemini, çok ince. */
-  --o-kagit-doku: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.27 0 0 0 0 0.2 0 0 0 0 0.14 1.6 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23k)' opacity='0.034'/%3E%3C/svg%3E");
+  --o-kagit-doku: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='5' stitchTiles='stitch' result='noise'/%3E%3CfeDiffuseLighting in='noise' lighting-color='%23fffaf0' surfaceScale='1.6'%3E%3CfeDistantLight azimuth='45' elevation='60'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23k)' opacity='0.42'/%3E%3C/svg%3E");
   --o-kose-s: 12px;
   --o-kose-m: 18px;
   --o-kose-l: 26px;
@@ -55,7 +55,7 @@ html[data-theme="dark"] {
   --gece-panel: #0e1d33;
   --gece-kenar: rgb(255 255 255 / 14%);
   --o-sayfa: #070f1d;
-  --o-kagit-doku: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.88 0 0 0 0 0.92 0 0 0 0 0.98 1.6 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23k)' opacity='0.02'/%3E%3C/svg%3E");
+  --o-kagit-doku: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='5' stitchTiles='stitch' result='noise'/%3E%3CfeDiffuseLighting in='noise' lighting-color='%231e3a5f' surfaceScale='1.1'%3E%3CfeDistantLight azimuth='45' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23k)' opacity='0.22'/%3E%3C/svg%3E");
   --o-murekkep: #050b16;
   --o-yuzey: #0e1d33;
   --o-yuzey-2: #16243b;
@@ -69,7 +69,7 @@ html[data-theme="dark"] {
 
 /* ---------- 2. Temel ritim ---------- */
 html { -webkit-text-size-adjust: 100%; }
-body { background-color: var(--o-sayfa); background-image: var(--o-kagit-doku); background-size: 180px 180px; background-repeat: repeat; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+body { background-color: var(--o-sayfa); background-image: var(--o-kagit-doku); background-size: 320px 320px; background-repeat: repeat; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 ::selection { background: color-mix(in srgb, var(--renk-turuncu) 28%, transparent); }
 
 :focus-visible { outline-offset: 3px; border-radius: 4px; }
@@ -80,7 +80,7 @@ body.odak-yeni-gorunum .kesit {
   animation: none;
   background-color: var(--o-sayfa);
   background-image: var(--o-kagit-doku);
-  background-size: 180px 180px;
+  background-size: 320px 320px;
   background-repeat: repeat;
 }
 
