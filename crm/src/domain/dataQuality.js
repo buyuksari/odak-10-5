@@ -78,7 +78,7 @@ const TESTS = [
     const customers = rowsOf(data, 'Customers');
     const bad = customers.filter((c) => {
       if (c.status === 'anonymized') return false;
-      if (String(c.customerId ?? '').startsWith('CUS-W')) return !(String(c.fullName ?? '').trim().length >= 2 && Boolean(c.phone || c.email));
+      if (String(c.customerId ?? '').startsWith('CUS-W')) return !(String(c.fullName ?? '').trim().length >= 2);
       return !(String(c.fullName ?? '').trim().split(/\s+/).length >= 2 && /^500000\d{4}$/.test(c.phone)
         && /^[a-z0-9._-]+@ornek\.invalid$/.test(c.email));
     }).map((c) => c.customerId);

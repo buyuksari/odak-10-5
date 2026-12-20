@@ -221,8 +221,8 @@ export function validateRecord(table, record) {
   const def = SCHEMA[table];
   if (!def) return [`Bilinmeyen tablo: ${table}`];
   const errors = [];
-  // Canlı web müşterisi e-posta ile gelebilir; telefon o durumda zorunlu değildir.
-  const emailWebCustomer = table === 'Customers' && String(record.customerId ?? '').startsWith('CUS-W') && Boolean(record.email);
+  // Canlı web müşterisi iptal/süre dolumu sonrası gizlilik gereği iletişimsiz gelebilir; telefon bu kayıtlarda her zaman opsiyoneldir.
+  const emailWebCustomer = table === 'Customers' && String(record.customerId ?? '').startsWith('CUS-W');
   for (const [name, field] of Object.entries(def.fields)) {
     const value = record[name];
     if (value === undefined || value === null || value === '') {
