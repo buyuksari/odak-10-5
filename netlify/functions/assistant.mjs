@@ -15,8 +15,10 @@ export default async function assistant(request, context) {
   try {
     const env = process.env;
     const code = env.ODAK_AI_TEACHER_CODE;
-    if (env.ODAK_API_MODE !== 'supabase' || env.ODAK_AI_TEACHER_APPROVED !== 'true' ||
-        env.ODAK_AI_MODE !== 'gemini' || !/^[A-Za-z0-9_-]{32,}$/.test(code || '')) return off();
+    const publicOpen = env.ODAK_API_MODE === 'supabase' && env.ODAK_AI_MODE === 'gemini' &&
+      env.ODAK_AI_PILOT === 'true' && env.ODAK_AI_PUBLIC_APPROVED === 'true';
+    if (!publicOpen && (env.ODAK_API_MODE !== 'supabase' || env.ODAK_AI_TEACHER_APPROVED !== 'true' ||
+        env.ODAK_AI_MODE !== 'gemini' || !/^[A-Za-z0-9_-]{32,}$/.test(code || ''))) return off();
     if (!handler) {
       const provider = providerFor(env, { hosted: true });
       if (!provider) return off();
@@ -25,6 +27,7 @@ export default async function assistant(request, context) {
       const visitor = createApi(app);
       handler = assistantHandler({ ...app, visitor }, env, { hosted: true, provider });
     }
+    if (publicOpen) return new URL(request.url).pathname.endsWith('/access') ? off() : await handler(request, context.ip);
     if (new URL(request.url).pathname.endsWith('/access')) {
       const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8',
         'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };

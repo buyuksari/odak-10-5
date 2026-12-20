@@ -183,7 +183,8 @@ function resetSeconds(raw) {
 export function providerFor(env, { hosted = false, fetcher = fetch } = {}) {
   if (env.ODAK_AI_MODE === 'gemini')
     return ((!hosted && !env.NETLIFY && env.ODAK_API_MODE === 'local') ||
-      (hosted && env.ODAK_API_MODE === 'supabase' && env.ODAK_AI_TEACHER_APPROVED === 'true')) && env.ODAK_AI_PILOT === 'true' &&
+      (hosted && env.ODAK_API_MODE === 'supabase' &&
+        (env.ODAK_AI_TEACHER_APPROVED === 'true' || env.ODAK_AI_PUBLIC_APPROVED === 'true'))) && env.ODAK_AI_PILOT === 'true' &&
       env.GEMINI_API_KEY ? geminiProvider(env.GEMINI_API_KEY, fetcher) : null;
   if (env.ODAK_AI_MODE === 'mock' && !hosted && !env.NETLIFY && env.ODAK_API_MODE === 'local')
     return { mode: 'mock', generate: mockProvider };
