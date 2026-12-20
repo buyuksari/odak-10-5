@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/images/logo.png" alt="Odak 10,5 logosu" width="220">
+<img src="assets/images/logo.png" alt="Odak 10,5 logosu" width="200">
 
 # Odak 10,5
 
 **Senin alanın. Senin ritmin.**
 
-Bandırma'da açılması planlanan 7/24 çalışma kütüphanesi & kafe için geliştirilen<br>
-**ziyaretçi sitesi, gerçek veritabanlı rezervasyon sistemi, yönetici paneli ve CRM**: hepsi tek depoda.
+Bandırma için tasarlanan 7/24 çalışma kafesinin dijital platformu:<br>
+**ziyaretçi sitesi · 3D mekân galerisi · rezervasyon sistemi · yönetici paneli · CRM**
 
 ![HTML5](https://img.shields.io/badge/Ön_yüz-HTML_·_CSS_·_Vanilla_JS-0F3D6E)
 ![Node](https://img.shields.io/badge/Node.js-22.18+-1F5A48?logo=nodedotjs&logoColor=white)
@@ -16,7 +16,7 @@ Bandırma'da açılması planlanan 7/24 çalışma kütüphanesi & kafe için ge
 ![Three.js](https://img.shields.io/badge/3D-Three.js-333F4C?logo=threedotjs&logoColor=white)
 ![Netlify](https://img.shields.io/badge/Yayın-Netlify_·_Supabase-00C7B7?logo=netlify&logoColor=white)
 
-[Neler var](#neler-var) · [Ekranlar](#ekranlar) · [Mimari](#mimari) · [Rezervasyon](#rezervasyon-nasıl-çalışır) · [CRM](#odak-crm) · [Güvenlik](#güvenlik-ve-gizlilik) · [Çalıştırma](#çalıştırma) · [Testler](#testler) · [Yayın](#yayın-netlify--supabase) · [Durum](#durum-ve-sınırlar)
+[Proje](#proje) · [Ekranlar](#ekranlar) · [Özellikler](#özellikler) · [Mimari](#mimari) · [Rezervasyon](#rezervasyon-nasıl-çalışır) · [CRM](#odak-crm) · [Güvenlik](#güvenlik-ve-gizlilik) · [Çalıştırma](#çalıştırma) · [Testler](#testler) · [Yayın](#yayın-netlify--supabase) · [Kapsam](#kapsam-ve-sınırlar)
 
 <br>
 
@@ -25,73 +25,95 @@ Bandırma'da açılması planlanan 7/24 çalışma kütüphanesi & kafe için ge
 </div>
 
 > [!NOTE]
-> Bu bir **üniversite ders projesidir**. İşletme henüz açılmadı; mekân görselleri ve videolar yapay zekâ destekli konsept tasvirleridir. Rezervasyonlar ve CRM verisi **sentetiktir**, ticari rezervasyon kabulü ve gerçek müşteri verisi kapalıdır.
+> Odak 10,5 bir **üniversite ders projesidir**. İşletme henüz açılmamıştır; mekân görselleri ve videolar yapay zekâ destekli konsept tasvirleridir. Rezervasyonlar ve CRM verisi **sentetiktir**; gerçek rezervasyon kabulü ve gerçek müşteri verisi bulunmaz.
 
-## Odak 10,5 nedir?
+## Proje
 
-Odak 10,5; üniversite öğrencilerine ve uzaktan çalışanlara bireysel ve grup çalışma alanını kahve deneyimiyle birleştiren, **3 katlı ve bahçeli** bir çalışma kafesi konseptidir. Rezervasyon zorunlu değildir, en fazla dört saatlik yer ayırtılabilir. Bu depo konseptin dört parçasını bir arada tutar:
+Odak 10,5; üniversite öğrencilerine ve uzaktan çalışanlara bireysel ve grup çalışma alanını kahve deneyimiyle birleştiren, **3 katlı ve bahçeli** bir çalışma kafesi konseptidir. Mekân 7/24 açıktır, rezervasyon zorunlu değildir; isteyen en fazla dört saatlik yer ayırtabilir.
+
+Bu depo, konseptin dijital tarafının tamamını tek yerde toplar:
 
 | Parça | Ne yapar | Nerede |
 |---|---|---|
-| **Ziyaretçi sitesi** | Marka hikâyesi, ürün/üyelik kataloğu, 3D mekân galerisi, iletişim | kök dizin (`*.html`, `css/`, `js/`) |
+| **Ziyaretçi sitesi** | Marka hikâyesi, ürün ve üyelik kataloğu, 3D mekân galerisi, iletişim | kök dizin (`*.html`, `css/`, `js/`) |
 | **Rezervasyon sistemi** | Kapasiteye göre otomatik yer atama, onay akışı, e-posta, giriş kartı, yapay zekâ asistanı | `backend/`, `database/`, `netlify/` |
-| **Yönetici paneli** | Onay/iptal, takvim, kapasite, işlem geçmişi, QR ile giriş doğrulama | `admin/` |
+| **Yönetici paneli** | Onay ve iptal, takvim, kapasite, işlem geçmişi, QR ile giriş doğrulama | `admin/` |
 | **Odak CRM** | Müşteri 360°, satış, destek, pazarlama analitiği ve 3D dijital ikiz | `crm/` |
 
-## Neler var
+## Ekranlar
 
 ### Ziyaretçi sitesi
-- **Altı Türkçe sayfa:** Ana Sayfa, Hakkımızda, Keşfet, Galeri, Rezervasyon, İletişim. Ortak menü, klavyeyle kullanılabilir mobil menü ve **gündüz / gece modu**.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/anasayfa-katlar.jpg" alt="Ana sayfada üç kat tanıtımı: Zemin kat, 1. kat ve 2. kat"><br><b>Üç kat, üç ritim</b>: katlar arasında geçiş yapan etkileşimli sahne</td>
+    <td width="50%"><img src="docs/readme/anasayfa-gece.jpg" alt="Ana sayfanın gece modu"><br><b>Gündüz ve gece modu</b>: tercih hatırlanır</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/kesfet.jpg" alt="Keşfet sayfası: ürün ve hizmet kartları"><br><b>Keşfet</b>: katlar, destekleyici ürünler, kafe, üyelikler</td>
+    <td><img src="docs/readme/hakkimizda.jpg" alt="Hakkımızda sayfası"><br><b>Hakkımızda</b>: marka hikâyesi ve işleyiş</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/galeri-3d.jpg" alt="3D mekân galerisi: bütün bina görünümü"><br><b>3D mekân galerisi</b>: bina, bahçe ve katlar</td>
+    <td><img src="docs/readme/galeri-3d-kat.jpg" alt="3D mekân galerisi: 1. kat planı"><br><b>Kat görünümü</b>: masalar, odalar ve yürüyüş yolları</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/rezervasyon.jpg" alt="Rezervasyon sayfası: klasik form ve Odak Asistanı seçimi"><br><b>Rezervasyon</b>: klasik form veya Odak Asistanı</td>
+    <td><img src="docs/readme/iletisim.jpg" alt="İletişim sayfası"><br><b>İletişim</b></td>
+  </tr>
+</table>
+
+### Mobil
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/readme/anasayfa-mobil.jpg" alt="Ana sayfa mobil görünümü"><br><b>Ana sayfa</b></td>
+    <td width="33%"><img src="docs/readme/kesfet-mobil.jpg" alt="Keşfet mobil görünümü"><br><b>Keşfet</b></td>
+    <td width="33%"><img src="docs/readme/rezervasyon-mobil.jpg" alt="Rezervasyon mobil görünümü"><br><b>Rezervasyon</b></td>
+  </tr>
+</table>
+
+Tasarım 320 piksele kadar duyarlıdır; mobil menü klavyeyle ve ekran okuyucuyla kullanılabilir.
+
+### Odak CRM
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/crm-yonetici-paneli.jpg" alt="CRM yönetici paneli: KPI kartları ve binanın 3D dijital ikizi"><br><b>Yönetici Paneli</b>: KPI'lar ve 3D dijital ikiz</td>
+    <td width="50%"><img src="docs/readme/crm-katlar.jpg" alt="CRM katlar ve dolaplar ekranı"><br><b>Katlar & Dolaplar</b>: canlı doluluk ve 24 saatlik yoğunluk</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/crm-musteriler.jpg" alt="CRM müşteriler ve 360 derece profil ekranı"><br><b>Müşteriler & 360°</b>: yolculuk grafiği ve aktivite</td>
+    <td><img src="docs/readme/crm-pazarlama.jpg" alt="CRM pazarlama: RFM segment haritası"><br><b>Pazarlama</b>: RFM segmentleri, kohort</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/crm-satis.jpg" alt="CRM satış ve üyelikler ekranı"><br><b>Satış & Üyelikler</b></td>
+    <td><img src="docs/readme/crm-destek.jpg" alt="CRM destek ve SLA ekranı"><br><b>Destek & SLA</b></td>
+  </tr>
+</table>
+
+## Özellikler
+
+### Ziyaretçi sitesi
+- **Altı Türkçe sayfa:** Ana Sayfa, Hakkımızda, Keşfet, Galeri, Rezervasyon, İletişim. Yüzen cam menü, klavyeyle kullanılabilir mobil menü ve **gündüz / gece modu**.
 - **Sinematik hero:** Masaüstünde sessiz, durdurulabilir video; mobilde ve "hareketi azalt" tercihinde fotoğraf.
-- **Keşfet:** 9 ürün ve hizmet kartı (katlar, destekleyici ürünler, kafe deneyimi), kategori filtresi, erişilebilir detay pencereleri. Giriş paketleri 150–220 TL, üyelikler aylıktan yıllığa 2.750–24.000 TL; fiyatlar `js/business-pricing.js` içinde tek kaynaktan gelir.
-- **3D mekân galerisi:** Three.js ile kat kat incelenen bina maketi. Kat seçimi, bahçe, otomatik tur, fotoğraf filtresi, tam ekran görüntüleme ve yandaki rezervasyon paneli.
+- **Etkileşimli kat sahnesi:** Zemin kat, 1. kat ve 2. kat arasında geçiş; her katın karakteri, olanakları ve doğrudan rezervasyon bağlantısı.
+- **Keşfet:** 9 ürün ve hizmet kartı, kategori filtresi, erişilebilir detay pencereleri. Giriş paketleri 100–220 TL, haftalık paket 650 TL, aylık üyelik 1.950 TL; fiyatlar `js/business-pricing.js` içinde tek kaynaktan gelir.
+- **3D mekân galerisi:** Three.js ile kat kat incelenen bina maketi. Kat seçimi, bahçe, otomatik tur, fotoğraf filtresi, tam ekran görüntüleme ve yandaki rezervasyon paneli. Bahçe binanın yanlarına ve arkasına uzanır; yürüyüş yolları açık bırakılmıştır.
 - **Yerel fontlar** (Fraunces, Manrope), WebP görseller, tasarım belirteçleri (`css/tokens.css`) ve marka profili (`design-dna.json`).
 
 ### Rezervasyon ve yönetim
 - **İki yöntem:** Klasik 4 adımlı form veya **Odak Asistanı** ile doğal dilde rezervasyon; ikisi aynı taslağı paylaşır.
-- **Veritabanı garantili çakışma önleme:** İki kişi aynı anda aynı yeri isteyemez; son söz PostgreSQL'dedir (aşağıda).
+- **Veritabanı garantili çakışma önleme:** İki kişi aynı anda aynı yeri isteyemez; son söz PostgreSQL'dedir.
 - **Yönetici onayı:** Talepler `pending` olarak düşer; yönetici onaylar veya iptal eder, ziyaretçinin ekranı kısa aralıkla kendiliğinden güncellenir.
 - **E-posta bildirimleri** (işlemle aynı transaction'da kuyruğa yazılır), onaylanan rezervasyon için **imzalı giriş kartı bağlantısı** ve yönetici panelinde **QR / manuel kod ile giriş doğrulama**.
 - **Yönetici paneli:** genel bakış, rezervasyon listesi ve filtreler, günlük/haftalık takvim, yer ve kapasite yönetimi, sistem ayarları, işlem geçmişi, yönetici hesapları.
 
 ### Odak CRM
 - **7 ekran:** Yönetici Paneli, Müşteriler (360°), Katlar & Rezervasyon, Satış & Üyelikler, Destek, Pazarlama & Analitik, Yönetim & Sistem.
-- **4 rol** (görevler ayrılığı ve KVKK maskeleme) ve **8 + 7 canlı KPI**, hepsi veriden hesaplanır.
+- **4 rol** (görevler ayrılığı ve KVKK maskeleme) ve veriden hesaplanan canlı KPI'lar.
 - **Binanın 3D dijital ikizi:** kat seç, boş masaya tıkla, o kaynak seçili rezervasyon penceresi açılsın.
 - **Web köprüsü:** Siteden gelen rezervasyonlar CRM'e akar; CRM'den yapılan onay/iptal siteye geri yazılır.
-
-## Ekranlar
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/readme/kesfet.jpg" alt="Keşfet sayfası: ürün ve hizmet kartları"><br><b>Keşfet</b>: katlar, destekleyici ürünler, kafe</td>
-    <td width="50%"><img src="docs/readme/galeri-3d.jpg" alt="3D mekân galerisi"><br><b>3D mekân galerisi</b>: kat kat gezilen bina maketi</td>
-  </tr>
-  <tr>
-    <td><img src="docs/readme/rezervasyon.jpg" alt="Rezervasyon sayfası: klasik form ve Odak Asistanı seçimi"><br><b>Rezervasyon</b>: klasik form veya Odak Asistanı</td>
-    <td align="center"><img src="docs/readme/anasayfa-mobil.jpg" alt="Ana sayfa mobil görünümü" width="45%"><br><b>Mobil</b>: 320 px'e kadar duyarlı</td>
-  </tr>
-</table>
-
-<details>
-<summary><b>CRM ekranları</b></summary>
-<br>
-
-<table>
-  <tr>
-    <td width="50%"><img src="crm/docs/screenshots/yonetici-paneli.png" alt="CRM yönetici paneli"><br><b>Yönetici Paneli</b>: KPI'lar ve 3D dijital ikiz</td>
-    <td width="50%"><img src="crm/docs/screenshots/katlar.png" alt="CRM katlar ekranı"><br><b>Katlar & Dolaplar</b></td>
-  </tr>
-  <tr>
-    <td><img src="crm/docs/screenshots/musteriler.png" alt="CRM müşteriler ekranı"><br><b>Müşteriler & 360°</b></td>
-    <td><img src="crm/docs/screenshots/pazarlama.png" alt="CRM RFM segment haritası"><br><b>Pazarlama</b>: RFM segmentleri, kohort</td>
-  </tr>
-  <tr>
-    <td><img src="crm/docs/screenshots/satis.png" alt="CRM satış ekranı"><br><b>Satış & Üyelikler</b></td>
-    <td><img src="crm/docs/screenshots/destek.png" alt="CRM destek ekranı"><br><b>Destek & SLA</b></td>
-  </tr>
-</table>
-</details>
 
 ## Mimari
 
@@ -139,10 +161,10 @@ flowchart LR
 | Alan | Kapasite | Not |
 |---|---|---|
 | Bahçe | 15 kişi | Açık hava ortak alan; sigara yalnızca burada |
-| Kafe (zemin kat) | 30 kişi | Ortak kullanım; içecek satışı burada |
+| Kafe (zemin kat) | 30 kişi | Ortak kullanım; içecek satışı burada, tüketimi diğer alanlarda da mümkün |
 | 1. kat toplantı odaları | 3 oda | Her biri 6 kişilik, sesli çalışma |
 | 1. kat grup masaları | 5 masa × 6 kişi | Birlikte gelenler aynı masada kalır |
-| 2. kat sessiz alan | 55 masa | **Yalnızca bireysel**, sessiz çalışma |
+| 2. kat sessiz alan | 55 bireysel masa | **Yalnızca bireysel**, sessiz çalışma |
 
 Kişi, kat ve saat seçilir; **masayı sistem seçer.** İstek kat, tarih/saat, süre, kişi sayısı ve tekrar anahtarıyla gelir; uygun yerler kapasite ve koda göre denenir.
 
@@ -307,8 +329,6 @@ Giriş ekranındaki dört demo hesabı (yönetici, resepsiyon, destek, pazarlama
 | `npm run test:booking-rules` · `test:email` · `test:audit` · `test:assistant` | Rezervasyon kuralları, e-posta kuyruğu, sistem denetimi, asistan | PostgreSQL |
 | `node backend/build-netlify.mjs` | Yayın dizininin izinli dosyalardan oluştuğunu doğrular | Node |
 
-> Birleşik depoda doğrulananlar: `npm --prefix crm ci` → `test:audit` **10/10 PASS** → `crm` derlemesi 0 hata → `build-netlify.mjs` ile `dist/crm/` dahil yayın dizini.
-
 ## Yayın (Netlify + Supabase)
 
 `netlify.toml` derlemeyi tek komutta yapar:
@@ -323,20 +343,20 @@ npm --prefix crm ci && npm --prefix crm run build && node backend/build-netlify.
 
 **Ortam değişkenleri** ([`.env.example`](.env.example)): `ODAK_API_MODE=supabase`, `ODAK_ALLOWED_ORIGIN`, `ODAK_TOKEN_SECRET`, `ODAK_DATABASE_URL`, `ODAK_ADMIN_DATABASE_URL`, `ODAK_SUPABASE_URL`, `ODAK_CRM_PASSWORD`, isteğe bağlı SMTP ve yapay zekâ ayarları. Migration'lar sırayla uygulanır (`database/migrations/001…015`). Plan ve riskler: [`docs/deployment-plan.md`](docs/deployment-plan.md).
 
-## Durum ve sınırlar
+## Kapsam ve sınırlar
 
 | Alan | Durum |
 |---|---|
-| Faz 1: ön yüz, klasik rezervasyon, kural tabanlı asistan | ✅ Tamamlandı |
-| Faz 2: PostgreSQL modeli, API, yönetici paneli, eşzamanlı yerel demo, güvenlik denetimi | ✅ Yerelde tamamlandı |
-| Faz 3: Gemini kapalı pilotu, QR giriş kartı, yönetici hesap yönetimi | ✅ Yerelde çalışıyor |
-| CRM ve web köprüsü | ✅ Birleştirildi; köprü yalnızca barındırılan kipte |
-| Canlı güvenlik doğrulaması (gerçek Supabase Auth/MFA/RLS, Netlify başlıkları, yük) | ⏳ Yapılmadı |
-| Yeni işletme Gmail hesabıyla otomatik gönderim | ⏳ Uygulama şifresi girilip denenmeli |
-| Gerçek canlı form teslimatı, herkese açık Gemini erişimi | ⏳ Kapalı; sağlayıcı koşulları doğrulanmadan açılmamalı |
-| Kendi tanıtım videosu | ⏳ Geçici montaj `assets/video/odak-tanitim.mp4` yerine konacak |
+| Ziyaretçi sitesi, 3D galeri, klasik rezervasyon | ✅ Çalışıyor |
+| PostgreSQL modeli, API, yönetici paneli, QR giriş kartı | ✅ Yerel demoda çalışıyor |
+| Odak Asistanı (Gemini) | 🔒 Kapalı pilot; herkese açık erişim sağlayıcı koşulları doğrulanmadan açılmaz |
+| CRM ve web köprüsü | ✅ Çalışıyor; köprü yalnızca barındırılan kipte |
+| E-posta ile otomatik bildirim | ⚙️ SMTP uygulama şifresi tanımlanınca etkinleşir |
+| İletişim formu | ⚙️ Yerelde e-posta uygulamasında taslak açar; Netlify derlemesinde form işleme kipi hazır |
+| Canlı güvenlik doğrulaması (Supabase Auth/MFA/RLS, yük) | ⏳ Planlı |
+| Tanıtım videosu | 🎬 Ana sayfadaki video konsept amaçlıdır |
 
-Ayrıntılı denetimler: [Faz 2 denetimi](docs/phase-2-audit.md) · [Kalite raporu](docs/quality-audit.md) · [Yayın öncesi denetim](docs/f305-prelaunch-audit.md) · [Gelecek geliştirmeler](docs/future-enhancements.md).
+Ayrıntılı denetimler: [Sistem denetimi](docs/phase-2-audit.md) · [Kalite raporu](docs/quality-audit.md) · [Yayın öncesi denetim](docs/f305-prelaunch-audit.md) · [Gelecek geliştirmeler](docs/future-enhancements.md).
 
 ## Belgeler
 
