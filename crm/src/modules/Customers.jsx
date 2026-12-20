@@ -644,14 +644,22 @@ export default function Customers({ role, readOnly, focus, animate }) {
         </div>
       </div>
       {readOnly && <p className="ok-note">Salt okunur görünüm: telefon ve e-posta maskelidir.</p>}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {CARDS.map((c) => (
-          <button key={c.id} type="button" aria-pressed={card === c.id} onClick={() => setCard(c.id)}
-            className="grid min-w-0 content-between gap-0.5 rounded-lg border border-border bg-card px-3 py-2 text-left shadow-xs transition-colors hover:border-foreground/30 aria-pressed:border-turuncu aria-pressed:bg-turuncu/8 aria-pressed:ring-1 aria-pressed:ring-turuncu">
-            <span className="truncate text-xs font-medium text-muted-foreground" title={c.label}>{c.label}</span>
-            <strong className="text-lg leading-6 tabular-nums">{customers.filter((x) => c.test(x, busy)).length.toLocaleString('tr-TR')}</strong>
-          </button>
-        ))}
+      <div role="group" aria-label="Durum süzgeci"
+        className="ok-rail-scroll -mx-1 flex gap-0.5 overflow-x-auto rounded-xl border border-border bg-card/70 p-1 sm:mx-0 sm:flex-wrap sm:overflow-visible">
+        {CARDS.map((c) => {
+          const active = card === c.id;
+          return (
+            <button key={c.id} type="button" aria-pressed={active} onClick={() => setCard(c.id)}
+              className={cn('inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition-colors',
+                active ? 'bg-primary text-primary-foreground shadow-xs' : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground')}>
+              {c.label}
+              <span className={cn('min-w-6 rounded-full px-1.5 text-center text-[11.5px] font-bold leading-5 tabular-nums',
+                active ? 'bg-turuncu text-white' : 'bg-foreground/8 text-foreground/80')}>
+                {customers.filter((x) => c.test(x, busy)).length.toLocaleString('tr-TR')}
+              </span>
+            </button>
+          );
+        })}
       </div>
       {message && <p className="ok-note is-success" role="status">{message}</p>}
       {/* Satır hep yer tutar: filtre eklenince grafikler aşağı kaymasın. */}

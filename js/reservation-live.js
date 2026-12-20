@@ -526,13 +526,13 @@ byId('rez-yeni').onclick = assignNew;
 
 function initialize() {
   document.querySelector('.rez-giris p').textContent =
-    'Çalışma alanını ve zamanını seç. Uygun bir yer varsa test talebini oluştur.';
-  byId('rez-mod-notu').textContent = 'Yerel veritabanı testi · Ders projesi. Odak 10,5 henüz faaliyette değil. Gerçek kişisel bilgi girme.';
-  byId('rez-zaman-notu').textContent = 'Odak 10,5 7/24 açık. Gece yarısını aşan rezervasyon yapabilirsin. Saatler Türkiye saatine göredir ve yer, geçici ayırma başarılı olduğunda tutulur.';
-  byId('rez-iletisim-notu').textContent = 'Yalnızca örnek ad ve iletişim bilgisi gir. Bu bilgiler test talebinde yerel veritabanına yazılır.';
+    'Çalışma alanını ve saat aralığını seç, yerini birkaç adımda ayırt.';
+  byId('rez-mod-notu').textContent = 'Ön rezervasyon sistemi · Ödeme girişte yapılır, saatlik ücret yoktur. Seçtiğin alana göre en uygun masa otomatik atanır.';
+  byId('rez-zaman-notu').textContent = 'Saatler cihazının yerel saatine göredir. 7/24 her saat aralığı için rezervasyon yapılabilir. Yer, geçici ayırma başarılı olduğunda tutulur.';
+  byId('rez-iletisim-notu').textContent = 'Ad ve iletişim bilgini gir. Bilgilerin yalnızca rezervasyonunu yönetmek için kullanılır.';
   byId('rez-onizleme-notu').textContent = 'Alanı ve zamanı özette kontrol et. Talep gönderildiğinde yönetici onayı beklenir.';
-  byId('rez-sonuc-notu').textContent = 'Bu kayıt teknik test içindir. İşletmede ticari rezervasyon oluşturmaz.';
-  byId('sonuc-baslik').textContent = 'Rezervasyon durumu';
+  byId('rez-sonuc-notu').textContent = 'Talebin yönetici onayından sonra kesinleşir.';
+  byId('sonuc-baslik').textContent = 'Rezervasyon özeti';
   byId('rez-not-alani').hidden = true;
   Object.assign(byId('sure'), { min: 0.5, max: 4, step: 0.5 });
   Object.assign(byId('kisi'), { min: 1, max: 30, step: 1 });

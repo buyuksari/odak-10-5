@@ -205,13 +205,17 @@ function MetricsCard({ dashboard, finance, lockersFull, onNavigate }) {
 
 const CHIP = 'h-7 gap-1 rounded-full bg-card/60 px-2.5 text-xs font-semibold';
 
-/** Filtre ile KPI'lar arasında tek satırlık canlı özet. Dar ekranda aksiyonlar alta iner. */
+/** AI-Native brifing yüzeyi: sıcak/lacivert cam zemin, vurgu kenarı, canlı nabız, kompakt aksiyon hapları. */
 function AmbientStrip({ insight, onNavigate, onOpenAssistant }) {
   return (
     <aside aria-label="Canlı özet"
-      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-turuncu/30 bg-card/70 py-1.5 pl-3 pr-1.5 shadow-xs print:hidden">
-      <div className="flex min-w-0 flex-[1_1_24rem] items-center gap-2.5">
-        <Sparkles className="size-4 shrink-0 text-turuncu drop-shadow-[0_0_5px_rgb(238_84_6/0.65)]" aria-hidden="true" />
+      className="ok-brief relative flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 overflow-hidden rounded-2xl border border-border py-2 pl-4 pr-2 shadow-xs print:hidden">
+      <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gradient-to-b from-turuncu to-primary/70" />
+      <div className="flex min-w-0 flex-[1_1_24rem] items-center gap-3">
+        <span className="relative flex size-2 shrink-0" aria-hidden="true">
+          <span className="absolute inline-flex size-full rounded-full bg-turuncu/60 motion-safe:animate-pulse" />
+          <span className="relative inline-flex size-2 rounded-full bg-turuncu" />
+        </span>
         <p role="status" className="min-w-0 text-[13px] font-semibold leading-5 text-foreground">
           <motion.span key={insight.text} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
             {insight.text}
@@ -225,8 +229,8 @@ function AmbientStrip({ insight, onNavigate, onOpenAssistant }) {
           </Button>
         ))}
         {onOpenAssistant && (
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs font-bold text-(--odak-vurgu-turuncu)" onClick={onOpenAssistant}>
-            Asistan’a sor
+          <Button variant="ghost" size="sm" className="h-7 gap-1 rounded-full px-2.5 text-xs font-bold text-(--odak-vurgu-turuncu) hover:bg-turuncu/10" onClick={onOpenAssistant}>
+            <Sparkles className="size-3" aria-hidden="true" /> Asistan’a sor
           </Button>
         )}
       </div>
@@ -555,10 +559,11 @@ function FloorCard({ focus, onNavigate, animate }) {
   );
 }
 
-const CONTROL = 'h-8 rounded-md border border-input bg-card px-2 py-0 text-[13px] font-semibold text-foreground';
+const CONTROL = 'h-9 rounded-lg border border-transparent bg-card px-2.5 py-0 text-[13px] font-semibold text-foreground transition-colors hover:border-input';
+const ACTIVE_CONTROL = 'border-turuncu/45 bg-turuncu/6 hover:border-turuncu/60';
 
 /** Yazım sırasında yarım kalan tarihler taslakta tutulur; yalnızca veri aralığındaki değer uygulanır. */
-function DateInput({ label, value, onCommit }) {
+function DateInput({ label, value, onCommit, active }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   return (
@@ -566,7 +571,7 @@ function DateInput({ label, value, onCommit }) {
         type="date"
         aria-label={label}
         title={label}
-        className={cn(CONTROL, 'w-[8.25rem]')}
+        className={cn(CONTROL, 'w-[8.25rem]', active && ACTIVE_CONTROL)}
         value={draft}
         min={DATA_FIRST_DAY}
         max={DATA_LAST_DAY}
@@ -581,6 +586,8 @@ function DateInput({ label, value, onCommit }) {
 }
 
 function FilterBar({ filter, onChange, previous, summary }) {
+  const customDates = filter.from !== DEFAULT_FILTER.from || filter.to !== DEFAULT_FILTER.to;
+  const customPeriod = filter.preset !== DEFAULT_FILTER.preset || customDates;
   const setDate = (field, value) => {
     const next = { ...filter, preset: 'custom', [field]: value };
     if (next.from > next.to) next[field === 'from' ? 'to' : 'from'] = value;
@@ -588,10 +595,10 @@ function FilterBar({ filter, onChange, previous, summary }) {
   };
 
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-1.5 print:hidden">
+    <div role="toolbar" aria-label="Dönem ve kanal filtresi" className="flex min-h-11 flex-wrap items-center gap-1 rounded-xl border border-border bg-card/60 p-1 print:hidden">
       <select
         aria-label="Dönem"
-        className={cn(CONTROL, 'w-36')}
+        className={cn(CONTROL, 'w-36', customPeriod && ACTIVE_CONTROL)}
         value={filter.preset}
         onChange={(e) => {
           const chosen = PRESETS.find((p) => p.id === e.target.value);
@@ -602,20 +609,20 @@ function FilterBar({ filter, onChange, previous, summary }) {
         <option value="custom">Özel</option>
       </select>
       <span className="flex items-center gap-1.5">
-        <DateInput label="Başlangıç" value={filter.from} onCommit={(v) => setDate('from', v)} />
+        <DateInput label="Başlangıç" active={customDates} value={filter.from} onCommit={(v) => setDate('from', v)} />
         <span className="text-muted-foreground" aria-hidden="true">–</span>
-        <DateInput label="Bitiş" value={filter.to} onCommit={(v) => setDate('to', v)} />
+        <DateInput label="Bitiş" active={customDates} value={filter.to} onCommit={(v) => setDate('to', v)} />
       </span>
-      <select aria-label="Satış kanalı" className={CONTROL} value={filter.channel} onChange={(e) => onChange({ ...filter, channel: e.target.value })}>
+      <select aria-label="Satış kanalı" className={cn(CONTROL, filter.channel !== 'all' && ACTIVE_CONTROL)} value={filter.channel} onChange={(e) => onChange({ ...filter, channel: e.target.value })}>
         <option value="all">Bütün kanallar</option>
         {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
-      <Button variant="ghost" size="sm" onClick={() => onChange(DEFAULT_FILTER)}>Sıfırla</Button>
-      <div className="ml-auto flex items-center gap-2">
+      <Button variant="ghost" size="sm" className="h-9 rounded-lg" onClick={() => onChange(DEFAULT_FILTER)}>Sıfırla</Button>
+      <div className="ml-auto flex items-center gap-2 pr-1">
         <p className="text-xs text-muted-foreground" role="status" title={summary}>
           {previous.covered ? `Kıyas: ${shortDay(previous.from)} – ${shortDay(previous.to)}` : 'Kıyas yok (veri aralığı dışı)'}
         </p>
-        <Button variant="outline" size="sm" onClick={() => window.print()}>
+        <Button variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => window.print()}>
           <Printer className="size-3.5" aria-hidden="true" /> PDF / Yazdır
         </Button>
       </div>

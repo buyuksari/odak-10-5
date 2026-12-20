@@ -67,23 +67,28 @@ function Summary({ role }) {
   const current = usePanelKpis(data);
   const month = data.Orders.filter((o) => o.createdAt.slice(0, 7) === PANEL.from.slice(0, 7));
   const money = (kurus) => ({ value: Number.isInteger(kurus) ? kurus / 100 : null, format: { style: 'currency', currency: 'TRY' } });
+  const finance = can(role, 'viewFinance');
   const stats = [
     ['Geçerli sipariş', { value: current.validOrderCount }],
     ['İptal edilen', { value: month.filter((o) => o.status === 'cancelled').length }],
     ['Aktif abonelik', { value: data.Memberships.filter((m) => m.status === 'active').length }],
-    ...(can(role, 'viewFinance')
-      ? [['Net satış', money(current.netSalesKurus)], ['Ortalama sipariş', money(current.aovKurus)], ['MRR', money(current.mrrKurus)]]
+    ...(finance
+      ? [['Net satış', money(current.netSalesKurus), true], ['Ortalama sipariş', money(current.aovKurus)], ['MRR', money(current.mrrKurus), true]]
       : []),
   ];
+  // Tek birleşik metrik şeridi: hücreler arası 1px ayırıcı (gap-px + bg-border), her kırılımda tutarlı.
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {stats.map(([label, number]) => (
-        <Card key={label} className="min-w-0 gap-1 border-border/80 p-4 shadow-xs">
-          <h3 className="text-xs font-medium text-muted-foreground">{label}</h3>
-          <p className="text-lg font-bold leading-8 tracking-tight tabular-nums sm:text-2xl"><AnimatedNumber {...number} /></p>
-        </Card>
+    <dl className={cn('m-0 grid gap-px overflow-hidden rounded-2xl border border-border bg-border shadow-xs',
+      finance ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3')}>
+      {stats.map(([label, number, key]) => (
+        <div key={label} className="grid min-w-0 content-between gap-1 bg-card px-4 py-3.5">
+          <dt className="truncate text-xs font-medium text-muted-foreground" title={label}>{label}</dt>
+          <dd className={cn('m-0 truncate tabular-nums tracking-tight', key ? 'text-xl font-extrabold text-foreground sm:text-2xl' : 'text-lg font-bold text-foreground/90 sm:text-xl')}>
+            <AnimatedNumber {...number} />
+          </dd>
+        </div>
       ))}
-    </div>
+    </dl>
   );
 }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Bu ders projesinde rezervasyon deneyimi ön izleme amaçlıdır.">
+  <meta name="description" content="Bandırma'da 7/24 açık Odak 10,5 çalışma alanları için çevrimiçi masa ve toplantı odası rezervasyonu.">
   <meta name="page-type" content="place">
   <meta name="site-kind" content="other">
   <meta name="page-kind" content="place">
@@ -49,11 +49,11 @@
     <div class="rez-giris">
       <div class="icerik">
         <h1>Çalışma alanını rezerve et</h1>
-        <p>Çalışma alanını ve zamanını seçerek örnek yer atamasını incele.</p>
+        <p>Çalışma alanını ve saat aralığını seç, yerini birkaç adımda ayırt.</p>
       </div>
     </div>
     <div class="icerik rez-icerik">
-      <p class="rez-not" id="rez-mod-notu">Ders projesi simülasyonu. Kapasite, uygunluk ve yer kodları örnektir. Gerçek rezervasyon yapılmaz. Gerçek kişisel bilgilerini girme.</p>
+      <p class="rez-not" id="rez-mod-notu">Ön rezervasyon sistemi · Ödeme girişte yapılır, saatlik ücret yoktur. Seçtiğin alana göre en uygun masa otomatik atanır.</p>
       <p id="rez-yukleme">Rezervasyon formu hazırlanıyor. Form açılmazsa JavaScript’in etkin olduğunu kontrol et.</p>
       <div class="rez-yerlesim" id="rez-uygulama" inert>
         <div>
@@ -140,7 +140,7 @@
             </section>
             <section data-adim="1" aria-labelledby="zaman-baslik" hidden>
               <h2 id="zaman-baslik" tabindex="-1">Zaman ve kişi sayısı</h2>
-              <p id="rez-zaman-notu">Saatler cihazının yerel saatine göredir. Simülasyon günün her saatine açıktır.</p>
+              <p id="rez-zaman-notu">Saatler cihazının yerel saatine göredir. 7/24 her saat aralığı için rezervasyon yapılabilir.</p>
               <div class="rez-alan-izgara">
                 <div><label for="tarih">Tarih</label><input id="tarih" name="tarih" type="date" required aria-describedby="tarih-hata"><p class="rez-hata" id="tarih-hata"></p></div>
                 <div><label for="saat">Başlangıç saati</label><input id="saat" name="saat" type="time" required aria-describedby="saat-hata"><p class="rez-hata" id="saat-hata"></p></div>
@@ -169,7 +169,7 @@
               <p id="rez-onizleme-notu">Özetteki alanı, zamanı ve örnek yer kodunu kontrol et. Gerekirse önceki adıma dönüp düzenleyebilirsin.</p>
             </section>
             <section data-adim="4" aria-labelledby="sonuc-baslik" hidden>
-              <h2 id="sonuc-baslik" tabindex="-1">Simülasyon sonucu</h2>
+              <h2 id="sonuc-baslik" tabindex="-1">Rezervasyon özeti</h2>
               <p id="rez-ai-result" hidden></p>
               <section id="rez-entry" aria-labelledby="rez-entry-title" hidden><h3 id="rez-entry-title">Giriş kartların</h3><div id="rez-entry-list"></div></section>
               <p id="rez-sonuc-notu">Örnek çalışma planı özette gösteriliyor. Gerçek rezervasyon yapılmadı.</p>
@@ -242,7 +242,7 @@
       </div>
       <div class="footer-alt">
         <div>
-          <p>© Odak 10,5 · Üniversite ders projesi</p>
+          <p>© Odak 10,5 · Bandırma</p>
           <p>Konsept görseller yapay zekâ desteğiyle hazırlanmıştır · Bandırma 7/24 Kütüphane &amp; Kafe.</p>
         </div>
         <a class="footer-yukari" href="#sayfa-basi" aria-label="Yukarı dön">

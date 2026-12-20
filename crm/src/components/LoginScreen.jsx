@@ -129,7 +129,7 @@ export default function LoginScreen({ dark, onToggleTheme, onLogin }) {
           </form>
 
           <div className="grid gap-2.5 border-t border-border pt-4">
-            <p className="text-xs font-bold text-muted-foreground">Hızlı test hesapları (kutuları doldurur)</p>
+            <p className="text-xs font-bold text-muted-foreground">Rol ön izleme</p>
             <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-4">
               {DEMO_ACCOUNTS.map((a) => (
                 <button key={a.email} type="button" onClick={() => fill(a)} title={`${a.name} · ${a.role}`}

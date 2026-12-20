@@ -220,6 +220,15 @@
   .odak-crm .ok-content { flex: 1; min-width: 0; width: 100%; max-width: 1440px; margin-inline: auto; padding: 20px; }
   @media (min-width: 1024px) { .odak-crm .ok-content { padding: 24px 28px; } }
   .odak-crm .ok-rail-scroll { scrollbar-width: thin; }
+  /* AI-Native brifing yüzeyi: sıcak (gündüz) / lacivert (gece) ince cam zemin. */
+  .odak-crm .ok-brief {
+    background: linear-gradient(100deg, rgb(238 84 6 / 0.07), rgb(15 61 110 / 0.05) 55%, transparent), color-mix(in srgb, var(--card) 82%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+  }
+  .odak-crm[data-theme='dark'] .ok-brief {
+    background: linear-gradient(100deg, rgb(238 84 6 / 0.12), rgb(96 165 250 / 0.07) 55%, transparent), color-mix(in srgb, var(--card) 90%, transparent);
+  }
   .odak-crm .ok-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .odak-crm .ok-lead { font-weight: 700; }
   .odak-crm .ok-note { padding: 8px 12px; border-radius: 8px; background: var(--odak-notr-yuzey); }

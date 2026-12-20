@@ -159,7 +159,7 @@ function Building({ day, selected, onSelect, onPickResource }) {
                   'aria-pressed:border-(--kat-metin) aria-pressed:bg-(--kat-metin)/8 aria-pressed:ring-1 aria-pressed:ring-(--kat-metin)', FLOOR_TONES[floor.no])}>
                 <span className="row-span-2 grid place-content-center justify-items-center gap-1 bg-(--kat) text-white dark:text-[#070f1d] sm:row-span-1" aria-hidden="true">
                   <Icon className="size-6" />
-                  <span className="text-[11px] font-bold tabular-nums">{floor.code}</span>
+                  <span className="rounded-full bg-white/22 px-2 py-px text-[10.5px] font-bold leading-4 tracking-wide tabular-nums dark:bg-black/15">{floor.code}</span>
                 </span>
                 <span className="grid min-w-0 content-center gap-1.5 px-4 py-3">
                   <h2>{floor.name}</h2>
@@ -167,7 +167,11 @@ function Building({ day, selected, onSelect, onPickResource }) {
                   <span className="block h-1.5 max-w-md overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
                     <i className="block h-full rounded-full bg-(--kat)" style={{ width: `${Math.min(100, floor.rate)}%` }} />
                   </span>
-                  <span className="text-xs tabular-nums"><strong>Doluluk %{floor.rateText}</strong> · {floor.rows.length} aktif rezervasyon · {floor.used}/{floor.capacity} kaynak kullanıldı</span>
+                  <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs tabular-nums">
+                    <strong className="whitespace-nowrap text-[13px]">Doluluk %{floor.rateText}</strong>
+                    <span className="whitespace-nowrap text-muted-foreground">{floor.used}/{floor.capacity} kaynak</span>
+                    <span className="whitespace-nowrap text-muted-foreground">{floor.rows.length} aktif rezervasyon</span>
+                  </span>
                 </span>
                 <span className="grid min-w-0 content-center border-t border-border px-4 py-3 text-xs text-muted-foreground sm:border-l sm:border-t-0">
                   <strong className="text-2xl leading-8 tabular-nums text-(--kat-metin)">{side[0]}</strong>

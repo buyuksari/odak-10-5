@@ -206,12 +206,12 @@ export default function Support({ role, onNavigate }) {
     { key: 'openedAt', label: 'Açılış', sortValue: (t) => Date.parse(t.openedAt), render: (t) => fmtDateTime(t.openedAt) },
     {
       key: 'sla', label: 'SLA', render: (t) => (
-        <>
+        <span className="inline-grid justify-items-start gap-1">
           {t.sla.breached
             ? <span className="ok-badge is-warn">{t.sla.responseBreached ? 'Yanıt ihlali' : 'Çözüm ihlali'}</span>
             : <span className="ok-badge">Süresinde</span>}
-          <br /><small>Yanıt {hours(t.sla.responseHours)} · Çözüm {hours(t.sla.resolutionHours)}</small>
-        </>
+          <small className="whitespace-nowrap tabular-nums text-muted-foreground">Yanıt {hours(t.sla.responseHours)} · Çözüm {hours(t.sla.resolutionHours)}</small>
+        </span>
       ),
     },
     { key: 'satisfactionScore', label: 'Memnuniyet', sortValue: (t) => t.satisfactionScore ?? -1, render: (t) => (t.satisfactionScore ? `${t.satisfactionScore}/5` : 'Ölçülmedi') },
@@ -236,7 +236,7 @@ export default function Support({ role, onNavigate }) {
         <Card className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2>SLA politikası</h2>
-            <span className="ok-badge">Örnek işletme politikası</span>
+            <span className="ok-badge">7/24 SLA Standardı</span>
           </div>
           <DataTable caption="SLA politikası" columns={SLA_COLUMNS} rows={SLA_ROWS} rowKey="id" />
           <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">

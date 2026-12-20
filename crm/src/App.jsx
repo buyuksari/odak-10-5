@@ -1,7 +1,7 @@
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  Building2, ChevronRight, Database, LayoutDashboard, LifeBuoy, Lock, Megaphone, Menu, Moon,
+  Building2, ChevronRight, LayoutDashboard, LifeBuoy, Lock, Megaphone, Menu, Moon,
   LogOut, Printer, ReceiptText, Search, Settings, Sparkles, Sun, Users,
 } from 'lucide-react';
 import { LayoutGroup, MotionConfig, motion } from 'motion/react';
@@ -15,7 +15,7 @@ import { StatusBadge } from './components/StatusBadge.jsx';
 import { lower } from './components/format.js';
 import { maskCustomerForRole } from './domain/rules.js';
 import { useStore } from './services/useStore.js';
-import { isSaveFailing, store } from './services/store.js';
+import { store } from './services/store.js';
 import { appNow } from './services/clock.js';
 import { FLOORS, LOCKER_IDS, floorTitle, resourceIds } from './domain/constants.js';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -201,30 +201,6 @@ function BuildingPulse({ pulse, shares, onOpen }) {
   );
 }
 
-/** Sentetik veri ve kalıcılık durumu; Yönetici için Yönetim & Sistem kısayolu. */
-function DataStatus({ count, onOpen }) {
-  const failing = isSaveFailing();
-  const storage = failing ? 'Kaydedilemedi' : 'Kalıcı';
-  const hint = failing
-    ? 'Tarayıcı deposuna yazılamadı; değişiklikler sayfa yenilenince kaybolabilir.'
-    : 'Değişiklikler bu tarayıcıda saklanır; başka cihazlarla paylaşılmaz.';
-  const Box = onOpen ? 'button' : 'div';
-
-  return (
-    <Box
-      {...(onOpen ? { type: 'button', onClick: onOpen } : {})}
-      title={`${hint}${onOpen ? ' Yönetim & Sistem ekranını açar.' : ''}`}
-      className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-md py-0.5 text-[11px] font-medium text-muted-foreground',
-        onOpen && 'cursor-pointer hover:text-foreground')}
-    >
-      <Database className={cn('size-3 shrink-0', failing && 'text-turuncu')} aria-hidden="true" />
-      <span className="truncate">
-        Sentetik · {count.toLocaleString('tr-TR')} · <span className={cn(failing && 'font-bold text-(--odak-vurgu-turuncu)')}>{storage}</span>
-      </span>
-    </Box>
-  );
-}
-
 function ThemeButton({ dark, onToggle }) {
   const label = dark ? 'Gündüz Odak temasına geç' : 'Gece Odak temasına geç';
   return (
@@ -297,7 +273,7 @@ function RailContent({ items, activeId, role, session, pulse, shares, dark, onTo
         {screenAccess(role, 'floors') && <BuildingPulse pulse={pulse} shares={shares} onOpen={() => onGo('floors')} />}
       </motion.div>
 
-      <div className="grid shrink-0 gap-2 border-t border-border p-3 pb-2">
+      <div className="grid shrink-0 gap-2 border-t border-border p-3 pb-2.5">
         <button type="button" onClick={onAssistant} aria-label="Odak Asistanı" aria-keyshortcuts="Alt+A"
           className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-turuncu/35 bg-turuncu/8 px-2.5 text-[13px] font-bold text-foreground hover:bg-turuncu/14">
           <Sparkles className="size-3.5 shrink-0 text-turuncu" aria-hidden="true" />
@@ -314,10 +290,9 @@ function RailContent({ items, activeId, role, session, pulse, shares, dark, onTo
             <LogOut className="size-4" aria-hidden="true" />
           </button>
         </div>
-        <a href="../" className="text-center text-[11px] text-muted-foreground! no-underline! hover:underline!">
-          ← Ana site
+        <a href="../" className="-mt-0.5 flex items-center justify-center gap-1 rounded-md py-0.5 text-[11.5px] font-medium text-muted-foreground! no-underline! transition-colors hover:text-foreground!">
+          <span aria-hidden="true">←</span> Ana site
         </a>
-        <DataStatus count={pulse.customers} onOpen={can(role, 'manageSystem') ? () => onGo('admin') : null} />
       </div>
     </LayoutGroup>
   );
