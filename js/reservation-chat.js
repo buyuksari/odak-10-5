@@ -54,8 +54,14 @@ export function mountChat(template, approve) {
       const detail = document.createElement('dd');
       name.textContent = label;
       detail.textContent = value || '—';
+      item.dataset.empty = value ? 'false' : 'true';
       item.append(name, detail);
       summary.append(item);
+    }
+    const card = panel.querySelector('.odak-chat-draft');
+    if (card) {
+      card.dataset.state = ready ? 'ready'
+        : (Object.values(draft).some(Boolean) || availability || participationNote) ? 'partial' : 'empty';
     }
     at('availability').textContent = participationNote || (availability ? 'Son kontrol ' +
       new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', timeStyle: 'short' }).format(new Date(availability.checkedAt)) +
