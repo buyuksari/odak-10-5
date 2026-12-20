@@ -9,6 +9,24 @@
    - Kaldırmak için ilgili <link> satırını silmek yeterlidir.
    ========================================================================= */
 
+/* ---------- 0. Fraunces başlıklarında yalnız "&" işareti temiz Manrope ---------- */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../assets/fonts/manrope.ttf") format("truetype");
+  unicode-range: U+0026;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../assets/fonts/manrope.ttf") format("truetype");
+  unicode-range: U+0026;
+}
+
 /* ---------- 1. Türetilmiş tokenlar ---------- */
 :root {
   /* Gündüz: sakin, temiz mimari kâğıt tonu (doku yok). */
