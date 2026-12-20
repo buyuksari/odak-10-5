@@ -243,12 +243,12 @@ function RailContent({ items, activeId, role, session, pulse, shares, dark, onTo
         <nav aria-label="Ana menü" className="grid shrink-0 gap-2.5 [@media(max-height:760px)]:gap-1">
           {GROUPS.map((group) => {
             const entries = group.ids.map((id) => items.find((s) => s.id === id)).filter(Boolean);
+            if (entries.length === 0) return null;
             return (
               <div key={group.title} className="grid gap-px">
                 <p className="px-2.5 pb-0.5 text-[10.5px] font-bold tracking-[0.06em] text-muted-foreground">{group.title}</p>
                 {entries.map(({ id, label, menuLabel = label, icon: Icon }) => {
                   const active = id === activeId;
-                  const locked = !screenAccess(role, id);
                   return (
                     <button key={id} type="button" aria-current={active ? 'page' : undefined} title={label} onClick={() => onGo(id)}
                       className={cn(NAV_BUTTON, active && 'font-bold text-foreground hover:bg-transparent')}>
@@ -259,9 +259,7 @@ function RailContent({ items, activeId, role, session, pulse, shares, dark, onTo
                       <span className="relative flex w-full min-w-0 items-center gap-2.5">
                         <Icon className={cn('size-4 shrink-0', active && 'text-turuncu')} aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate">{menuLabel}</span>
-                        {locked
-                          ? <Lock className="size-3.5 shrink-0 opacity-60" aria-label="Bu rolde kapalı" />
-                          : <NavMeta id={id} pulse={pulse} />}
+                        <NavMeta id={id} pulse={pulse} />
                       </span>
                     </button>
                   );
@@ -427,7 +425,7 @@ export default function App() {
   const [period, setPeriod] = useState(null);
   const shares = useFloorShares(data, period);
 
-  const visible = SCREENS.filter((s) => s.id !== 'admin' || can(role, 'manageSystem'));
+  const visible = SCREENS.filter((s) => screenAccess(role, s.id) && (s.id !== 'admin' || can(role, 'manageSystem')));
   const screen = visible.find((s) => s.id === screenId) ?? visible[0];
   const access = screenAccess(role, screen.id);
   const canSearch = Boolean(screenAccess(role, 'customers'));
@@ -655,7 +653,7 @@ export default function App() {
             theme={theme}
             role={role}
             customers={Customers}
-            screens={visible.filter((s) => screenAccess(role, s.id))}
+            screens={visible}
             actions={quickActions}
             onPickCustomer={(customerId) => { dismissSearch(); go('customers', { customerId, at: Date.now() }); }}
             onPickScreen={(id) => { dismissSearch(); go(id); }}
