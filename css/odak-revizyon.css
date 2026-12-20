@@ -2550,6 +2550,14 @@ html[data-theme="dark"]:root .rez-yerlesim #odak-chat-send:hover { background: #
   html[data-theme="dark"] .mobil-gezinme a { color: #f4f7fb; }
   html[data-theme="dark"] .mobil-gezinme a[aria-current="page"] { color: #8fd3b4; }
   html[data-theme="dark"] .mobil-gezinme .rezervasyon-baglantisi { color: #fff; }
+
+  /* Ana sayfa hero üstündeki cam kurallarını kesin ezer. */
+  html body .site-header .mobil-gezinme { background: #faf7f0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #0f3d6e; }
+  html body .site-header .mobil-gezinme a:not(.rezervasyon-baglantisi) { color: #0f3d6e; }
+  html body .site-header .mobil-gezinme a[aria-current="page"] { color: #1f5a48; }
+  html[data-theme="dark"] body .site-header .mobil-gezinme { background: #0e1d33 !important; color: #f4f7fb; }
+  html[data-theme="dark"] body .site-header .mobil-gezinme a:not(.rezervasyon-baglantisi) { color: #f4f7fb; }
+  html[data-theme="dark"] body .site-header .mobil-gezinme a[aria-current="page"] { color: #8fd3b4; }
 }
 
 /* İletişim formu durum mesajı */
