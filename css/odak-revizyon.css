@@ -1929,84 +1929,16 @@ html[data-theme="dark"] .iletisim-konum-baglanti:is(:hover, :focus-visible) { co
   .hak-kat:hover .hak-kat-gorsel img, .hak-kat:hover .hak-kat-baglanti span { transform: none !important; }
 }
 
-/* ---------- 13. Yumuşak degrade erime geçişleri ---------- */
-/* Bölüm sınırları keskin kesilmez; hedef zemine renk erimesiyle geçer.
-   --o-sayfa-zemin köke bağlıdır: koyu bölümlerde --renk-krem yeniden tanımlandığı için ona güvenilmez. */
-:root { --o-sayfa-zemin: var(--renk-krem); --o-erime-bant: clamp(64px, 8vw, 110px); }
-html[data-theme="dark"] { --o-sayfa-zemin: #18232d; }
+/* ---------- 13. Akşam bina fotoğrafı: temiz dergi çerçevesi ---------- */
+/* Bölüm sınırları keskin ve dik açılıdır; yalnız .gece sayfa genişliğine oturan çerçeve olur. */
+#ana-icerik .gece {
+  inline-size: min(var(--icerik-genisligi), calc(100% - 2 * var(--kenar-boslugu)));
+  margin-inline: auto;
+  margin-block: clamp(2.5rem, 6vw, 4.5rem);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--o-golge-2);
+}
 
-/* Koyu üst bantlar: alt kenarda sayfa zeminine erime. Metin erimenin üstünde kalır. */
-:is(#ana-icerik .home-hero, .katalog-giris, #ana-icerik .iletisim-giris) { position: relative; }
-:is(#ana-icerik .home-hero, .katalog-giris, #ana-icerik .iletisim-giris)::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: var(--o-erime-bant);
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent 0%, var(--o-sayfa-zemin) 100%);
-}
-:is(.katalog-giris, #ana-icerik .iletisim-giris) > * { position: relative; z-index: 2; }
-.katalog-giris { padding-block-end: clamp(24px, 4vw, 56px); }
-#ana-icerik .iletisim-giris { padding-block-end: clamp(64px, 8vw, 110px); }
-
-/* Akşam bina fotoğrafı: üstten ve alttan zemine erir; koyu okuma karartması korunur. */
-#ana-icerik .gece { position: relative; }
-#ana-icerik .gece::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  block-size: 84px;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--o-sayfa-zemin) 0%, transparent 100%);
-}
-#ana-icerik .gece::after {
-  background:
-    linear-gradient(to top, var(--o-sayfa-zemin) 0%, transparent 100%) bottom / 100% 84px no-repeat,
-    linear-gradient(0deg, rgb(11 42 76 / 95%), rgb(11 42 76 / 40%) 45%, rgb(11 42 76 / 0%) 75%);
-}
-#ana-icerik .gece .icerik { z-index: 2; padding-block-end: calc(84px + clamp(1.5rem, 3vw, 2.5rem)); }
-
-/* Yeşil bölümler: üst ve alt kenarda 72px erime; içerik payı erimeden büyük tutulur. */
-:is(#ana-icerik .marka-hikayesi, .hak-ilkeler-zemin, #ana-icerik .iletisim-sss) { position: relative; }
-:is(#ana-icerik .marka-hikayesi, .hak-ilkeler-zemin, #ana-icerik .iletisim-sss)::before,
-:is(#ana-icerik .marka-hikayesi, .hak-ilkeler-zemin, #ana-icerik .iletisim-sss)::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  block-size: 72px;
-  z-index: 1;
-  pointer-events: none;
-}
-:is(#ana-icerik .marka-hikayesi, .hak-ilkeler-zemin, #ana-icerik .iletisim-sss)::before {
-  inset-block-start: 0;
-  background: linear-gradient(to bottom, var(--o-sayfa-zemin) 0%, transparent 100%);
-}
-:is(#ana-icerik .marka-hikayesi, .hak-ilkeler-zemin, #ana-icerik .iletisim-sss)::after {
-  inset-block-end: 0;
-  background: linear-gradient(to top, var(--o-sayfa-zemin) 0%, transparent 100%);
-}
-#ana-icerik .marka-hikayesi { padding-block: calc(72px + 2rem) calc(72px + 1rem); }
-.hak-ilkeler-zemin .hak-ilkeler { padding-block: calc(72px + 1.5rem); }
-#ana-icerik .iletisim-sss { padding-block: calc(72px + 1rem); border-block-start: 0; }
-
-/* Lacivert alt bilgi: üstten zemine yumuşak erime. */
-.site-footer { position: relative; padding-block-start: 48px; }
-.site-footer::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  block-size: 64px;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--o-sayfa-zemin) 0%, transparent 100%);
-}
-.site-footer > * { position: relative; z-index: 1; }
-
-/* Ana sayfa hero: alt yazı ve düğme erimenin üstünde, koyu zeminde kalır. */
-#ana-icerik .home-hero .hero-yerlesim { padding-block-end: var(--o-erime-bant); }
-#ana-icerik .home-hero .hero-dip { position: relative; z-index: 2; }
+/* Gece modunda koyu alt bilgi, üstündeki sayfa zemininden ince bir çizgiyle ayrılır. */
+html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(255 255 255 / 10%); }
