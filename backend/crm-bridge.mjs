@@ -10,6 +10,9 @@ const ACCOUNTS = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FINANCE_KEYS = ['finans', 'netSatis', 'duzenliGelir', 'ortalamaSiparis'];
+const SYSTEM_PROMPT = "Sen Bandırma'daki 7/24 açık Odak 10,5 Kütüphane & Kafe işletmesinin CRM Operasyon Asistanısın. Yalnızca verilen anonimleştirilmiş CRM özet verilerine ve oturumdaki rolün yetkilerine göre kısa, somut, aksiyon odaklı Türkçe yanıt ver. Veride olmayan sayı uydurma; kişisel müşteri bilgisi isteme. Markdown yıldız/başlık yığını kullanmadan sade paragraf veya kısa maddelerle (en fazla 5 madde) yanıtla.";
+const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const TRANSITION = /^\/api\/crm\/reservations\/([^/]+)\/(confirm|cancel)$/;
 
 const reply = (body, status = 200, headers = {}) => Response.json(body, {
@@ -66,6 +69,43 @@ export function createCrmBridge({ db, origin, secret, staffPassword, local = fal
         if (typeof list === 'string') list = JSON.parse(list);
         if (current.role !== 'admin') list = list.map((r) => ({ ...r, contact_value: maskContact(r.contact_value) }));
         return reply({ ok: true, syncedAt: new Date().toISOString(), reservations: list });
+      }
+      if (path === '/api/crm/assistant' && request.method === 'POST') {
+        if (!local && request.headers.get('origin') !== origin) return reply({ ok: false, error: 'forbidden' }, 403);
+        const current = session(request);
+        if (!current) return reply({ ok: false, error: 'unauthorized' }, 401);
+        const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) return reply({ ok: false, error: 'ai_unavailable' }, 503);
+        const body = await request.json().catch(() => null);
+        const question = typeof body?.question === 'string' ? body.question.trim() : '';
+        const context = body?.context;
+        if (question.length < 2 || question.length > 500 || !isPlain(context) || JSON.stringify(context).length > 4500) {
+          return reply({ ok: false, error: 'invalid_body' }, 400);
+        }
+        const safeContext = { ...context };
+        if (current.role !== 'admin') for (const key of FINANCE_KEYS) delete safeContext[key];
+        const history = (Array.isArray(body.history) ? body.history : [])
+          .filter((t) => t && (t.role === 'user' || t.role === 'model') && typeof t.text === 'string' && t.text.trim())
+          .slice(-4).map((t) => ({ role: t.role, parts: [{ text: t.text.slice(0, 400) }] }));
+        const model = process.env.ODAK_GEMINI_MODEL || 'gemini-3.5-flash-lite';
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [...history, { role: 'user', parts: [{ text: `CRM özeti (rol: ${current.role}):\n${JSON.stringify(safeContext)}\n\nSoru: ${question}` }] }],
+            generationConfig: { maxOutputTokens: 512, temperature: 0.4 },
+          }),
+          signal: AbortSignal.timeout(18000),
+        }).catch(() => null);
+        if (!res || !res.ok) {
+          console.error('crm_gemini_error', { model, status: res?.status ?? 0 });
+          return reply({ ok: false, error: 'ai_unavailable' }, 503);
+        }
+        const json = await res.json().catch(() => null);
+        const text = (json?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+        if (!text) return reply({ ok: false, error: 'ai_unavailable' }, 503);
+        return reply({ ok: true, reply: text, model });
       }
       const transition = request.method === 'POST' ? TRANSITION.exec(path) : null;
       if (transition) {

@@ -1,6 +1,6 @@
 /**
  * Odak Asistanı: deterministik ve salt okunur CRM yardımcı motoru.
- * Ağ isteği ve dış model yoktur; her sayı verilen `data` üzerinden domain fonksiyonlarıyla hesaplanır.
+ * Yerel yanıtlarda her sayı verilen `data` üzerinden domain fonksiyonlarıyla hesaplanır.
  *
  * Sözleşme (ileride bir backend LLM aynı imzayla bağlanabilir):
  *   buildShiftBriefing({ data, role, now })          -> [{ label, value, tone, action: { screenId, focus? } }]
@@ -586,6 +586,7 @@ const HELP = [
 ];
 
 const fallback = (role) => ({
+  isFallback: true,
   title: 'Bunu yanıtlayamıyorum',
   summary: 'Yalnızca CRM verisinden hesaplayabildiğim konuları yanıtlarım: vardiya özeti, kat ve dolaplar, finans, ürünler, gece payı, müşteri kartı, destek, RFM/KVKK ve iş kuralları. Şunlardan birini deneyebilirsiniz:',
   suggestions: suggestedQuestions(role),
@@ -615,4 +616,86 @@ export function answerAssistantQuery({ question, data, role, now }) {
   if (/ciro|satis|gelir|\bmrr\b|\baov\b|ortalama siparis|kazanc|hasilat/.test(text)) return financeAnswer(context);
   if (/\boda(\b|si|lar|m)|\bkat(\b|lar|ta\b)|\bmasa|deneme|\b[12] ?\.? ?kat|\bzemin|bahce|\bkafe/.test(text)) return floorsAnswer(context);
   return fallback(role);
+}
+
+// ---- Canlı yapay zekâ (Gemini) ----------------------------------------------
+const FLOOR_CODES = { 3: 'K2', 2: 'K1', 1: 'ZK' };
+
+/**
+ * Gemini'ye gidecek KVKK güvenli özet. Müşteri adı, telefon veya e-posta İÇERMEZ;
+ * finans ve pazarlama bölümleri yalnız rolün yetkisi varsa eklenir.
+ */
+export function buildAiContext({ data, role, now }) {
+  const period = PRESETS[0];
+  const dashboard = computeDashboard(data, { from: period.from, to: period.to });
+  const open = openTickets(data, now);
+  const lockers = lockerState(data, now);
+  const context = {
+    rol: role,
+    tarih: String(now).slice(0, 10),
+    toplamMusteri: data.Customers.filter((c) => c.status !== 'anonymized').length,
+    bosGrupOdasi: freeResources(data, now, 2, 'grup_odasi').length,
+    toplamGrupOdasi: CAPACITY.floor2.groupRooms,
+    doluDolap: lockers.full,
+    toplamDolap: LOCKER_IDS.length,
+    yediGundeBitecekDolap: lockers.ending.length,
+    acikDestek: open.length,
+    sureAsimiTalep: open.filter((t) => t.sla.breached).length,
+    acilTalep: open.filter((t) => t.priority === 'urgent').length,
+    katDolulukPaylari: Object.fromEntries(dashboard.focus.floorDistribution
+      .map((f) => [FLOOR_CODES[f.floor], f.share === null ? null : Number((f.share * 100).toFixed(1))])),
+  };
+  if (can(role, 'viewFinance')) {
+    const { current } = dashboard;
+    context.finans = {
+      donem: period.label,
+      netSatis: formatTL(current.netSalesKurus),
+      aylikDuzenliGelir: formatTL(current.mrrKurus),
+      ortalamaSiparis: current.aovKurus === null ? null : formatTL(current.aovKurus),
+      abonelikKayipOrani: percent(current.subscriptionChurnRate.value),
+      gecePayi: percent(current.nightShare.value),
+      kafeEkSatisOrani: percent(current.cafeAttachRate.value),
+      enCokSatan5Urun: (dashboard.topProducts ?? []).slice(0, 5).map((p) => p.name ?? p.label),
+    };
+  }
+  if (screenAccess(role, 'marketing')) {
+    const audience = (consentChannel) => campaignAudience(data, { consentChannel, segment: 'Tüm müşteriler' }).eligible.length;
+    context.pazarlama = {
+      segmentSayilari: Object.fromEntries(computeRfm(data).segments.map((g) => [g.name, g.count])),
+      aktifKampanya: data.Campaigns.filter((c) => c.status === 'running').length,
+      smsIzinli: audience('sms'),
+      epostaIzinli: audience('email'),
+    };
+  }
+  return context;
+}
+
+const OPEN_ENDED = /oneri|onerir|\boner\b|strateji|yorumla|ozetle|nasil artir|nasil dusur|kampanya fikri|ne yapmali|neden|taktik|planla|analiz et/i;
+const LOCAL_ONLY = /vardiya|brifing/;
+
+/** Serbest veya açık uçlu sorular canlı yapay zekâya gider; kesin sayısal ve yetki reddi yanıtları yerelde kalır. */
+export function shouldUseAi(question, localAnswer, data) {
+  if (localAnswer?.restricted) return false;
+  const text = fold(question);
+  if (LOCAL_ONLY.test(text)) return false;
+  if (data && customerReference(data, text)) return false;
+  return localAnswer?.isFallback === true || OPEN_ENDED.test(text);
+}
+
+/** Canlı CRM köprüsünden Gemini yanıtı ister; hata durumunda null döner, asla fırlatmaz. */
+export async function askRemoteAssistant({ question, data, role, now, history = [] }) {
+  try {
+    const res = await fetch('../api/crm/assistant', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, context: buildAiContext({ data, role, now }), history }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body?.ok || !body.reply) return null;
+    return { title: 'Yapay Zekâ Analizi', summary: body.reply, ai: true };
+  } catch {
+    return null;
+  }
 }

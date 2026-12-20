@@ -4,7 +4,7 @@ import {
   ArrowRight, Banknote, CircleAlert, ClipboardList, Coffee, DoorOpen, Info, Lock, Mail, Megaphone, MessageCircleQuestion,
   Moon, Repeat, Send, ShieldCheck, Sparkles, Trash2, TrendingDown, Trophy, Users, X,
 } from 'lucide-react';
-import { answerAssistantQuery, buildShiftBriefing, REVENUE_QUESTION, suggestedQuestions } from '../services/odakAssistant.js';
+import { answerAssistantQuery, askRemoteAssistant, buildShiftBriefing, REVENUE_QUESTION, shouldUseAi, suggestedQuestions } from '../services/odakAssistant.js';
 import { appNow } from '../services/clock.js';
 import { ROLES } from '../domain/roles.js';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +30,8 @@ const briefingIcon = (label) => BRIEFING_ICONS.find(([pattern]) => pattern.test(
 
 /** Önerilen soruların ikon ve açıklaması. */
 const PROMPTS = {
+  'Aralık performansını yorumla ve 3 öneri ver': [Sparkles, 'Yapay zekâ ile kısa yorum ve öneriler'],
+  'Gece payını artırmak için kampanya öner': [Sparkles, 'Yapay zekâ ile kampanya fikirleri'],
   'Vardiya özeti': [ClipboardList, 'Bugün öne çıkan işler tek kartta'],
   [REVENUE_QUESTION]: [Banknote, 'Net satış, düzenli gelir ve ortalama sipariş'],
   'Kaç dolap boş?': [Lock, 'Dolu, boş ve süresi bitecek dolaplar'],
@@ -48,10 +50,10 @@ const PROMPTS = {
   'KVKK anonimleştirme nasıl işler?': [ShieldCheck, 'Hangi alanlar maskelenir, ne korunur?'],
 };
 const EXTRA_PROMPTS = {
-  [ROLES.ADMIN]: ['En çok satanlar neler?', 'Gece payı hedefte mi?'],
+  [ROLES.ADMIN]: ['En çok satanlar neler?', 'Gece payı hedefte mi?', 'Aralık performansını yorumla ve 3 öneri ver'],
   [ROLES.OPS]: ['Boş masa var mı?', 'En çok satanlar neler?'],
   [ROLES.SUPPORT]: ['Boş grup odası var mı?', 'Boş masa var mı?'],
-  [ROLES.MARKETING]: ['Aktif kampanya var mı?', 'KVKK anonimleştirme nasıl işler?'],
+  [ROLES.MARKETING]: ['Aktif kampanya var mı?', 'KVKK anonimleştirme nasıl işler?', 'Gece payını artırmak için kampanya öner'],
 };
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
@@ -69,11 +71,14 @@ function Chips({ questions, onAsk }) {
 }
 
 function AnswerCard({ answer, onAsk, onAction }) {
-  const { title, summary, metrics, items, actions, restricted, suggestions } = answer;
+  const { title, summary, metrics, items, actions, restricted, suggestions, ai, loading } = answer;
   return (
-    <article className={cn('grid gap-2.5 rounded-2xl rounded-tl-md border border-border bg-card p-3.5 text-card-foreground', restricted && 'border-turuncu')}>
-      <h3 className="text-sm font-bold">{title}</h3>
-      <p className="text-[13px] leading-5 tabular-nums">{summary}</p>
+    <article className={cn('grid gap-2.5 rounded-2xl rounded-tl-md border border-border bg-card p-3.5 text-card-foreground', restricted && 'border-turuncu')} aria-busy={loading || undefined}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-bold">{title}</h3>
+        {ai && <Badge variant="secondary" className="gap-1"><span aria-hidden="true">✦</span> Yapay Zekâ</Badge>}
+      </div>
+      <p className={cn('text-[13px] leading-5 tabular-nums', ai && 'whitespace-pre-line', loading && 'animate-pulse text-muted-foreground')}>{summary}</p>
       {metrics?.length > 0 && (
         <dl className="grid grid-cols-2 gap-1.5">
           {metrics.map((m) => (
@@ -172,15 +177,21 @@ function Welcome({ role, onAsk }) {
  * Geçmişte yalnız sorular tutulur; yanıtlar her seferinde güncel veri ve rolle yeniden hesaplanır,
  * böylece anonimleştirilen veya değişen kayıtların eski hali ekranda kalmaz.
  */
-function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo }) {
+function AssistantPanel({ questions, setQuestions, remote, setRemote, epochRef, inputRef, data, role, onGo }) {
   const [draft, setDraft] = useState('');
   const logRef = useRef(null);
   const lastRef = useRef(null);
   const briefing = useMemo(() => buildShiftBriefing({ data, role, now: appNow() }), [data, role]);
   const messages = useMemo(
-    () => questions.map((question) => ({ question, answer: answerAssistantQuery({ question, data, role, now: appNow() }) })),
-    [questions, data, role],
+    () => questions.map((question, i) => {
+      const local = answerAssistantQuery({ question, data, role, now: appNow() });
+      const state = remote[i];
+      if (state?.loading) return { question, answer: { title: 'Yapay Zekâ Analizi', summary: 'Odak Asistanı verileri analiz ediyor…', ai: true, loading: true } };
+      return { question, answer: state?.answer ?? local };
+    }),
+    [questions, remote, data, role],
   );
+  const busy = Object.values(remote).some((s) => s.loading);
   const chatting = messages.length > 0;
 
   useEffect(() => {
@@ -196,9 +207,21 @@ function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo })
 
   const ask = (question) => {
     const text = question.trim();
-    if (!text) return;
+    if (!text || busy) return;
+    const index = questions.length;
+    const now = appNow();
+    const local = answerAssistantQuery({ question: text, data, role, now });
     setQuestions((list) => [...list, text]);
     setDraft('');
+    if (!shouldUseAi(text, local, data)) return;
+    const epoch = epochRef.current;
+    const history = messages.filter((m) => m.answer.ai && !m.answer.loading).slice(-2)
+      .flatMap((m) => [{ role: 'user', text: m.question.slice(0, 200) }, { role: 'model', text: m.answer.summary.slice(0, 400) }]);
+    setRemote((r) => ({ ...r, [index]: { loading: true } }));
+    askRemoteAssistant({ question: text, data, role, now, history }).then((answer) => {
+      if (epoch !== epochRef.current) return; // sohbet temizlendi
+      setRemote((r) => ({ ...r, [index]: { answer } })); // null: yerel yanıta sessiz dönüş
+    });
   };
 
   return (
@@ -219,7 +242,7 @@ function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo })
             <span>Canlı CRM verisiyle</span>
           </SheetDescription>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => { setQuestions([]); inputRef.current?.focus(); }} disabled={!chatting} aria-label="Sohbeti temizle" title="Sohbeti temizle">
+        <Button variant="ghost" size="icon" onClick={() => { epochRef.current += 1; setRemote({}); setQuestions([]); inputRef.current?.focus(); }} disabled={!chatting} aria-label="Sohbeti temizle" title="Sohbeti temizle">
           <Trash2 className="size-4" aria-hidden="true" />
         </Button>
         <SheetClose asChild>
@@ -248,17 +271,17 @@ function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo })
         </ol>
       </div>
 
-      <div className="grid gap-2 px-3 pb-3 pt-1">
+      <div className="grid gap-2 px-3 pb-14 pt-1">
         {chatting && (
-          <Button variant="outline" size="sm" className="justify-self-start rounded-full" onClick={() => ask(BRIEFING_QUESTION)}>
+          <Button variant="outline" size="sm" className="justify-self-start rounded-full" disabled={busy} onClick={() => ask(BRIEFING_QUESTION)}>
             <ClipboardList className="size-3.5" aria-hidden="true" />
             {BRIEFING_QUESTION}
           </Button>
         )}
         <form className="flex items-center gap-2 rounded-full border border-input bg-card py-1.5 pl-4 pr-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-          <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Bir soru yazın…" aria-label="Asistana sorunuz"
+          <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Bir soru yazın…" aria-label="Asistana sorunuz" disabled={busy}
             className="h-9 min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
-          <Button type="submit" size="icon" className="size-9 rounded-full" disabled={!draft.trim()} aria-label="Gönder">
+          <Button type="submit" size="icon" className="size-9 rounded-full" disabled={busy || !draft.trim()} aria-label="Gönder">
             <Send className="size-4" aria-hidden="true" />
           </Button>
         </form>
@@ -270,6 +293,8 @@ function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo })
 /** Sağdan kayan yardımcı panel. App bunu `key={role}` ile bağlar: rol değişince sohbet sıfırlanır. */
 export function OdakAssistant({ open, onOpenChange, data, role, onNavigate }) {
   const [questions, setQuestions] = useState([]);
+  const [remote, setRemote] = useState({});
+  const epochRef = useRef(0);
   const inputRef = useRef(null);
 
   const go = ({ screenId, focus }) => {
@@ -290,7 +315,7 @@ export function OdakAssistant({ open, onOpenChange, data, role, onNavigate }) {
           else e.currentTarget.focus();
         }}
       >
-        <AssistantPanel questions={questions} setQuestions={setQuestions} inputRef={inputRef} data={data} role={role} onGo={go} />
+        <AssistantPanel questions={questions} setQuestions={setQuestions} remote={remote} setRemote={setRemote} epochRef={epochRef} inputRef={inputRef} data={data} role={role} onGo={go} />
       </SheetContent>
     </Sheet>
   );
