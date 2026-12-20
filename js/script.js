@@ -220,3 +220,36 @@ if (crmBaglantilari.length) {
 }
 
 if (document.querySelector('[data-contact-address]')) import('./contact-settings.js');
+
+// Ana sayfa kat sahnesi: seçili kat fotoğrafı ve kartı eşler (tıklama + yukarı/aşağı ok).
+const katSahne = document.querySelector('[data-kat-sahne]');
+if (katSahne) {
+  const ogeler = [...katSahne.querySelectorAll('.kat-secici-oge')];
+  const kareler = katSahne.querySelectorAll('.kat-sahne-kare');
+  const rozet = katSahne.querySelector('[data-kat-rozet]');
+  const not = katSahne.querySelector('[data-kat-not]');
+
+  function katSec(oge, odakla) {
+    for (const o of ogeler) {
+      const secili = o === oge;
+      o.toggleAttribute('data-aktif', secili);
+      o.querySelector('.kat-secici-dugme').setAttribute('aria-expanded', String(secili));
+    }
+    for (const kare of kareler) kare.toggleAttribute('data-pasif', kare.dataset.kat !== oge.dataset.kat);
+    rozet.textContent = oge.dataset.rozet;
+    not.textContent = oge.dataset.not;
+    if (odakla) oge.querySelector('.kat-secici-dugme').focus();
+  }
+
+  for (const oge of ogeler) {
+    const dugme = oge.querySelector('.kat-secici-dugme');
+    dugme.addEventListener('click', () => katSec(oge, false));
+    dugme.addEventListener('keydown', (olay) => {
+      if (olay.key !== 'ArrowDown' && olay.key !== 'ArrowUp') return;
+      olay.preventDefault();
+      const yon = olay.key === 'ArrowDown' ? 1 : -1;
+      katSec(ogeler[(ogeler.indexOf(oge) + yon + ogeler.length) % ogeler.length], true);
+    });
+  }
+  katSahne.classList.add('hazir');
+}
