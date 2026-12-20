@@ -7,7 +7,7 @@ test('Gemini transport correlates tool responses, preserves signatures, and repo
   const calls = [];
   const nativeParts = [{ functionCall: { name: 'update_draft', id: 'call-1', args: { party: '3' } }, thoughtSignature: 'opaque' }];
   const p = geminiProvider('synthetic-secret', async (url, request) => {
-    assert.ok(url.endsWith('/gemini-3.5-flash-lite:generateContent'));
+    assert.ok(url.endsWith('/gemini-2.5-flash:generateContent'));
     assert.equal(request.headers['x-goog-api-key'], 'synthetic-secret');
     calls.push(JSON.parse(request.body));
     return Response.json({ usageMetadata: { promptTokenCount: 35, totalTokenCount: 59 },
