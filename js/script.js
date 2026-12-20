@@ -33,8 +33,13 @@ if (siteHeader && anaIcerik) {
 // Yüzen cam üst menü: sayfa kaydırılınca durum sınıfı eklenir.
 const ustSerit = document.querySelector('.site-header');
 if (ustSerit) {
-  const kaydirmaDurumu = () => ustSerit.classList.toggle('is-scrolled', window.scrollY > 24);
+  // Koyu üst bant varsa menü, bant bitip açık zemine geçilene kadar koyu cam kalır.
+  const koyuBant = document.querySelector('.home-hero, .katalog-giris, .iletisim-giris');
+  const kaydirmaDurumu = () => ustSerit.classList.toggle('is-scrolled', koyuBant
+    ? koyuBant.getBoundingClientRect().bottom <= ustSerit.offsetHeight + 24
+    : window.scrollY > 24);
   window.addEventListener('scroll', kaydirmaDurumu, { passive: true });
+  window.addEventListener('resize', kaydirmaDurumu, { passive: true });
   kaydirmaDurumu();
 }
 
