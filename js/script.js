@@ -30,6 +30,14 @@ if (siteHeader && anaIcerik) {
   });
 }
 
+// Yüzen cam üst menü: sayfa kaydırılınca durum sınıfı eklenir.
+const ustSerit = document.querySelector('.site-header');
+if (ustSerit) {
+  const kaydirmaDurumu = () => ustSerit.classList.toggle('is-scrolled', window.scrollY > 24);
+  window.addEventListener('scroll', kaydirmaDurumu, { passive: true });
+  kaydirmaDurumu();
+}
+
 atlamaBaglantisi?.addEventListener('click', () => {
   anaIcerik?.focus({ preventScroll: true });
 });

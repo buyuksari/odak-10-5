@@ -11,10 +11,13 @@
 
 /* ---------- 1. Türetilmiş tokenlar ---------- */
 :root {
+  /* Gündüz: sakin, temiz mimari kâğıt tonu (doku yok). */
+  --renk-krem: #f5efe2;
+  --o-sayfa: #faf7f0;
   --o-murekkep: #0b2a4c;
-  --o-yuzey: #fbf8f1;
+  --o-yuzey: #faf7f0;
   --o-yuzey-2: #f3eee2;
-  --o-yuzey-cam: rgb(251 248 241 / 78%);
+  --o-yuzey-cam: rgb(250 247 240 / 78%);
   --o-cizgi: rgb(15 61 110 / 13%);
   --o-cizgi-guclu: rgb(15 61 110 / 26%);
   --o-golge-1: 0 1px 2px rgb(25 36 42 / 6%), 0 2px 8px rgb(25 36 42 / 5%);
@@ -41,11 +44,20 @@
 }
 
 html[data-theme="dark"] {
-  --o-murekkep: #0c1720;
-  --o-yuzey: #1f2d39;
-  --o-yuzey-2: #263746;
-  --o-yuzey-cam: rgb(31 45 57 / 80%);
-  --o-cizgi: rgb(184 208 239 / 13%);
+  /* Derin Odak OLED gece laciverti: CRM ile birebir aynı değerler. */
+  --renk-krem: #0b1526;
+  --renk-antrasit: #e6dec8;
+  --renk-lacivert: #e8effa;
+  --renk-turuncu: #ff7a33;
+  --renk-yesil: #34b388;
+  --gece-panel: #122038;
+  --gece-kenar: rgb(184 208 239 / 18%);
+  --o-sayfa: #0b1526;
+  --o-murekkep: #070e1b;
+  --o-yuzey: #122038;
+  --o-yuzey-2: #182946;
+  --o-yuzey-cam: rgb(18 32 56 / 80%);
+  --o-cizgi: rgb(184 208 239 / 14%);
   --o-cizgi-guclu: rgb(184 208 239 / 26%);
   --o-golge-1: 0 1px 2px rgb(0 0 0 / 25%), 0 2px 8px rgb(0 0 0 / 20%);
   --o-golge-2: 0 1px 2px rgb(0 0 0 / 25%), 0 14px 34px -12px rgb(0 0 0 / 55%);
@@ -54,17 +66,17 @@ html[data-theme="dark"] {
 
 /* ---------- 2. Temel ritim ---------- */
 html { -webkit-text-size-adjust: 100%; }
-body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+body { background: var(--o-sayfa); text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 ::selection { background: color-mix(in srgb, var(--renk-turuncu) 28%, transparent); }
 
 :focus-visible { outline-offset: 3px; border-radius: 4px; }
 
-/* Mimari kâğıt dokusu: aynı katmanlar korunur, sürekli kayma animasyonu
-   kapatılır (büyük alanın her karede yeniden boyanmasını önler). */
+/* Gürültülü çapraz kâğıt dokusu kaldırıldı: düz, sakin zemin (gece: gece-modu.css --renk-krem). */
 body.odak-yeni-gorunum #ana-icerik,
 body.odak-yeni-gorunum .kesit {
   animation: none;
-  background-position: 22% -12rem, 82% -6rem, center top, center bottom, center bottom, center top;
+  background-image: none;
+  background-color: var(--o-sayfa);
 }
 
 /* ---------- 3. Üst şerit ---------- */
@@ -77,8 +89,6 @@ body.odak-yeni-gorunum .kesit {
   -webkit-backdrop-filter: saturate(1.3) blur(14px);
   backdrop-filter: saturate(1.3) blur(14px);
 }
-html[data-theme="dark"] .site-header { background: rgb(20 32 42 / 88%); }
-html[data-theme="dark"] .marka img { padding: 2px 6px; border-radius: 10px; }
 
 @media (min-width: 981px) {
   .gezinme a {
@@ -111,7 +121,8 @@ html[data-theme="dark"] .marka img { padding: 2px 6px; border-radius: 10px; }
 }
 .rezervasyon-baglantisi:hover { background: var(--renk-yesil); }
 .rezervasyon-baglantisi[aria-current="page"] { box-shadow: inset 0 -3px var(--renk-turuncu); }
-html[data-theme="dark"] .rezervasyon-baglantisi { color: #13202b; }
+html[data-theme="dark"] .rezervasyon-baglantisi { background: #ee5406; color: #fff; box-shadow: 0 6px 22px -6px rgb(238 84 6 / 55%); }
+html[data-theme="dark"] .rezervasyon-baglantisi:hover { background: #ff6a1f; }
 
 /* Gece modu düğmesi: aynı düğme ve aria-label, metin yerine çizimli simge. */
 .renk-modu {
@@ -450,8 +461,8 @@ html[data-theme="dark"] .eylem { color: #13202b; }
     var(--renk-lacivert);
 }
 html[data-theme="dark"] .site-footer {
-  border-block-start: 1px solid rgb(184 208 239 / 20%);
-  background: radial-gradient(ellipse 50% 80% at 90% 0%, rgb(242 161 106 / 8%), transparent 70%), #0a141d;
+  border-block-start: 1px solid rgb(184 208 239 / 14%);
+  background: radial-gradient(ellipse 50% 80% at 90% 0%, rgb(255 122 51 / 7%), transparent 70%), #08101d;
 }
 .site-footer .footer-icerik { padding-block: clamp(2rem, 4vw, 3.25rem) 1.25rem; }
 .footer-giris { padding-block-end: clamp(1.25rem, 3vw, 2rem); }
@@ -1941,4 +1952,159 @@ html[data-theme="dark"] .iletisim-konum-baglanti:is(:hover, :focus-visible) { co
 }
 
 /* Gece modunda koyu alt bilgi, üstündeki sayfa zemininden ince bir çizgiyle ayrılır. */
-html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(255 255 255 / 10%); }
+html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(184 208 239 / 14%); background: #08101d; }
+
+/* ---------- 15. Yüzen cam hap üst menü ---------- */
+/* Şerit akıştan çıkmaz (sticky); asıl cam kapsül .icerik'tir. Ana sayfada şerit sabit ve
+   hero fotoğrafının üstünde yüzer; konumu hiç değişmediği için kaydırmada sıçrama olmaz. */
+.site-header {
+  --o-cam-zemin: rgb(250 247 240 / 66%);
+  --o-cam-kenar: rgb(15 61 110 / 12%);
+  --o-cam-golge: 0 10px 30px -14px rgb(15 61 110 / 30%), 0 2px 6px rgb(15 61 110 / 6%);
+  position: sticky;
+  inset-block-start: 12px;
+  margin-block-start: 12px;
+  background: none;
+  border-block-end: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  transition: color var(--o-gecis) var(--o-egri);
+}
+html[data-theme="dark"] .site-header {
+  --o-cam-zemin: rgb(11 21 38 / 62%);
+  --o-cam-kenar: rgb(184 208 239 / 16%);
+  --o-cam-golge: 0 12px 34px -14px rgb(0 0 0 / 75%), 0 2px 6px rgb(0 0 0 / 30%);
+  background: none;
+}
+.site-header.is-scrolled { --o-cam-zemin: rgb(250 247 240 / 88%); }
+html[data-theme="dark"] .site-header.is-scrolled { --o-cam-zemin: rgb(11 21 38 / 90%); }
+
+.site-header > .icerik {
+  position: relative;
+  pointer-events: auto;
+  padding-inline: clamp(.9rem, 2vw, 1.6rem) clamp(.5rem, 1.2vw, .9rem);
+  border: 1px solid var(--o-cam-kenar);
+  border-radius: var(--o-hap);
+  background: var(--o-cam-zemin);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), var(--o-cam-golge);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+html[data-theme="dark"] .site-header > .icerik { box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), var(--o-cam-golge); }
+@media (prefers-reduced-motion: no-preference) {
+  .site-header > .icerik {
+    transition: background-color var(--o-gecis) var(--o-egri), border-color var(--o-gecis) var(--o-egri),
+      box-shadow var(--o-gecis) var(--o-egri);
+  }
+}
+
+/* Logo: gece modunda ve koyu cam üzerinde zarif fildişi rozet. */
+html[data-theme="dark"] .site-header .marka img {
+  background: #faf7f0;
+  border-radius: 10px;
+  padding: 3px 8px;
+}
+
+/* Masaüstü: ince kapsül. */
+@media (min-width: 981px) {
+  .site-header > .icerik { min-block-size: 4rem; }
+  .site-header .marka img { block-size: 2.75rem; }
+}
+
+/* Mobil: temiz yüzen cam bar, açılır panel barın altında. */
+@media (max-width: 980px) {
+  .site-header > .icerik {
+    min-block-size: 3.75rem;
+    padding-block: .35rem;
+    padding-inline: .9rem .5rem;
+    border-radius: 18px;
+  }
+  .site-header .marka img { block-size: 2.5rem; }
+  .mobil-gezinme { inset-inline: 0; inset-block-start: calc(100% + 8px); }
+  html { scroll-padding-top: 6rem; }
+}
+
+/* Kaydırma ilerleme çizgisi: kapsülün içinde taşmaz, sayfa tepesinde 2px sabit çizgi. */
+.site-header::after {
+  position: fixed;
+  inset-block: 0 auto;
+  inset-inline: 0;
+  block-size: 2px;
+  z-index: 60;
+}
+
+/* Ana sayfa: şerit hero'nun üstünde sabit yüzer. */
+body:has(.home-hero) .site-header {
+  position: fixed;
+  inset-block-start: 12px;
+  inset-inline: 0;
+  margin-block-start: 0;
+}
+
+/* Hero üstü (yalnız masaüstü): koyu şeffaf cam, krem bağlantılar, fildişi rozet ve hap. */
+@media (min-width: 981px) {
+  html body:has(.home-hero) .site-header:not(.is-scrolled) {
+    --o-cam-zemin: rgb(9 16 26 / 40%);
+    --o-cam-kenar: rgb(255 255 255 / 20%);
+    --o-cam-golge: 0 14px 38px -16px rgb(0 0 0 / 60%);
+    --renk-lacivert: #f8f2e4;
+    --renk-antrasit: #f8f2e4;
+    --renk-yesil: #ffc9a3;
+    color: #f8f2e4;
+  }
+  html body:has(.home-hero) .site-header:not(.is-scrolled) > .icerik {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), var(--o-cam-golge);
+  }
+  html body:has(.home-hero) .site-header:not(.is-scrolled) .marka img {
+    background: #faf7f0;
+    border-radius: 10px;
+    padding: 3px 8px;
+  }
+  html body:has(.home-hero) .site-header:not(.is-scrolled) .rezervasyon-baglantisi {
+    background: #faf7f0;
+    color: #0f3d6e;
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 55%);
+  }
+  html body:has(.home-hero) .site-header:not(.is-scrolled) .rezervasyon-baglantisi:hover { background: #fff; }
+  html body:has(.home-hero) .site-header:not(.is-scrolled) .renk-modu {
+    background: rgb(255 255 255 / 10%);
+    border-color: rgb(255 255 255 / 34%);
+  }
+  html body:has(.home-hero) .site-header:not(.is-scrolled) .renk-modu:hover { background: rgb(255 255 255 / 20%); }
+}
+
+/* ---------- 16. Ana sayfa: tam ekran 100svh hero ---------- */
+html body:has(.home-hero) #ana-icerik .home-hero {
+  min-block-size: 100svh;
+  padding-block-start: clamp(6.5rem, 11vh, 8.5rem);
+}
+html body:has(.home-hero) #ana-icerik .hero-yerlesim { padding-block-start: 0; }
+@media (max-width: 767px) {
+  html body:has(.home-hero) #ana-icerik .home-hero {
+    display: flex;
+    flex-direction: column;
+    padding-block-start: 0;
+  }
+  html body:has(.home-hero) #ana-icerik .hero-yerlesim { flex: 1; align-content: space-between; }
+}
+
+/* Üst etiket: cam hap + canlı yeşil 7/24 noktası (anasayfa.css'in gizlemesini geçersiz kılar). */
+#ana-icerik .home-hero .hero-ust-etiket {
+  display: inline-flex;
+  max-inline-size: 100%;
+  font-size: .8125rem;
+  color: #f8f2e4;
+  border-color: rgb(255 255 255 / 24%);
+  background: rgb(9 16 26 / 38%);
+  text-wrap: balance;
+}
+#ana-icerik .home-hero .hero-ust-etiket::before {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 4px rgb(52 211 153 / 22%);
+  transform: none;
+  animation: none;
+}
