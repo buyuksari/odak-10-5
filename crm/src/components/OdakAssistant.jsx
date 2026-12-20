@@ -76,7 +76,6 @@ function AnswerCard({ answer, onAsk, onAction }) {
     <article className={cn('grid gap-2.5 rounded-2xl rounded-tl-md border border-border bg-card p-3.5 text-card-foreground', restricted && 'border-turuncu')} aria-busy={loading || undefined}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-bold">{title}</h3>
-        {ai && <Badge variant="secondary" className="gap-1"><span aria-hidden="true">✦</span> Yapay Zekâ</Badge>}
       </div>
       <p className={cn('text-[13px] leading-5 tabular-nums', ai && 'whitespace-pre-line', loading && 'animate-pulse text-muted-foreground')}>{summary}</p>
       {metrics?.length > 0 && (
@@ -186,7 +185,7 @@ function AssistantPanel({ questions, setQuestions, remote, setRemote, epochRef, 
     () => questions.map((question, i) => {
       const local = answerAssistantQuery({ question, data, role, now: appNow() });
       const state = remote[i];
-      if (state?.loading) return { question, answer: { title: 'Yapay Zekâ Analizi', summary: 'Odak Asistanı verileri analiz ediyor…', ai: true, loading: true } };
+      if (state?.loading) return { question, answer: { title: 'Değerlendirme', summary: 'Hazırlanıyor…', ai: true, loading: true } };
       return { question, answer: state?.answer ?? local };
     }),
     [questions, remote, data, role],
@@ -232,14 +231,12 @@ function AssistantPanel({ questions, setQuestions, remote, setRemote, epochRef, 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <SheetTitle className="flex items-center gap-1.5 font-marka text-lg font-semibold leading-6">
               Odak Asistanı
-              <Sparkles className="size-4 text-turuncu" aria-hidden="true" />
             </SheetTitle>
             <Badge variant="secondary">{role}</Badge>
           </div>
           <SheetDescription className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-yesil" aria-hidden="true" />
-            <strong className="font-bold text-foreground">7/24 Operasyon Asistanı</strong>
-            <span>Canlı CRM verisiyle</span>
+            <span>Operasyon ve raporlama yardımcısı</span>
           </SheetDescription>
         </div>
         <Button variant="ghost" size="icon" onClick={() => { epochRef.current += 1; setRemote({}); setQuestions([]); inputRef.current?.focus(); }} disabled={!chatting} aria-label="Sohbeti temizle" title="Sohbeti temizle">

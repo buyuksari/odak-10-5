@@ -694,7 +694,7 @@ export async function askRemoteAssistant({ question, data, role, now, history = 
     });
     const body = await res.json().catch(() => null);
     if (!res.ok || !body?.ok || !body.reply) return null;
-    return { title: 'Yapay Zekâ Analizi', summary: body.reply, ai: true };
+    return { title: 'Değerlendirme', summary: body.reply, ai: true };
   } catch {
     return null;
   }
