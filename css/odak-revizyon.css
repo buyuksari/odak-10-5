@@ -12,14 +12,14 @@
 /* ---------- 1. Türetilmiş tokenlar ---------- */
 :root {
   /* Gündüz: sakin, temiz mimari kâğıt tonu (doku yok). */
-  --renk-krem: #f5efe2;
+  --renk-krem: #efe8d8;
   --o-sayfa: #faf7f0;
   --o-murekkep: #0b2a4c;
-  --o-yuzey: #faf7f0;
+  --o-yuzey: #ffffff;
   --o-yuzey-2: #f3eee2;
   --o-yuzey-cam: rgb(250 247 240 / 78%);
-  --o-cizgi: rgb(15 61 110 / 13%);
-  --o-cizgi-guclu: rgb(15 61 110 / 26%);
+  --o-cizgi: #e3d9c4;
+  --o-cizgi-guclu: rgb(15 61 110 / 24%);
   --o-golge-1: 0 1px 2px rgb(25 36 42 / 6%), 0 2px 8px rgb(25 36 42 / 5%);
   --o-golge-2: 0 1px 2px rgb(25 36 42 / 5%), 0 14px 34px -12px rgb(25 36 42 / 20%);
   --o-golge-3: 0 2px 6px rgb(25 36 42 / 6%), 0 30px 64px -22px rgb(11 42 76 / 34%);
@@ -45,20 +45,20 @@
 
 html[data-theme="dark"] {
   /* Derin Odak OLED gece laciverti: CRM ile birebir aynı değerler. */
-  --renk-krem: #0b1526;
-  --renk-antrasit: #e6dec8;
-  --renk-lacivert: #e8effa;
+  --renk-krem: #070f1d;
+  --renk-antrasit: #cbd5e1;
+  --renk-lacivert: #f4f7fb;
   --renk-turuncu: #ff7a33;
   --renk-yesil: #34b388;
-  --gece-panel: #122038;
-  --gece-kenar: rgb(184 208 239 / 18%);
-  --o-sayfa: #0b1526;
-  --o-murekkep: #070e1b;
-  --o-yuzey: #122038;
-  --o-yuzey-2: #182946;
-  --o-yuzey-cam: rgb(18 32 56 / 80%);
-  --o-cizgi: rgb(184 208 239 / 14%);
-  --o-cizgi-guclu: rgb(184 208 239 / 26%);
+  --gece-panel: #0e1d33;
+  --gece-kenar: rgb(255 255 255 / 14%);
+  --o-sayfa: #070f1d;
+  --o-murekkep: #050b16;
+  --o-yuzey: #0e1d33;
+  --o-yuzey-2: #16243b;
+  --o-yuzey-cam: rgb(14 29 51 / 86%);
+  --o-cizgi: rgb(255 255 255 / 9%);
+  --o-cizgi-guclu: rgb(255 255 255 / 18%);
   --o-golge-1: 0 1px 2px rgb(0 0 0 / 25%), 0 2px 8px rgb(0 0 0 / 20%);
   --o-golge-2: 0 1px 2px rgb(0 0 0 / 25%), 0 14px 34px -12px rgb(0 0 0 / 55%);
   --o-golge-3: 0 2px 6px rgb(0 0 0 / 30%), 0 30px 64px -22px rgb(0 0 0 / 70%);
@@ -690,8 +690,8 @@ html[data-theme="dark"] .urun-detay-baglanti { color: #08101d; }
 }
 html[data-theme="dark"] .galeri-bina .maket-stage {
   background:
-    linear-gradient(rgb(184 208 239 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, rgb(184 208 239 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
     radial-gradient(ellipse at 50% 38%, #46535a 0%, #1d2b36 100%);
 }
 
@@ -884,7 +884,9 @@ html[data-theme="dark"] .galeri-bina .maket-stage {
 .rez-yontem label, .rez-kat { border-radius: var(--o-kose-m); border-color: var(--o-cizgi-guclu); }
 .rez-yontem label { min-block-size: 52px; padding-inline: 1rem; }
 .rez-yontem label:has(:checked) { box-shadow: 0 10px 22px -14px var(--renk-lacivert); }
-html[data-theme="dark"] .rez-yontem label:has(:checked) { color: #08101d; }
+html[data-theme="dark"] .rez-yontem label:has(:checked) { color: #070f1d; }
+.rez-yontem label:has(:checked) input[type="radio"] { color: #faf7f0; }
+html[data-theme="dark"] .rez-yontem label:has(:checked) input[type="radio"] { color: #070f1d; }
 
 .rez-alanlar { gap: 12px; }
 .rez-kat { position: relative; }
@@ -1039,9 +1041,7 @@ html[data-theme="dark"] .odak-chat-line[data-speaker="visitor"] { color: #08101d
   border: 1px solid var(--o-cizgi);
   border-block-start: 1px solid var(--o-cizgi);
   border-radius: var(--o-kose-l);
-  background:
-    radial-gradient(ellipse 80% 40% at 100% 0%, color-mix(in srgb, var(--renk-yesil) 10%, transparent), transparent 70%),
-    var(--o-yuzey);
+  background: var(--o-yuzey);
   box-shadow: none;
   -webkit-mask:
     radial-gradient(circle 11px at 0 var(--delik), #0000 96%, #000) left / 51% 100% no-repeat,
@@ -1093,11 +1093,21 @@ html[data-theme="dark"] .odak-chat-line[data-speaker="visitor"] { color: #08101d
 #ana-icerik .iletisim-mesaj {
   border-top: 0;
   border-radius: var(--o-kose-l);
-  background:
-    linear-gradient(90deg, var(--renk-turuncu), color-mix(in srgb, var(--renk-turuncu) 35%, var(--renk-yesil))) top / 100% 5px no-repeat,
-    var(--o-yuzey);
+  background: var(--o-yuzey);
   box-shadow: var(--o-golge-3);
+  margin-block-start: 0;
+  position: relative;
+  overflow: hidden;
 }
+#ana-icerik .iletisim-mesaj::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 3px;
+  background: linear-gradient(90deg, var(--renk-turuncu), color-mix(in srgb, var(--renk-turuncu) 35%, var(--renk-yesil)));
+}
+#ana-icerik .iletisim-yerlesim { padding-block-start: clamp(2.5rem, 5vw, 4rem); }
+#ana-icerik :is(.katalog-giris, .iletisim-giris) { padding-block-start: clamp(6.75rem, 11vw, 8.75rem); }
 .iletisim-mesaj :is(input:not([type=hidden]), select, textarea) { border-bottom-color: var(--o-cizgi-guclu); }
 .iletisim-mesaj :is(input, select, textarea):hover { border-bottom-color: color-mix(in srgb, var(--renk-lacivert) 55%, transparent); }
 .iletisim-mesaj :is(input, select, textarea):focus { border-bottom-color: var(--renk-turuncu); }
@@ -1287,10 +1297,10 @@ html[data-theme="dark"] .crm-orttu { background: rgb(7 15 29 / 92%); }
 }
 html[data-theme="dark"] .ana-katlar, html[data-theme="dark"] .ucret, html[data-theme="dark"] .kesit {
   --h-yuzey: var(--gece-panel, #233340);
-  --h-cizgi: rgb(184 208 239 / 16%);
+  --h-cizgi: rgb(255 255 255 / 9%);
   --h-cizgi-g: var(--gece-kenar, #526371);
-  --h-metin: #e5decf;
-  --h-baslik: #d6e4f7;
+  --h-metin: #cbd5e1;
+  --h-baslik: #f4f7fb;
   --h-vurgu-zk: #f2a16a;
   --h-vurgu-k1: #7fc4a4;
   --h-vurgu-k2: #60a5fa;
@@ -1456,7 +1466,7 @@ html[data-theme="dark"] .ana-katlar, html[data-theme="dark"] .ucret, html[data-t
 .kat-sahne-eylem:hover { background: #fff; }
 .kat-sahne-eylem:focus-visible { outline: 2px solid #faf7f0; outline-offset: 3px; }
 html[data-theme="dark"] .kat-secici-oge { background: var(--o-yuzey); }
-html[data-theme="dark"] .kat-secici-oge[data-aktif] { background: #182946; border-color: var(--o-cizgi-guclu); }
+html[data-theme="dark"] .kat-secici-oge[data-aktif] { background: #16243b; border-color: var(--o-cizgi-guclu); }
 html[data-theme="dark"] .kat-secici-oge[data-aktif]::before { inset-block: 0 auto; inset-inline: 0; inline-size: auto; block-size: 3px; }
 html[data-theme="dark"] .kat-secici-oge[data-aktif] .kat-hap-listesi li { border-color: color-mix(in srgb, var(--kv) 60%, transparent); background: color-mix(in srgb, var(--kv) 16%, transparent); }
 html[data-theme="dark"] .kat-secici-oge[data-aktif] .kat-secici-nokta { box-shadow: 0 0 0 4px color-mix(in srgb, var(--kv) 28%, transparent); }
@@ -1689,10 +1699,10 @@ html[data-theme="dark"] .giris-rozet { background: #f2a16a; color: #08101d; }
 }
 html[data-theme="dark"] :is(.hak-katlar, .urun-grubu[data-kategori="katlar"]) {
   --h-yuzey: var(--gece-panel, #233340);
-  --h-cizgi: rgb(184 208 239 / 16%);
+  --h-cizgi: rgb(255 255 255 / 9%);
   --h-cizgi-g: var(--gece-kenar, #526371);
-  --h-metin: #e5decf;
-  --h-baslik: #d6e4f7;
+  --h-metin: #cbd5e1;
+  --h-baslik: #f4f7fb;
   --h-vurgu-zk: #f2a16a;
   --h-vurgu-k1: #7fc4a4;
   --h-vurgu-k2: #60a5fa;
@@ -1983,7 +1993,7 @@ html[data-theme="dark"] .iletisim-konum-baglanti:is(:hover, :focus-visible) { co
 }
 
 /* Gece modunda koyu alt bilgi, üstündeki sayfa zemininden ince bir çizgiyle ayrılır. */
-html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(184 208 239 / 14%); background: #08101d; }
+html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(255 255 255 / 10%); background: #050b16; }
 
 /* ---------- 15. Yüzen cam hap üst menü ---------- */
 /* Şerit akıştan çıkmaz (sticky); asıl cam kapsül .icerik'tir. Ana sayfada şerit sabit ve
@@ -2003,13 +2013,13 @@ html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(184 208
   transition: color var(--o-gecis) var(--o-egri);
 }
 html[data-theme="dark"] .site-header {
-  --o-cam-zemin: rgb(11 21 38 / 62%);
-  --o-cam-kenar: rgb(184 208 239 / 16%);
+  --o-cam-zemin: rgb(7 15 29 / 68%);
+  --o-cam-kenar: rgb(255 255 255 / 14%);
   --o-cam-golge: 0 12px 34px -14px rgb(0 0 0 / 75%), 0 2px 6px rgb(0 0 0 / 30%);
   background: none;
 }
 .site-header.is-scrolled { --o-cam-zemin: rgb(250 247 240 / 88%); }
-html[data-theme="dark"] .site-header.is-scrolled { --o-cam-zemin: rgb(11 21 38 / 90%); }
+html[data-theme="dark"] .site-header.is-scrolled { --o-cam-zemin: rgb(7 15 29 / 90%); }
 
 .site-header > .icerik {
   position: relative;
@@ -2054,6 +2064,8 @@ html[data-theme="dark"] .site-header .marka img {
   .site-header .marka img { block-size: 2.5rem; }
   .mobil-gezinme { inset-inline: 0; inset-block-start: calc(100% + 8px); }
   html { scroll-padding-top: 6rem; }
+  .site-header { --o-cam-zemin: rgb(250 247 240 / 90%); }
+  html[data-theme="dark"] .site-header { --o-cam-zemin: rgb(7 15 29 / 90%); }
 }
 
 /* Kaydırma ilerleme çizgisi: kapsülün içinde taşmaz, sayfa tepesinde 2px sabit çizgi. */
@@ -2066,7 +2078,7 @@ html[data-theme="dark"] .site-header .marka img {
 }
 
 /* Ana sayfa: şerit hero'nun üstünde sabit yüzer. */
-body:has(.home-hero) .site-header {
+body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header {
   position: fixed;
   inset-block-start: 12px;
   inset-inline: 0;
@@ -2075,7 +2087,7 @@ body:has(.home-hero) .site-header {
 
 /* Hero üstü (yalnız masaüstü): koyu şeffaf cam, krem bağlantılar, fildişi rozet ve hap. */
 @media (min-width: 981px) {
-  html body:has(.home-hero) .site-header:not(.is-scrolled) {
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) {
     --o-cam-zemin: rgb(9 16 26 / 40%);
     --o-cam-kenar: rgb(255 255 255 / 20%);
     --o-cam-golge: 0 14px 38px -16px rgb(0 0 0 / 60%);
@@ -2084,25 +2096,25 @@ body:has(.home-hero) .site-header {
     --renk-yesil: #ffc9a3;
     color: #f8f2e4;
   }
-  html body:has(.home-hero) .site-header:not(.is-scrolled) > .icerik {
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) > .icerik {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), var(--o-cam-golge);
   }
-  html body:has(.home-hero) .site-header:not(.is-scrolled) .marka img {
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .marka img {
     background: #faf7f0;
     border-radius: 10px;
     padding: 3px 8px;
   }
-  html body:has(.home-hero) .site-header:not(.is-scrolled) .rezervasyon-baglantisi {
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .rezervasyon-baglantisi {
     background: #faf7f0;
     color: #0f3d6e;
     box-shadow: 0 6px 18px -8px rgb(0 0 0 / 55%);
   }
-  html body:has(.home-hero) .site-header:not(.is-scrolled) .rezervasyon-baglantisi:hover { background: #fff; }
-  html body:has(.home-hero) .site-header:not(.is-scrolled) .renk-modu {
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .rezervasyon-baglantisi:hover { background: #fff; }
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .renk-modu {
     background: rgb(255 255 255 / 10%);
     border-color: rgb(255 255 255 / 34%);
   }
-  html body:has(.home-hero) .site-header:not(.is-scrolled) .renk-modu:hover { background: rgb(255 255 255 / 20%); }
+  html body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .renk-modu:hover { background: rgb(255 255 255 / 20%); }
 }
 
 /* ---------- 16. Ana sayfa: tam ekran 100svh hero ---------- */
@@ -2143,24 +2155,24 @@ html body:has(.home-hero) #ana-icerik .hero-yerlesim { padding-block-start: 0; }
 /* ---------- Gece modu son temizlik: petrol-gri kalıntılar CRM lacivert ailesine çekilir ---------- */
 html[data-theme="dark"] .galeri-bina .maket-stage {
   background:
-    linear-gradient(rgb(184 208 239 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, rgb(184 208 239 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
-    radial-gradient(ellipse at 50% 38%, #1f3352 0%, #08101d 100%);
+    linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(ellipse at 50% 38%, #16243b 0%, #050b16 100%);
 }
-html[data-theme="dark"] .galeri-bina .maket-view button:not([aria-pressed="true"]):not(:hover) { background: #182946; border-color: var(--gece-kenar); }
+html[data-theme="dark"] .galeri-bina .maket-view button:not([aria-pressed="true"]):not(:hover) { background: #16243b; border-color: var(--gece-kenar); }
 html[data-theme="dark"] .galeri-bina :is(.maket-view button:is(:hover, [aria-pressed="true"]), .maket-view button[data-reset-view]:not(:hover), .maket-cta) { color: #08101d; }
 html[data-theme="dark"] .rez-yontem label:not(:has(:checked)),
 html[data-theme="dark"] .rez-kat:not(:has(:checked)),
 html[data-theme="dark"] .rez-yerlesim :is(input:not([type="radio"]), textarea),
-html[data-theme="dark"] #odak-chat-log { background: #0b1526; }
+html[data-theme="dark"] #odak-chat-log { background: #070f1d; }
 html[data-theme="dark"] .rez-yontem label:not(:has(:checked)):hover,
 html[data-theme="dark"] .rez-kat:not(:has(:checked)):hover,
-html[data-theme="dark"] .odak-chat-line[data-speaker="assistant"] { background: #1f3352; }
+html[data-theme="dark"] .odak-chat-line[data-speaker="assistant"] { background: #16243b; }
 
 /* Hero üstü Rezervasyon Yap: gece modunda baştan turuncu, kaydırınca renk sıçraması yok. */
-html[data-theme="dark"] body:has(.home-hero) .site-header:not(.is-scrolled) .rezervasyon-baglantisi {
+html[data-theme="dark"] body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .rezervasyon-baglantisi {
   background: #ee5406;
   color: #fff;
   box-shadow: 0 6px 22px -6px rgb(238 84 6 / 55%);
 }
-html[data-theme="dark"] body:has(.home-hero) .site-header:not(.is-scrolled) .rezervasyon-baglantisi:hover { background: #ff6a1f; }
+html[data-theme="dark"] body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .rezervasyon-baglantisi:hover { background: #ff6a1f; }
