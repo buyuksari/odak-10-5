@@ -13,6 +13,9 @@ import BuildingDigitalTwin from '../components/BuildingDigitalTwin.jsx';
 import { DataTable } from '../components/DataTable.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { useStore } from '../services/useStore.js';
+import { store } from '../services/store.js';
+import { AREA_LABELS, transitionWebReservation, useWebSync } from '../services/webSync.js';
+import { fmtDateTime } from '../components/format.js';
 import { can } from '../domain/roles.js';
 import { formatTL } from '../domain/rules.js';
 import { CHANNELS, LOCKER_IDS, floorLabel } from '../domain/constants.js';
@@ -235,6 +238,59 @@ function AmbientStrip({ insight, onNavigate, onOpenAssistant }) {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Onay bekleyen web talepleri: en çok 3 satır, 1 tıkla Onayla / Reddet. 0 bekleyende hiç çizilmez. */
+function WebApprovalCard({ web, onNavigate, onOpenApprovals }) {
+  const [busy, setBusy] = useState(null);
+  const [message, setMessage] = useState('');
+  const items = web.pendingItems;
+  if (items.length === 0) return null;
+  const decide = async (reference, action) => {
+    setBusy(reference);
+    setMessage('');
+    const res = await transitionWebReservation(reference, action);
+    setMessage(res.ok ? (action === 'confirm' ? 'Rezervasyon onaylandı.' : 'Rezervasyon reddedildi.') : 'Web sunucusuna ulaşılamadı; işlem iletilemedi.');
+    await web.refresh();
+    setBusy(null);
+  };
+  return (
+    <section aria-label="Onay Bekleyen Web Rezervasyonları"
+      className="grid gap-2 rounded-2xl border border-turuncu/45 bg-turuncu/6 p-3 print:hidden">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="relative flex size-2 shrink-0" aria-hidden="true">
+          <span className="absolute inline-flex size-full rounded-full bg-turuncu/60 motion-safe:animate-ping" />
+          <span className="relative inline-flex size-2 rounded-full bg-turuncu" />
+        </span>
+        <h2 className="mr-auto text-sm! text-foreground">Onay Bekleyen Web Rezervasyonları <span className="font-medium text-muted-foreground">· {items.length}</span></h2>
+        {message && <span className="text-xs font-semibold text-muted-foreground" role="status">{message}</span>}
+        {items.length > 3 && (
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => (onOpenApprovals ? onOpenApprovals() : onNavigate?.('floors'))}>
+            Tümünü gör ({items.length}) <ArrowRight className="size-3" aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+      <ul className="grid gap-1.5">
+        {items.slice(0, 3).map((item) => {
+          const disabled = busy === item.reference;
+          return (
+            <li key={item.reference} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-border bg-card px-3 py-2">
+              <span className="min-w-0 flex-[1_1_14rem]">
+                <strong className="block truncate text-[13px]">{item.fullName}</strong>
+                <span className="block truncate text-xs text-muted-foreground tabular-nums">
+                  {AREA_LABELS[item.area] ?? item.area}{item.place && ` · ${item.place}`} · {item.partySize} kişi · {fmtDateTime(item.startsAt)}–{item.endsAt?.slice(11, 16)}
+                </span>
+              </span>
+              <span className="ml-auto flex gap-1.5">
+                <Button size="sm" className="h-7 px-3 text-xs" disabled={disabled} onClick={() => decide(item.reference, 'confirm')}>Onayla</Button>
+                <Button size="sm" variant="outline" className="h-7 px-3 text-xs" disabled={disabled} onClick={() => decide(item.reference, 'cancel')}>Reddet</Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -639,8 +695,10 @@ function periodName({ from, to }) {
   return wholeMonth ? periodFormat.format(end) : `${day(from)} – ${day(to)}`;
 }
 
-export default function Overview({ role, onNavigate, animate, onPeriodChange, onOpenAssistant }) {
+export default function Overview({ role, onNavigate, animate, onPeriodChange, onOpenAssistant, onOpenApprovals }) {
   const data = useStore();
+  const web = useWebSync(store);
+  const canApprove = can(role, 'writeOperations');
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const dashboard = useMemo(() => computeDashboard(data, filter), [data, filter]);
   const finance = can(role, 'viewFinance');
@@ -694,6 +752,7 @@ export default function Overview({ role, onNavigate, animate, onPeriodChange, on
         </Card>
       ) : (
         <>
+          {canApprove && <WebApprovalCard web={web} onNavigate={onNavigate} onOpenApprovals={onOpenApprovals} />}
           <AmbientStrip insight={insight} onNavigate={onNavigate} onOpenAssistant={onOpenAssistant} />
 
           <ShowcaseKpis dashboard={dashboard} finance={finance} />

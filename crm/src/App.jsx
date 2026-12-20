@@ -2,17 +2,17 @@ import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState
 import { flushSync } from 'react-dom';
 import {
   Building2, ChevronRight, LayoutDashboard, LifeBuoy, Lock, Megaphone, Menu, Moon,
-  LogOut, Printer, ReceiptText, Search, Settings, Sparkles, Sun, Users,
+  LogOut, Printer, ReceiptText, RefreshCw, Search, Settings, Sparkles, Sun, Users,
 } from 'lucide-react';
 import { LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ROLES, can, screenAccess } from './domain/roles.js';
 import { DEMO_ACCOUNTS, clearSession, defaultScreenForRole, loginRemote, logoutRemote, readSession, saveSession } from './services/auth.js';
-import { syncWebReservations } from './services/webSync.js';
+import { AREA_LABELS, syncWebReservations, transitionWebReservation, useWebSync } from './services/webSync.js';
 import { CustomerAvatar } from './components/CustomerAvatar.jsx';
 import { EmptyState } from './components/EmptyState.jsx';
 import { ErrorBoundary } from './components/ErrorBanner.jsx';
 import { StatusBadge } from './components/StatusBadge.jsx';
-import { lower } from './components/format.js';
+import { fmtDateTime, lower } from './components/format.js';
 import { maskCustomerForRole } from './domain/rules.js';
 import { useStore } from './services/useStore.js';
 import { store } from './services/store.js';
@@ -145,9 +145,16 @@ function NavMeta({ id, pulse }) {
   }
   if (id === 'floors') {
     return (
-      <span className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground" title={`Şu an ${pulse.freeRooms} boş grup odası`}>
-        <span className={cn('size-1.5 rounded-full', pulse.freeRooms ? 'bg-yesil' : 'bg-muted-foreground/50')} aria-hidden="true" />
-        <Count value={pulse.freeRooms} /><span className="sr-only"> boş grup odası</span>
+      <span className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground" title={`Şu an ${pulse.freeRooms} boş grup odası`}>
+        {pulse.webPending > 0 && (
+          <span className="rounded-full bg-turuncu px-1.5 text-[11px] font-bold leading-[18px] text-white" title={`${pulse.webPending} web onayı bekliyor`}>
+            {pulse.webPending}<span className="sr-only"> web onayı bekliyor</span>
+          </span>
+        )}
+        <span className="flex items-center gap-1">
+          <span className={cn('size-1.5 rounded-full', pulse.freeRooms ? 'bg-yesil' : 'bg-muted-foreground/50')} aria-hidden="true" />
+          <Count value={pulse.freeRooms} /><span className="sr-only"> boş grup odası</span>
+        </span>
       </span>
     );
   }
@@ -198,6 +205,86 @@ function BuildingPulse({ pulse, shares, onOpen }) {
         <Bar thin used={pulse.lockers} total={LOCKER_IDS.length} className="bg-foreground/45" />
       </span>
     </button>
+  );
+}
+
+/** Üst çubuk ve başlık satırı için canlı "Web Onayı Bekliyor" hapı. */
+function WebPendingPill({ count, onOpen, className }) {
+  return (
+    <button type="button" onClick={onOpen}
+      className={cn('flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-turuncu/50 bg-turuncu/10 px-3 text-[12.5px] font-bold text-foreground hover:bg-turuncu/18', className)}>
+      <span className="relative flex size-2" aria-hidden="true">
+        <span className="absolute inline-flex size-full rounded-full bg-turuncu/60 motion-safe:animate-ping" />
+        <span className="relative inline-flex size-2 rounded-full bg-turuncu" />
+      </span>
+      {count} Web Onayı Bekliyor
+    </button>
+  );
+}
+
+/** Sağdan açılan 1-tık onay çekmecesi: bekleyen web rezervasyonlarını onayla / reddet. */
+function WebApprovalSheet({ open, onOpenChange, web, theme }) {
+  const [busy, setBusy] = useState(null);
+  const [message, setMessage] = useState('');
+  const decide = async (reference, action) => {
+    setBusy(reference);
+    setMessage('');
+    const res = await transitionWebReservation(reference, action);
+    setMessage(res.ok ? (action === 'confirm' ? 'Rezervasyon onaylandı.' : 'Rezervasyon reddedildi.') : 'Web sunucusuna ulaşılamadı; işlem iletilemedi.');
+    await web.refresh();
+    setBusy(null);
+  };
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-[min(420px,94vw)]">
+        <div className="odak-crm odak-inline h-full min-h-0 overflow-y-auto" data-theme={theme}>
+        <div className="flex flex-col gap-3 px-5 py-5">
+          <div className="flex items-center justify-between gap-2 pr-8">
+            <SheetTitle className="text-base font-bold">Onay Bekleyen Web Rezervasyonları</SheetTitle>
+            <button type="button" className={ICON_BUTTON} onClick={web.refresh} disabled={web.syncing} aria-label="Web rezervasyonlarını yenile" title="Yenile">
+              <RefreshCw className={cn('size-4', web.syncing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
+            </button>
+          </div>
+          <SheetDescription className="sr-only">Web sitesinden gelen rezervasyonları tek tıkla onaylayın veya reddedin.</SheetDescription>
+          {message && <p className="rounded-lg bg-foreground/6 px-3 py-1.5 text-xs font-semibold" role="status">{message}</p>}
+          {web.pendingItems.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">Onay bekleyen web rezervasyonu yok.</p>
+          ) : (
+            <ul className="grid gap-2.5">
+              {web.pendingItems.map((item) => {
+                const disabled = busy === item.reference;
+                return (
+                  <li key={item.reference} className="grid gap-2 rounded-xl border border-border bg-card p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="min-w-0 truncate text-[14px]">{item.fullName}</strong>
+                      <span className="rounded-full bg-turuncu/12 px-2 text-[11px] font-bold leading-[18px] text-[#c24100] dark:text-turuncu">Canlı Web</span>
+                      <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">#{item.reference.slice(-8)}</span>
+                    </div>
+                    <p className="text-[12.5px] text-muted-foreground">
+                      {AREA_LABELS[item.area] ?? item.area}{item.place && ` · ${item.place}`} · {item.partySize} kişi
+                    </p>
+                    <p className="text-[12.5px] font-semibold tabular-nums">
+                      {fmtDateTime(item.startsAt)}–{item.endsAt?.slice(11, 16)}
+                    </p>
+                    <div className="flex gap-2">
+                      <button type="button" disabled={disabled} onClick={() => decide(item.reference, 'confirm')}
+                        className="h-8 flex-1 cursor-pointer rounded-lg bg-(--odak-bakir) px-3 text-xs font-bold text-white hover:bg-(--odak-bakir)/90 disabled:cursor-wait disabled:opacity-60">
+                        {disabled ? 'İşleniyor…' : 'Onayla'}
+                      </button>
+                      <button type="button" disabled={disabled} onClick={() => decide(item.reference, 'cancel')}
+                        className="h-8 flex-1 cursor-pointer rounded-lg border border-border bg-transparent px-3 text-xs font-bold hover:bg-foreground/5 disabled:cursor-wait disabled:opacity-60">
+                        Reddet
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -421,7 +508,12 @@ export default function App() {
   const data = useStore();
   const { Customers } = data;
   const desktop = useIsDesktop();
-  const pulse = useLivePulse(data);
+  const web = useWebSync(store);
+  const canApprove = Boolean(session) && can(role, 'writeOperations');
+  const webPending = canApprove ? web.pendingItems.length : 0;
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  const livePulse = useLivePulse(data);
+  const pulse = { ...livePulse, webPending };
   const [period, setPeriod] = useState(null);
   const shares = useFloorShares(data, period);
 
@@ -613,6 +705,7 @@ export default function App() {
               <Emblem />
               <strong className="ml-1 whitespace-nowrap font-marka text-[16px] font-semibold">Odak 10,5</strong>
               <span className="ml-auto" />
+              {webPending > 0 && <WebPendingPill count={webPending} onOpen={() => setApprovalOpen(true)} className="h-7 px-2 text-[11.5px]" />}
               {canSearch && (
                 <button type="button" className={ICON_BUTTON} onClick={openSearch} aria-label="Ara" aria-keyshortcuts="Control+K Meta+K">
                   <Search className="size-4" aria-hidden="true" />
@@ -626,7 +719,10 @@ export default function App() {
           )}
 
           <main className="ok-content">
-            <h1 className="mb-4 text-balance text-[20px]! min-[960px]:text-[24px]! print:hidden">{screen.label}</h1>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 print:hidden">
+              <h1 className="text-balance text-[20px]! min-[960px]:text-[24px]!">{screen.label}</h1>
+              {desktop && webPending > 0 && <WebPendingPill count={webPending} onOpen={() => setApprovalOpen(true)} />}
+            </div>
             <ErrorBoundary key={`${screen.id}-${role}`}>
               {/* Geçiş Suspense içinde: ekran parçası yüklendikten sonra oynar. */}
               <Suspense fallback={<p className="py-10 text-center text-sm text-muted-foreground" role="status">Ekran yükleniyor…</p>}>
@@ -634,7 +730,7 @@ export default function App() {
                   transition={{ duration: 0.2, ease: EASE_OUT }}>
                   {access ? (
                     <screen.Component key={focus?.ids ? focus.at : 'screen'} role={role} readOnly={access === 'read'} onNavigate={go} focus={focus} animate={chartAnimation} onPeriodChange={setPeriod}
-                      onOpenAssistant={() => setAssistantOpen(true)} />
+                      onOpenAssistant={() => setAssistantOpen(true)} onOpenApprovals={() => setApprovalOpen(true)} />
                   ) : (
                     <EmptyState
                       icon={Lock}
@@ -647,6 +743,8 @@ export default function App() {
             </ErrorBoundary>
           </main>
         </div>
+
+        {canApprove && <WebApprovalSheet open={approvalOpen} onOpenChange={setApprovalOpen} web={web} theme={theme} />}
 
         {/* key={role}: rol değişince önceki rolün sohbeti tamamen silinir. */}
         <Suspense fallback={null}>

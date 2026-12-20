@@ -221,9 +221,12 @@ export function validateRecord(table, record) {
   const def = SCHEMA[table];
   if (!def) return [`Bilinmeyen tablo: ${table}`];
   const errors = [];
+  // Canlı web müşterisi e-posta ile gelebilir; telefon o durumda zorunlu değildir.
+  const emailWebCustomer = table === 'Customers' && String(record.customerId ?? '').startsWith('CUS-W') && Boolean(record.email);
   for (const [name, field] of Object.entries(def.fields)) {
     const value = record[name];
     if (value === undefined || value === null || value === '') {
+      if (name === 'phone' && emailWebCustomer) continue;
       if (field.required && !(field.optionalWhenAnonymized && record.status === 'anonymized')) errors.push(`${table}.${name} zorunlu`);
       continue;
     }

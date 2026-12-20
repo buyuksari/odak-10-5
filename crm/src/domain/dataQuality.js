@@ -74,11 +74,15 @@ const check = (violations, expected, actual, passSample, extraOk = true) => ({
 });
 
 const TESTS = [
-  ['Müşteri hacmi ve sentetik kimlik', (data) => {
+  ['Müşteri hacmi ve kimlik bütünlüğü', (data) => {
     const customers = rowsOf(data, 'Customers');
-    const bad = customers.filter((c) => c.status !== 'anonymized' && !(String(c.fullName ?? '').trim().split(/\s+/).length >= 2 && /^500000\d{4}$/.test(c.phone)
-      && /^[a-z0-9._-]+@ornek\.invalid$/.test(c.email))).map((c) => c.customerId);
-    return check(bad, '≥800 müşteri, anonim olmayanların tamamı sentetik', `${customers.length} müşteri, ${bad.length} sentetik olmayan`,
+    const bad = customers.filter((c) => {
+      if (c.status === 'anonymized') return false;
+      if (String(c.customerId ?? '').startsWith('CUS-W')) return !(String(c.fullName ?? '').trim().length >= 2 && Boolean(c.phone || c.email));
+      return !(String(c.fullName ?? '').trim().split(/\s+/).length >= 2 && /^500000\d{4}$/.test(c.phone)
+        && /^[a-z0-9._-]+@ornek\.invalid$/.test(c.email));
+    }).map((c) => c.customerId);
+    return check(bad, '≥800 müşteri, geçerli kimlik ve iletişim', `${customers.length} müşteri, ${bad.length} geçersiz`,
       customers[0]?.fullName, customers.length >= 800);
   }],
   ['Sipariş ve rezervasyon hacmi', (data) => {

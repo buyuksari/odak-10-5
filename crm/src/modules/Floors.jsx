@@ -544,12 +544,14 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
     onRequestHandled();
   }, [request]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const isPendingWeb = (r) => Boolean(webRef(r) && webSync.pendingRefs.includes(webRef(r)));
+
   const q = lower(query);
   const filtered = rows
     .filter((r) => (!floor || r.floor === floor) && (!type || r.resourceType === type) && (!status || r.status === status)
-      && (!onlyDay || r.startsAt.startsWith(day))
+      && (!onlyDay || isPendingWeb(r) || r.startsAt.startsWith(day))
       && (lower(r.reservationId).includes(q) || lower(names.get(r.customerId)).includes(q) || lower(r.resourceId).includes(q)))
-    .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
+    .sort((a, b) => (Number(isPendingWeb(b)) - Number(isPendingWeb(a))) || (Date.parse(b.startsAt) - Date.parse(a.startsAt)));
 
   const move = (r, next, label) => {
     setMessage('');
@@ -574,7 +576,11 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
     ) },
     { key: 'resourceId', label: 'Kaynak', sortValue: (r) => `${r.floor} · ${r.resourceId}`, render: (r) => `${floorLabel(r.floor)} · ${r.resourceId}` },
     { key: 'startsAt', label: 'Zaman', sortValue: (r) => Date.parse(r.startsAt), render: (r) => `${fmtDateTime(r.startsAt)}–${r.endsAt.slice(11, 16)}` },
-    { key: 'status', label: 'Durum', sortValue: (r) => STATUS_LABELS[r.status], render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'status', label: 'Durum', sortValue: (r) => (isPendingWeb(r) ? 'Onay Bekliyor' : STATUS_LABELS[r.status]), render: (r) => (isPendingWeb(r)
+      ? <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-turuncu/50 bg-turuncu/12 px-2 text-xs font-bold leading-5 text-[#c24100] dark:text-turuncu">
+        <span className="size-1.5 rounded-full bg-turuncu" aria-hidden="true" />Onay Bekliyor
+      </span>
+      : <StatusBadge status={r.status} />) },
     {
       key: 'actions', label: 'İşlem', render: (r) => {
         if (!canWrite || r.status !== 'confirmed') return '—';
@@ -582,7 +588,7 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
         const hint = early ? 'Rezervasyon saati henüz gelmedi' : undefined;
         return (
           <span className="flex items-center gap-1" title={hint}>
-            {webRef(r) && webSync.pendingRefs.includes(webRef(r)) && (
+            {isPendingWeb(r) && (
               <Button size="sm" className={cn(COMPACT, ACCENT)} title="Web rezervasyonunu sunucuda onayla" onClick={() => confirmWeb(webRef(r))}>Web Onayla</Button>
             )}
             <Button size="sm" className={COMPACT} disabled={early} onClick={() => move(r, 'completed', 'tamamlandı')}>Tamamla</Button>
@@ -733,13 +739,17 @@ function Lockers({ role, onNavigate }) {
 }
 
 export default function Floors({ role, onNavigate, animate }) {
-  const [day, setDay] = useState(() => appNow().slice(0, 10));
+  // Canlı web rezervasyonları veri döneminin ötesine (2027) sarkabilir: bugünün +30 günü de seçilebilir.
+  const maxDay = [DATA_PERIOD.end.slice(0, 10), new Date(Date.parse(appNow()) + 30 * 24 * HOUR).toISOString().slice(0, 10)].sort().at(-1);
+  // Varsayılan gün gerçek bugün (İstanbul saati), veri aralığına sıkıştırılır.
+  const [day, setDay] = useState(() => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return [DATA_PERIOD.start.slice(0, 10), maxDay, today].sort()[1];
+  });
   const [floor, setFloor] = useState(0);
   const [tab, setTab] = useState('reservations');
   const [request, setRequest] = useState(null);
   const web = useWebSync(store);
-  // Canlı web rezervasyonları veri döneminin ötesine (2027) sarkabilir: bugünün +30 günü de seçilebilir.
-  const maxDay = [DATA_PERIOD.end.slice(0, 10), new Date(Date.parse(appNow()) + 30 * 24 * HOUR).toISOString().slice(0, 10)].sort().at(-1);
   return (
     <div className="ok-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">

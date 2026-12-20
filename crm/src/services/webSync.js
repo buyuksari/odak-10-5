@@ -19,7 +19,9 @@ const AREAS = {
   bir: { floor: 2, resourceType: 'deneme', pool: () => resourceIds(2, 'deneme'), pick: (pool, n) => pool[(n - 1) % pool.length] },
   iki: { floor: 3, resourceType: 'masa', pool: () => resourceIds(3, 'masa'), pick: (pool, n) => pool[(n - 1) % pool.length] },
 };
-const PREFIX_AREA = { B: 'bahce', Z: 'zemin', T: 'toplanti', G: 'bir', S: 'iki' };
+/** Web alan anahtarının Türkçe adı. */
+export const AREA_LABELS = { bahce: 'Bahçe', zemin: 'Kafe Alanı', toplanti: 'Toplantı Odası', bir: 'Grup Masası', iki: 'Sessiz Alan' };
+const PREFIX_AREA ={ B: 'bahce', Z: 'zemin', T: 'toplanti', G: 'bir', S: 'iki' };
 
 const overlaps = (r, startMs, endMs) => Date.parse(r.startsAt) < endMs && Date.parse(r.endsAt) > startMs && r.status !== 'cancelled';
 
@@ -117,7 +119,22 @@ function applyOne(r, customers, reservations) {
   return { customers: nextCustomers, reservations: [...reservations, reservation], added: 1 };
 }
 
-let current = { ...DISCONNECTED, pendingRefs: [], syncing: false, syncedAt: null };
+let current = { ...DISCONNECTED, pendingRefs: [], pendingItems: [], syncing: false, syncedAt: null };
+let inFlight = null;
+
+/** Onay bekleyen kayıtlar: en yakın başlangıç üstte. */
+const toPendingItem = (r) => ({
+  reference: String(r.reference),
+  fullName: String(r.full_name ?? 'Web Müşterisi').trim() || 'Web Müşterisi',
+  area: String(r.area ?? ''),
+  place: String(r.place ?? ''),
+  startsAt: toIso(r.starts_at ?? r.startsAt),
+  endsAt: toIso(r.ends_at ?? r.endsAt),
+  partySize: Number(r.party_size ?? 1),
+  channel: String(r.channel ?? ''),
+  contactValue: String(r.contact_value ?? ''),
+});
+const byStart = (a, b) => (Date.parse(a.startsAt) || 0) - (Date.parse(b.startsAt) || 0);
 const listeners = new Set();
 const publish = (patch) => {
   current = { ...current, ...patch };
@@ -125,11 +142,17 @@ const publish = (patch) => {
 };
 
 /** Sunucudan web rezervasyonlarını çekip store'a idempotent işler. Asla hata fırlatmaz. */
-export async function syncWebReservations(store) {
+export function syncWebReservations(store) {
+  if (inFlight) return inFlight;
+  inFlight = runSync(store).finally(() => { inFlight = null; });
+  return inFlight;
+}
+
+async function runSync(store) {
   publish({ syncing: true });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let result = { ...DISCONNECTED, pendingRefs: [], added: 0, syncedAt: new Date().toISOString() };
+  let result = { ...DISCONNECTED, pendingRefs: [], pendingItems: [], added: 0, syncedAt: new Date().toISOString() };
   try {
     const response = await fetch(API_URL, { credentials: 'include', signal: controller.signal });
     const body = response.ok ? await response.json() : null;
@@ -146,7 +169,8 @@ export async function syncWebReservations(store) {
       }
       const days = records.map((r) => toIso(r.starts_at ?? r.startsAt ?? (r.date && `${r.date}T00:00`))?.slice(0, 10)).filter(Boolean).sort();
       result = { connected: true, count: records.length, added: acc.added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt,
-        pendingRefs: records.filter((r) => r.status === 'pending').map((r) => String(r.reference)) };
+        pendingRefs: records.filter((r) => r.status === 'pending').map((r) => String(r.reference)),
+        pendingItems: records.filter((r) => r.status === 'pending').map(toPendingItem).sort(byStart) };
     }
   } catch {
     // Ağ hatası, zaman aşımı ya da bozuk yanıt: yerel mod sessizce sürer.
