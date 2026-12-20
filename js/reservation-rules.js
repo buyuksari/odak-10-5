@@ -10,9 +10,9 @@ export const durationNotice = 'Bir rezervasyon en fazla 4 saat olabilir.';
 export const areaDetails = {
   bahce: 'Açık ortak alan, toplam 15 kişi. Yalnızca kişi sayın kadar yer ayrılır.',
   zemin: 'İç mekânda ortak kullanım, toplam 30 kişi. Yalnızca kişi sayın kadar yer ayrılır.',
-  toplanti: 'Birinci katta 3 ayrı toplantı odası.',
+  toplanti: 'Birinci katta 4 ayrı toplantı odası (her biri 4–6 kişilik).',
   bir: '5 ortak masa, her biri 6 kişilik. Birlikte gelenler aynı masada kalır. Bireysel rezervasyon da yapılabilir.',
-  iki: '55 tek kişilik masa, yalnızca bireysel rezervasyon.',
+  iki: '40 tek kişilik masa, yalnızca bireysel rezervasyon.',
 };
 export function identityValue(channel, value) {
   if (channel === 'email') return value.trim().toLowerCase();

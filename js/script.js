@@ -17,6 +17,7 @@ if (siteHeader && anaIcerik) {
   function applyMode(dark) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     toggle.setAttribute('aria-pressed', String(dark));
+    toggle.setAttribute('aria-label', dark ? 'Gündüz moduna geç' : 'Gece moduna geç');
     toggle.title = dark ? 'Gündüz moduna geç' : 'Gece moduna geç';
     toggle.textContent = dark ? '☀' : '☾';
   }

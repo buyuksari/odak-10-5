@@ -2049,8 +2049,8 @@ html[data-theme="dark"] .site-header {
   --o-cam-golge: 0 12px 34px -14px rgb(0 0 0 / 75%), 0 2px 6px rgb(0 0 0 / 30%);
   background: none;
 }
-.site-header.is-scrolled { --o-cam-zemin: rgb(250 247 240 / 88%); }
-html[data-theme="dark"] .site-header.is-scrolled { --o-cam-zemin: rgb(7 15 29 / 90%); }
+.site-header.is-scrolled { --o-cam-zemin: rgb(250 247 238 / 95%); }
+html[data-theme="dark"] .site-header.is-scrolled { --o-cam-zemin: rgb(11 21 38 / 94%); }
 
 .site-header > .icerik {
   position: relative;
@@ -2095,8 +2095,8 @@ html[data-theme="dark"] .site-header .marka img {
   .site-header .marka img { block-size: 2.5rem; }
   .mobil-gezinme { inset-inline: 0; inset-block-start: calc(100% + 8px); }
   html { scroll-padding-top: 6rem; }
-  .site-header { --o-cam-zemin: rgb(250 247 240 / 90%); }
-  html[data-theme="dark"] .site-header { --o-cam-zemin: rgb(7 15 29 / 90%); }
+  .site-header { --o-cam-zemin: rgb(250 247 238 / 95%); }
+  html[data-theme="dark"] .site-header { --o-cam-zemin: rgb(11 21 38 / 94%); }
 }
 
 /* Kaydırma ilerleme çizgisi: kapsülün içinde taşmaz, sayfa tepesinde 2px sabit çizgi. */
@@ -2539,3 +2539,21 @@ html[data-theme="dark"]:root .rez-yerlesim #odak-chat-send:hover { background: #
 #odak-chat-help { margin: 2px 0 0; font-size: .78rem; opacity: .65; }
 .rez-yontem legend { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .rez-yontem { position: relative; }
+
+/* Mobil menü: tam opak yüzey, yüksek kontrast. */
+@media (max-width: 980px) {
+  .mobil-gezinme { background: #faf7f0; color: #0f3d6e; }
+  .mobil-gezinme a { color: #0f3d6e; }
+  .mobil-gezinme a[aria-current="page"] { color: #1f5a48; }
+  .mobil-gezinme .rezervasyon-baglantisi { color: #fff; }
+  html[data-theme="dark"] .mobil-gezinme { background: #0e1d33; color: #f4f7fb; }
+  html[data-theme="dark"] .mobil-gezinme a { color: #f4f7fb; }
+  html[data-theme="dark"] .mobil-gezinme a[aria-current="page"] { color: #8fd3b4; }
+  html[data-theme="dark"] .mobil-gezinme .rezervasyon-baglantisi { color: #fff; }
+}
+
+/* İletişim formu durum mesajı */
+#iletisim-form-durum[data-durum="basari"] { color: #1f5a48; font-weight: 600; }
+#iletisim-form-durum[data-durum="hata"] { color: #b3261e; }
+html[data-theme="dark"] #iletisim-form-durum[data-durum="basari"] { color: #8fd3b4; }
+html[data-theme="dark"] #iletisim-form-durum[data-durum="hata"] { color: #ffb4a8; }
