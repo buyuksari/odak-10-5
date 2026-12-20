@@ -1,5 +1,5 @@
 import { pricing, formatPrice } from './business-pricing.js';
-import { urunler } from './urunler-data.js?v=katalog-5';
+import { urunler } from './urunler-data.js?v=katalog-7';
 
 const liste = document.querySelector('#urun-listesi');
 const filtreler = document.querySelector('.urun-filtreleri');
@@ -19,7 +19,7 @@ function fiyatListesi(baslik, prices) {
   const section = document.createElement('details');
   const heading = document.createElement('summary');
   const list = document.createElement('dl');
-  heading.textContent = baslik + ' · Fiyatlar';
+  heading.textContent = baslik;
   for (const { label, amount } of prices) {
     const row = document.createElement('div');
     const name = document.createElement('dt');
@@ -78,12 +78,12 @@ liste.addEventListener('click', (olay) => {
     const kosullar = document.createElement('p');
     kosullar.textContent = pricing.terms;
     detayFiyat.replaceChildren(
-      fiyatListesi('Tek giriş paketleri', pricing.passes),
-      fiyatListesi('Üyelikler', pricing.memberships),
+      fiyatListesi('Tek giriş paketleri · Güncel tarife', pricing.passes),
+      fiyatListesi('Üyelikler · Güncel tarife', pricing.memberships),
       kosullar,
     );
   } else if (urun.ornekFiyatlar) {
-    detayFiyat.replaceChildren(fiyatListesi('Örnek konsept fiyatları', urun.ornekFiyatlar));
+    detayFiyat.replaceChildren(fiyatListesi('Güncel tarife', urun.ornekFiyatlar));
   } else {
     detayFiyat.textContent = urun.fiyat || '';
   }

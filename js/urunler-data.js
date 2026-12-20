@@ -8,11 +8,11 @@ export const urunler = [
   {
     "id": "g01",
     "kategori": "katlar",
-    "ad": "Zemin Kat — Sosyal Alan",
+    "ad": "Zemin Kat — Kafe & Bahçe",
     "kartBasligi": "Zemin Kat",
-    "altBaslik": "Sosyal çalışma alanı",
-    "kisa": "Kahve molaları, sohbet ve rahat çalışma için düşünülen sosyal alan.",
-    "aciklama": "Zemin kat, kahve molası vermek, sohbet etmek ve daha rahat bir ortamda çalışmak isteyenler için planlanıyor.",
+    "altBaslik": "Kafe & Bahçe",
+    "kisa": "Kahve molaları, sohbet ve rahat çalışma için kafe ve açık hava bahçesi.",
+    "aciklama": "Zemin kat, kahve molası vermek, sohbet etmek ve daha rahat bir ortamda çalışmak isteyenler için kafe ve bahçe alanıdır.",
     "icerik": [
       "30 kişilik ortak kafe alanı",
       "15 kişilik açık hava çalışma bahçesi",
@@ -20,20 +20,21 @@ export const urunler = [
     ],
     "not": "Açık bahçede sigara içilebilir. Kapalı alanlarda sigara kullanılamaz.",
     "gorsel": "zemin-kat-kafe.webp",
-    "alt": "Ahşap masalar ve oturma alanlarıyla zemin kat konsepti"
+    "alt": "Ahşap masalar ve oturma alanlarıyla zemin kat konsepti",
+    "fiyat": "Ortak çalışma alanlarına giriş paketleriyle erişilir (120 TL'den başlayan günlük, 100 TL gece geçişi · Saatlik ücret yok)."
   },
   {
     "id": "g02",
     "kategori": "katlar",
-    "ad": "Birinci Kat — Grup Çalışma Alanı",
+    "ad": "1. Kat — Üretim & Sınav",
     "kartBasligi": "1. Kat",
-    "altBaslik": "Grup çalışma alanı",
+    "altBaslik": "Üretim & Sınav",
     "kisa": "Sunum provası ve grup projeleri için projeksiyonlu çalışma ve toplantı odaları.",
-    "aciklama": "Birinci kat, birlikte öğrenmek, grup ödevi hazırlamak ve proje üzerinde çalışmak isteyenler için düşünülüyor.",
+    "aciklama": "Birinci kat, birlikte öğrenmek, grup ödevi hazırlamak, proje üzerinde çalışmak ve sınav düzeninde deneme çözmek isteyenler içindir.",
     "icerik": [
-      "Beş adet altı kişilik ortak masa",
-      "Dört bağımsız toplantı odası",
-      "Projeksiyonlu grup çalışma ve toplantı odaları"
+      "5 adet 6 kişilik ortak masa (30 kişilik sınav & ortak çalışma düzeni)",
+      "4 bağımsız ses yalıtımlı toplantı / grup odası",
+      "Odalar projeksiyonlu; sunum provası ve ekip projelerine uygun"
     ],
     "not": "Ortak masalarda bireysel kullanım da mümkündür. Toplantı odasının kapasitesi ve uygunluğu rezervasyon sırasında doğrulanır.",
     "gorsel": "birinci-kat-grup.webp",
@@ -46,18 +47,20 @@ export const urunler = [
   {
     "id": "g03",
     "kategori": "katlar",
-    "ad": "İkinci Kat — Sessiz Çalışma Alanı",
+    "ad": "2. Kat — Derin Odak",
     "kartBasligi": "2. Kat",
-    "altBaslik": "Sessiz çalışma alanı",
+    "altBaslik": "Derin Odak",
     "kisa": "Bireysel odaklanma için bölmeli çalışma masaları.",
-    "aciklama": "İkinci kat, tek başına çalışmak veya sınava hazırlanmak isteyenler için sessiz bir alan olarak planlanıyor.",
+    "aciklama": "İkinci kat, tek başına çalışmak veya sınava hazırlanmak isteyenler için sessiz bir alandır.",
     "icerik": [
-      "40 tek kişilik bölmeli çalışma masası",
-      "Sınav hazırlığı, okuma ve bireysel odaklanma alanı"
+      "40 tek kişilik bölmeli sessiz çalışma masası",
+      "60 adet kişisel şifreli eşya dolabı",
+      "Sınav hazırlığı, okuma ve kesintisiz bireysel odaklanma"
     ],
     "not": "Sessiz kat yalnızca bireysel kullanıma ayrılır. Bir rezervasyon en fazla dört saat olabilir.",
     "gorsel": "ikinci-kat-sessiz.webp",
-    "alt": "Bölmeli bireysel çalışma masalarıyla sessiz kat konsepti"
+    "alt": "Bölmeli bireysel çalışma masalarıyla sessiz kat konsepti",
+    "fiyat": "Ortak çalışma alanlarına giriş paketleriyle erişilir (120 TL'den başlayan günlük, 100 TL gece geçişi · Saatlik ücret yok)."
   },
   {
     "id": "g04",
@@ -77,12 +80,12 @@ export const urunler = [
     "id": "g05",
     "kategori": "destek",
     "ad": "Deneme Paketleri",
-    "kisa": "Sınava hazırlığı desteklemek için düşünülen çalışma materyalleri.",
-    "aciklama": "Deneme paketleri, sınava hazırlanan öğrencilerin bireysel çalışmalarını desteklemek için planlanıyor.",
+    "kisa": "YKS ve KPSS deneme oturumları, tekli veya 4'lü paket.",
+    "aciklama": "Deneme paketleri, sınava hazırlanan öğrencilerin bireysel çalışmalarını desteklemek için sunulur.",
     "icerik": [
-      "TYT ve AYT deneme kitapçıkları",
-      "Optik form ve cevap anahtarı",
-      "Tekli deneme oturumu veya dörtlü çalışma paketi"
+      "YKS (TYT/AYT) ve KPSS deneme kitapçıkları",
+      "Optik form, değerlendirme ve cevap anahtarı",
+      "1. Kat 30 kişilik sınav düzeninde tekli oturum veya 4'lü paket"
     ],
     "not": "Deneme takvimi ve kitapçık bilgisi resepsiyonda paylaşılır.",
     "gorsel": "deneme-paketleri.webp",
@@ -96,16 +99,16 @@ export const urunler = [
     "id": "g06",
     "kategori": "destek",
     "ad": "Kişisel Dolaplar",
-    "kisa": "İkinci katta planlanan kişisel eşya dolapları.",
-    "aciklama": "Çalışma sırasında kişisel eşyalarını yanında taşımak istemeyen ziyaretçiler için ikinci katta dolaplar planlanıyor.",
+    "kisa": "İkinci katta 60 adet kişisel şifreli eşya dolabı.",
+    "aciklama": "Çalışma sırasında kişisel eşyalarını yanında taşımak istemeyen ziyaretçiler için ikinci katta şifreli dolaplar bulunur.",
     "icerik": [
-      "Konum: 2. Kat · 60 şifreli dolap",
-      "Elektronik kilit konsepti",
-      "Ziyaret boyunca veya düzenli kullanım için dolap seçeneği"
+      "Konum: 2. Kat · 60 adet kişisel şifreli dolap",
+      "Kişisel şifreli elektronik kilit sistemi",
+      "30 günlük abonelik ve resepsiyondan kolay yenileme"
     ],
     "not": "Şifreli dolaplar 30 günlük üyelikle resepsiyondan tanımlanır.",
     "gorsel": "kisisel-dolaplar.webp",
-    "alt": "İkinci kat için planlanan kişisel dolapların konsept görseli",
+    "alt": "İkinci kattaki kişisel dolapların konsept görseli",
     "ornekFiyatlar": [
       { "label": "Aylık şifreli dolap (30 gün)", "amount": 350 }
     ]
@@ -137,31 +140,34 @@ export const urunler = [
     "kisa": "Buzlu kahve ve limonata gibi soğuk içecek seçenekleri.",
     "aciklama": "İçecekler zemin kattaki kafede satılır; bütün katlarda ve bahçede tüketilebilir.",
     "icerik": [
-      "Buzlu kahve konsepti",
-      "Limonata konsepti"
+      "Soğuk kahve çeşitleri",
+      "Ev yapımı taze limonata"
     ],
     "not": "Güncel menü ve alerjen bilgisi kafede paylaşılır.",
     "gorsel": "soguk-icecekler.webp",
     "alt": "Buzlu içeceklerle soğuk içecek seçkisi konsepti",
     "ornekFiyatlar": [
-      { "label": "Soğuk kahve", "amount": 135 }
+      { "label": "Soğuk kahve", "amount": 135 },
+      { "label": "Ev yapımı limonata", "amount": 95 }
     ]
   },
   {
     "id": "g09",
     "kategori": "kafe",
     "ad": "Yiyecek ve Atıştırmalıklar",
-    "kisa": "Kahve molalarına eşlik edecek hafif yiyecekler.",
-    "aciklama": "Sandviç, kruvasan, kurabiye ve brownie, değerlendirilmekte olan örnekler arasında.",
+    "kisa": "Kahve molalarına eşlik eden hafif yiyecekler.",
+    "aciklama": "Tost, sandviç, tereyağlı kruvasan, brownie ve kurabiye seçenekleriyle çalışma molalarına eşlik eden taze atıştırmalıklar.",
     "icerik": [
-      "Sandviç ve kruvasan konsepti",
-      "Kurabiye ve brownie konsepti"
+      "Tost ve sandviç",
+      "Tereyağlı kruvasan",
+      "Brownie ve kurabiye"
     ],
     "not": "Güncel menü ve alerjen bilgisi kafede paylaşılır.",
     "gorsel": "atistirmaliklar.webp",
     "alt": "Masada sandviç ve fırın ürünlerinden oluşan temsili seçki",
     "ornekFiyatlar": [
       { "label": "Tost / Sandviç", "amount": 145 },
+      { "label": "Tereyağlı kruvasan", "amount": 110 },
       { "label": "Brownie / Kurabiye", "amount": 95 }
     ]
   }
