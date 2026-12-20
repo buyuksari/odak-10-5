@@ -2000,7 +2000,7 @@ html[data-theme="dark"] .iletisim-konum-baglanti:is(:hover, :focus-visible) { co
 #ana-icerik .gece {
   inline-size: min(var(--icerik-genisligi), calc(100% - 2 * var(--kenar-boslugu)));
   margin-inline: auto;
-  margin-block: clamp(2.5rem, 6vw, 4.5rem);
+  margin-block: clamp(.5rem, 2vw, 1.5rem);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--o-golge-2);
