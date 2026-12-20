@@ -797,7 +797,7 @@ export default function Sales({ role, onNavigate, animate }) {
       <div ref={listRef} className="scroll-mt-4" />
       <Tabs label="Satış ve üyelik" value={tab} onValueChange={setTab} tabs={[
         { id: 'daily', label: 'Günlük İşlemler & Siparişler', content: <Orders role={role} onNavigate={onNavigate} /> },
-        { id: 'subs', label: 'Abonelikler ve Düzenli Gelir', content: <Subscriptions role={role} onNavigate={onNavigate} /> },
+        { id: 'subs', label: can(role, 'viewFinance') ? 'Abonelikler ve Düzenli Gelir' : 'Abonelikler', content: <Subscriptions role={role} onNavigate={onNavigate} /> },
         { id: 'catalog', label: 'Ürün Kataloğu', content: <Catalog role={role} /> },
       ]} />
     </div>

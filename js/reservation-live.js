@@ -496,7 +496,10 @@ byId('ihtiyac-yanitla').onclick = () => { if (!busy) suggest(byId('ihtiyac').val
 byId('ihtiyac').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); if (!busy) suggest(event.target.value); }
 });
-app.querySelector('.rez-yontem').addEventListener('change', () => render());
+app.querySelector('.rez-yontem').addEventListener('change', () => {
+  if (step === 1 && aiFlow()) { step = 0; validation({}); }
+  render();
+});
 byId('rez-aktar').onclick = () => {
   app.querySelector('input[name="yontem"][value="klasik"]').checked = true;
   render(true);
@@ -512,7 +515,7 @@ byId('rez-geri').onclick = () => {
       render(!aiFlow());
       if (aiFlow()) byId('odak-chat-message').focus();
     });
-  } else { step -= 1; render(true); }
+  } else { step -= 1; validation({}); render(true); }
 };
 byId('rez-db-iptal').onclick = () => run('Yer tutma iptal ediliyor…', async () => {
   await release();
