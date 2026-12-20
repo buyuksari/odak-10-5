@@ -1039,7 +1039,7 @@ function CampaignForm({ role, preset, onDone, onCancel }) {
   const submit = (e) => {
     e.preventDefault();
     const { budget, ...rest } = form;
-    const response = run(createCampaignSimulation, { ...rest, budgetKurus: parseTL(budget) ?? -1 }, 'Simülasyon oluşturuldu', key);
+    const response = run(createCampaignSimulation, { ...rest, budgetKurus: parseTL(budget) ?? -1 }, 'Kampanya oluşturuldu', key);
     if (response.ok) {
       const { campaignId, targeted, excludedNoConsent } = response.data;
       onDone(`${campaignId}: ${targeted} izinli müşteri hedeflendi, ${excludedNoConsent} izinsiz müşteri elendi. Gerçek mesaj gönderilmedi.`);
@@ -1068,7 +1068,7 @@ function CampaignForm({ role, preset, onDone, onCancel }) {
       <p className="ok-muted">Kampanya taslağı izinli hedef kitleyi hesaplar; gönderim onayı olmadan dışarıya SMS veya e-posta iletilmez. RFM segmentleri yıl başından bu yana olan dönemle hesaplanır.</p>
       {notice}
       <div className="ok-actions">
-        <Button type="submit" disabled={!audience.eligible.length}>Simülasyonu oluştur</Button>
+        <Button type="submit" disabled={!audience.eligible.length}>Kampanyayı oluştur</Button>
         <Button variant="outline" onClick={onCancel}>Vazgeç</Button>
       </div>
     </form>

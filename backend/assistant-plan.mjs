@@ -66,7 +66,7 @@ const areaInfo = {
   bahce: 'Bahçe, 15 kişilik ortak açık alandır.', zemin: 'Kafe alanı, 30 kişilik ortak iç mekândır.',
   bir: 'Beş ortak grup masası var. Her masa altı kişilik. Tek başına da kullanabilirsin.',
   toplanti: 'Üç ayrı toplantı odası var. Oda kapasitesi demo envanterine göre değişebilir.',
-  iki: 'Sessiz katta 55 tek kişilik masa var. Bu alanda yalnızca bireysel rezervasyon yapılabilir.',
+  iki: 'Sessiz katta 40 tek kişilik masa var. Bu alanda yalnızca bireysel rezervasyon yapılabilir.',
 };
 const startOf = (date, time) => Date.parse(date + 'T' + time + ':00+03:00');
 

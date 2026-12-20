@@ -289,7 +289,7 @@ async function records(calendar) {
 async function inventory() {
   const entries = await api('/inventory');
   const node = element('div');
-  node.append(element('p', 'Bu envanter sentetik test verisidir. Pasif kat veya yer yeni atamaya alınmaz.'));
+  node.append(element('p', 'Pasif kat veya yer yeni atamaya alınmaz.'));
   for (const area of entries) {
     const section = element('section');
     section.className = 'inventory-area';
