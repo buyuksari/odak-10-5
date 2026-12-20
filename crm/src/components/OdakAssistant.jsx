@@ -31,19 +31,19 @@ const briefingIcon = (label) => BRIEFING_ICONS.find(([pattern]) => pattern.test(
 /** Önerilen soruların ikon ve açıklaması. */
 const PROMPTS = {
   'Vardiya özeti': [ClipboardList, 'Bugün öne çıkan işler tek kartta'],
-  [REVENUE_QUESTION]: [Banknote, 'Net satış, MRR ve ortalama sipariş'],
+  [REVENUE_QUESTION]: [Banknote, 'Net satış, düzenli gelir ve ortalama sipariş'],
   'Kaç dolap boş?': [Lock, 'Dolu, boş ve süresi bitecek dolaplar'],
-  'SLA ihlali var mı?': [CircleAlert, 'Açık talepler ve yanıt süreleri'],
+  'Süre aşımı olan talep var mı?': [CircleAlert, 'Açık talepler ve yanıt süreleri'],
   'En çok satanlar neler?': [Coffee, 'Dönemin ilk beş ürünü ve kafe ek satışı'],
   'Gece payı hedefte mi?': [Moon, '23.00–07.00 girişlerinin payı'],
   'Boş grup odası var mı?': [DoorOpen, '1. kattaki grup odalarının şu anki durumu'],
   'Biten dolaplar hangileri?': [Lock, '7 gün içinde süresi dolacak dolaplar'],
-  'Acil talep var mı?': [CircleAlert, 'Bekleyen acil talepler ve SLA'],
+  'Acil talep var mı?': [CircleAlert, 'Bekleyen acil talepler ve yanıt süreleri'],
   'Boş masa var mı?': [Users, 'Kat kat boş masa ve deneme koltuğu'],
   'Risk altında kaç öğrenci var?': [TrendingDown, 'RFM risk segmenti ve izinli kitle'],
   'SMS izni kaç kişide açık?': [ShieldCheck, 'Kampanya gönderilebilecek kişi sayısı'],
   'Şampiyonlar segmenti': [Trophy, 'En değerli öğrenciler ve izinleri'],
-  'Churn ile pasifleşme farkı nedir?': [Info, 'İki kayıp türü nasıl ayrılır?'],
+  'Abonelik kaybı ile pasifleşme farkı nedir?': [Info, 'İki kayıp türü nasıl ayrılır?'],
   'Aktif kampanya var mı?': [Megaphone, 'Kampanya kitlesi ve izinli kanallar'],
   'KVKK anonimleştirme nasıl işler?': [ShieldCheck, 'Hangi alanlar maskelenir, ne korunur?'],
 };
@@ -215,8 +215,8 @@ function AssistantPanel({ questions, setQuestions, inputRef, data, role, onGo })
           </div>
           <SheetDescription className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-yesil" aria-hidden="true" />
-            <strong className="font-bold text-foreground">7/24 Canlı Copilot</strong>
-            <span>CRM verisiyle, çevrimdışı</span>
+            <strong className="font-bold text-foreground">7/24 Operasyon Asistanı</strong>
+            <span>Canlı CRM verisiyle</span>
           </SheetDescription>
         </div>
         <Button variant="ghost" size="icon" onClick={() => { setQuestions([]); inputRef.current?.focus(); }} disabled={!chatting} aria-label="Sohbeti temizle" title="Sohbeti temizle">

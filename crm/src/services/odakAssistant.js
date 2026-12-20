@@ -1,5 +1,5 @@
 /**
- * Odak Asistanı: deterministik, çevrimdışı ve salt okunur CRM yardımcı motoru.
+ * Odak Asistanı: deterministik ve salt okunur CRM yardımcı motoru.
  * Ağ isteği ve dış model yoktur; her sayı verilen `data` üzerinden domain fonksiyonlarıyla hesaplanır.
  *
  * Sözleşme (ileride bir backend LLM aynı imzayla bağlanabilir):
@@ -13,7 +13,7 @@
  *     -> { title, summary, metrics?: [{ label, value }], items?: [{ label, detail? }],
  *          actions?: [{ label, screenId, focus? }], restricted?: boolean, suggestions?: string[] }
  * tone: 'ok' | 'info' | 'warn' | 'alert'. now: offset içeren ISO 8601.
- * RBAC ve KVKK kuralları burada uygulanır; arayüz yanıtı olduğu gibi gösterir.
+ * Rol yetkisi ve KVKK kuralları burada uygulanır; arayüz yanıtı olduğu gibi gösterir.
  */
 import { campaignAudience, computeRfm, computeSupport, RFM_SEGMENTS, ticketCategory, ticketSla } from '../domain/analytics.js';
 import { computeDashboard, DATA_FIRST_DAY, DATA_LAST_DAY, NIGHT_SHARE_TARGET, PRESETS } from '../domain/kpis.js';
@@ -114,7 +114,7 @@ export function buildShiftBriefing({ data, role, now }) {
     const tables = freeResources(data, now, 1, 'masa').length;
     return [
       { label: 'Açık talep', value: num(open.length), tone: open.length ? 'info' : 'ok', action: { screenId: 'support' } },
-      { label: 'SLA ihlali', value: num(breached), tone: breached ? 'alert' : 'ok', action: { screenId: 'support' } },
+      { label: 'Süre aşımı', value: num(breached), tone: breached ? 'alert' : 'ok', action: { screenId: 'support' } },
       { label: 'Acil talep', value: num(urgent), tone: urgent ? 'alert' : 'ok', action: { screenId: 'support' } },
       { label: 'Şu an boş grup odası', value: `${rooms} / ${CAPACITY.floor2.groupRooms}`, tone: rooms ? 'ok' : 'info', action: { screenId: 'floors' } },
       { label: 'Boş dolap', value: num(lockerState(data, now).free), tone: 'info', action: { screenId: 'floors' } },
@@ -129,7 +129,7 @@ export function buildShiftBriefing({ data, role, now }) {
   return [
     { label: '7 günde bitecek dolap', value: num(lockers), tone: lockers ? 'warn' : 'ok', action: { screenId: 'floors' } },
     { label: '7 günde bitecek abonelik', value: num(memberships), tone: memberships ? 'warn' : 'ok', action: { screenId: 'sales' } },
-    { label: 'SLA ihlali / acil talep', value: num(tickets.length), tone: tickets.length ? 'alert' : 'ok', action: { screenId: 'support' } },
+    { label: 'Süre aşımı / acil talep', value: num(tickets.length), tone: tickets.length ? 'alert' : 'ok', action: { screenId: 'support' } },
     { label: 'Şu an boş grup odası', value: `${rooms} / ${CAPACITY.floor2.groupRooms}`, tone: rooms ? 'ok' : 'info', action: { screenId: 'floors' } },
   ];
 }
@@ -171,7 +171,7 @@ export function buildOverviewInsight({ dashboard, data, role, now }) {
   const finance = can(role, 'viewFinance');
   const open = openTickets(data, now);
   const breached = open.filter((t) => t.sla.breached).length;
-  const tickets = `${num(open.length)} açık talep${breached ? ` (${num(breached)} SLA ihlali)` : ''}`;
+  const tickets = `${num(open.length)} açık talep${breached ? ` (${num(breached)} süre aşımı)` : ''}`;
 
   const [metric, change, amount] = finance
     ? ['net satış', deltas.netSalesKurus.change, formatTL(current.netSalesKurus)]
@@ -269,10 +269,10 @@ export function buildCustomerInsight({ customer, rfm, orders, consents, locker, 
 export const REVENUE_QUESTION = `${PRESETS[0].label.split(' ')[0]} cirosu ne?`;
 
 const SUGGESTIONS = {
-  [ROLES.ADMIN]: ['Vardiya özeti', REVENUE_QUESTION, 'Kaç dolap boş?', 'SLA ihlali var mı?'],
+  [ROLES.ADMIN]: ['Vardiya özeti', REVENUE_QUESTION, 'Kaç dolap boş?', 'Süre aşımı olan talep var mı?'],
   [ROLES.OPS]: ['Vardiya özeti', 'Boş grup odası var mı?', 'Biten dolaplar hangileri?', 'Acil talep var mı?'],
-  [ROLES.SUPPORT]: ['Vardiya özeti', 'SLA ihlali var mı?', 'Acil talep var mı?', 'Kaç dolap boş?'],
-  [ROLES.MARKETING]: ['Risk altında kaç öğrenci var?', 'SMS izni kaç kişide açık?', 'Şampiyonlar segmenti', 'Churn ile pasifleşme farkı nedir?'],
+  [ROLES.SUPPORT]: ['Vardiya özeti', 'Süre aşımı olan talep var mı?', 'Acil talep var mı?', 'Kaç dolap boş?'],
+  [ROLES.MARKETING]: ['Risk altında kaç öğrenci var?', 'SMS izni kaç kişide açık?', 'Şampiyonlar segmenti', 'Abonelik kaybı ile pasifleşme farkı nedir?'],
 };
 export const suggestedQuestions = (role) => [...(SUGGESTIONS[role] ?? SUGGESTIONS[ROLES.MARKETING])];
 
@@ -358,7 +358,7 @@ const NO_PERIOD = {
 };
 
 function financeAnswer({ data, role, now, text }) {
-  if (!can(role, 'viewFinance')) return restricted(role, 'finans (ciro, MRR, ortalama sipariş)');
+  if (!can(role, 'viewFinance')) return restricted(role, 'finans (ciro, düzenli gelir, ortalama sipariş)');
   const period = periodFrom(text, now);
   if (!period) return NO_PERIOD;
   const { current, deltas } = computeDashboard(data, { from: period.from, to: period.to });
@@ -366,7 +366,7 @@ function financeAnswer({ data, role, now, text }) {
   const net = formatTL(current.netSalesKurus);
   const aov = current.aovKurus === null ? '—' : formatTL(current.aovKurus);
   let summary = `${period.label} net satış ${net}.`;
-  if (/\bmrr\b|yinelenen/.test(text)) summary = `${period.label} dönem sonu MRR ${formatTL(current.mrrKurus)}.`;
+  if (/\bmrr\b|yinelenen|duzenli/.test(text)) summary = `${period.label} dönem sonu aylık düzenli gelir ${formatTL(current.mrrKurus)}.`;
   else if (/\baov\b|ortalama/.test(text)) summary = `${period.label} ortalama sipariş tutarı ${aov}.`;
   if (change !== null) summary += ` Net satış önceki eş döneme göre ${change >= 0 ? '+' : ''}${change.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%.`;
   return {
@@ -374,7 +374,7 @@ function financeAnswer({ data, role, now, text }) {
     summary,
     metrics: [
       { label: 'Net satış', value: net },
-      { label: 'MRR', value: formatTL(current.mrrKurus) },
+      { label: 'Düzenli gelir', value: formatTL(current.mrrKurus) },
       { label: 'Ort. sipariş', value: aov },
       { label: 'Geçerli sipariş', value: num(current.validOrderCount) },
     ],
@@ -488,21 +488,21 @@ function supportAnswer({ data, role, now, text }) {
   const noise = open.filter((t) => ticketCategory(t.subject) === 'Akustik & Gürültü');
   const stats = computeSupport(data, now);
   const [title, rows] = /gurultu|akustik/.test(text) ? ['Açık gürültü şikâyetleri', noise]
-    : /\bsla\b|ihlal|gecik/.test(text) ? ['SLA ihlali olan açık talepler', breached]
+    : /\bsla\b|ihlal|gecik|sure asimi|hizmet suresi/.test(text) ? ['Süre aşımı olan açık talepler', breached]
       : /\bacil/.test(text) ? ['Acil açık talepler', urgent]
         : ['Açık destek talepleri', open];
   return {
     title,
-    summary: `${num(rows.length)} kayıt. Toplam ${num(open.length)} açık talepten ${num(breached.length)} tanesi SLA dışında, ${num(urgent.length)} tanesi acil.${rows.length > 5 ? ' İlk 5 kayıt listelendi.' : ''}`,
+    summary: `${num(rows.length)} kayıt. Toplam ${num(open.length)} açık talepten ${num(breached.length)} tanesi süre aşımında, ${num(urgent.length)} tanesi acil.${rows.length > 5 ? ' İlk 5 kayıt listelendi.' : ''}`,
     metrics: [
       { label: 'Açık', value: num(open.length) },
-      { label: 'SLA ihlali', value: num(breached.length) },
+      { label: 'Süre aşımı', value: num(breached.length) },
       { label: 'Acil', value: num(urgent.length) },
       { label: 'Acil 2 saat uyumu', value: percent(stats.urgentCompliance.value) },
     ],
     items: rows.slice(0, 5).map((t) => ({
       label: `${t.ticketId} · ${t.subject}`,
-      detail: `${PRIORITY_LABELS[t.priority]} · açılış ${dayLabel(t.openedAt)}${t.sla.breached ? ' · SLA ihlali' : ''}`,
+      detail: `${PRIORITY_LABELS[t.priority]} · açılış ${dayLabel(t.openedAt)}${t.sla.breached ? ' · süre aşımı' : ''}`,
     })),
     actions: actionsFor(role, ['support']),
   };
@@ -565,13 +565,13 @@ function marketingAnswer({ data, role, text }) {
 const HELP = [
   {
     test: (t) => /churn|pasifles|abonelik kaybi|kayip/.test(t) && /fark|nedir|ne demek|nasil|neden|churn.*pasif|pasif.*churn/.test(t),
-    title: 'Churn ve pasifleşme riski',
-    summary: 'Churn (gerçek kayıp): aboneliğin iptal edilmesi veya 7 gün içinde yenilenmemesidir. Pasifleşme riski: hiç aboneliği olmayan günlük/kafe müşterisinin 30 günden uzun süre gelmemesidir. İkisi ayrı ölçülür.',
+    title: 'Abonelik kaybı ve pasifleşme riski',
+    summary: 'Abonelik kaybı (gerçek kayıp): aboneliğin iptal edilmesi veya 7 gün içinde yenilenmemesidir. Pasifleşme riski: hiç aboneliği olmayan günlük/kafe müşterisinin 30 günden uzun süre gelmemesidir. İkisi ayrı ölçülür.',
   },
   {
     test: (t) => /depozito/.test(t),
     title: 'Depozito neden gelir değil?',
-    summary: 'Kurucu Üyelik Depozitosu iade edilebilecek bir yükümlülüktür, henüz kazanılmış bir satış değildir. Bu nedenle net satış, MRR ve ürün sıralamasına katılmaz.',
+    summary: 'Kurucu Üyelik Depozitosu iade edilebilecek bir yükümlülüktür, henüz kazanılmış bir satış değildir. Bu nedenle net satış, düzenli gelir ve ürün sıralamasına katılmaz.',
   },
   {
     test: (t) => /anonimles|anonim|unutulma|musteri.*sil/.test(t),

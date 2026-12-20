@@ -30,7 +30,7 @@ const ACTION_LABELS = {
   create: 'Oluşturma', update: 'Güncelleme', consent_update: 'İzin güncelleme', anonymize: 'Anonimleştirme',
   cancel: 'İptal', refund: 'İade', renew: 'Yenileme', assign: 'Dolap atama', release: 'Dolap boşaltma',
   price_update: 'Fiyat güncelleme', completed: 'Tamamlandı', no_show: 'Gelmedi', cancelled: 'İptal edildi',
-  in_progress: 'İşleme alındı', resolved: 'Çözüldü', closed: 'Kapatıldı', simulate: 'Kampanya simülasyonu',
+  in_progress: 'İşleme alındı', resolved: 'Çözüldü', closed: 'Kapatıldı', simulate: 'Kampanya oluşturma',
   launch: 'Kampanya başlatma', add_interaction: 'Etkileşim notu ekleme',
 };
 const ENTITY_LABELS = {
@@ -76,7 +76,7 @@ function AuditLog() {
 const RESULT_COLUMNS = [
   { key: 'id', label: '#' },
   { key: 'name', label: 'Test' },
-  { key: 'status', label: 'Sonuç', render: (r) => <span className={`ok-badge is-${r.status === 'PASS' ? 'good' : 'warn'}`}>{r.status}</span> },
+  { key: 'status', label: 'Sonuç', render: (r) => <span className={`ok-badge is-${r.status === 'PASS' ? 'good' : 'warn'}`}>{r.status === 'PASS' ? 'Başarılı' : 'Hatalı'}</span> },
   { key: 'expected', label: 'Beklenen' },
   { key: 'actual', label: 'Gerçekleşen' },
   { key: 'sample', label: 'Örnek' },
@@ -192,7 +192,7 @@ function Backup() {
   return (
     <Card className={CARD}>
       <h2>JSON Yedekleme</h2>
-      <p className="max-w-[70ch] text-[13.5px] text-muted-foreground">Veri yalnızca bu tarayıcıda saklanır. Yedek dosyası maskesiz müşteri verisi içerir; güvenli yerde tutun.</p>
+      <p className="max-w-[70ch] text-[13.5px] text-muted-foreground">Web rezervasyonları canlı sunucuyla senkronize olur; yerel çalışma kopyasını JSON olarak dışa aktarabilir veya geri yükleyebilirsiniz. Yedek dosyası maskesiz müşteri verisi içerir; güvenli yerde tutun.</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={download}><Download className="size-3.5" aria-hidden="true" /> JSON Yedek İndir</Button>
         <Button asChild variant="outline" className="has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
@@ -202,7 +202,7 @@ function Backup() {
           </label>
         </Button>
         <Button variant="outline" aria-expanded={confirming} onClick={() => setConfirming(true)}>
-          <RotateCcw className="size-3.5" aria-hidden="true" /> Sentetik Veriye Sıfırla
+          <RotateCcw className="size-3.5" aria-hidden="true" /> Başlangıç Verisine Sıfırla
         </Button>
       </div>
       {confirming && (
@@ -211,13 +211,13 @@ function Backup() {
           <div className="grid gap-3">
             <div className="grid gap-1">
               <h3>Başlangıç verisine dönülsün mü?</h3>
-              <p>Bu tarayıcıdaki tüm değişiklikler silinecek (seed 20261120). Geri alınamaz.</p>
+              <p>Bu tarayıcıdaki yerel değişiklikler başlangıç durumuna döndürülecek. Geri alınamaz.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" className="bg-(--odak-bakir) text-white hover:bg-(--odak-bakir)/90" onClick={() => {
                 resetStore();
                 setConfirming(false);
-                setResult({ ok: true, message: 'Başlangıç sentetik verisine dönüldü.' });
+                setResult({ ok: true, message: 'Başlangıç verisine dönüldü.' });
               }}>Evet, sıfırla</Button>
               <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>Vazgeç</Button>
             </div>
@@ -236,9 +236,9 @@ export default function Admin() {
       <p className="text-sm text-muted-foreground">Rol yetkileri, denetim günlüğü, veri kalitesi ve yedekleme.</p>
       <Tabs label="Yönetim ve sistem" tabs={[
         {
-          id: 'rbac', label: 'RBAC matrisi', content: (
+          id: 'rbac', label: 'Rol ve Yetki Matrisi', content: (
             <Card className={CARD}>
-              <h2>RBAC matrisi</h2>
+              <h2>Rol ve Yetki Matrisi</h2>
               <DataTable columns={RBAC_COLUMNS} rows={RBAC_ROWS} rowKey="id" />
             </Card>
           ),

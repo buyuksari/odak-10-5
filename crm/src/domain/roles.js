@@ -37,7 +37,7 @@ export const PERMISSION_LABELS = Object.freeze({
   refundOrders: 'Sipariş iadesi',
   deleteRecords: 'Kayıt silme / anonimleştirme',
   writeOperations: 'Satış, rezervasyon ve müşteri yazma',
-  manageSupport: 'Destek ve SLA çözümü',
+  manageSupport: 'Destek ve hizmet süresi yönetimi',
   manageCampaigns: 'Kampanya yönetimi',
   manageSystem: 'Yönetim & Sistem',
 });

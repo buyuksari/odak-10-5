@@ -91,11 +91,11 @@ const TESTS = [
     const ok = o >= 2250 && o <= 2750 && r >= 1080 && r <= 1320;
     return { ok, expected: 'Sipariş 2.250–2.750, rezervasyon 1.080–1.320', actual: `${o} sipariş, ${r} rezervasyon`, sample: '—' };
   }],
-  ['14 tabloda PK benzersizliği', (data) => {
+  ['14 tabloda kayıt benzersizliği', (data) => {
     const tables = Object.keys(SCHEMA);
     const bad = tables.flatMap((name) => duplicates(rowsOf(data, name).map((r) => r[SCHEMA[name].pk])).map((v) => `${name}:${v}`));
     const empty = tables.filter((name) => !rowsOf(data, name).length).map((name) => `${name} boş`);
-    return check([...empty, ...bad], '14 dolu tablo, tekrar eden PK = 0', `${tables.length - empty.length} dolu tablo, ${bad.length} tekrar`, 'ORD-00001');
+    return check([...empty, ...bad], '14 dolu tablo, tekrar eden kayıt = 0', `${tables.length - empty.length} dolu tablo, ${bad.length} tekrar`, 'ORD-00001');
   }],
   ['Şema uyumu (validateRecord)', (data) => {
     const bad = Object.keys(SCHEMA).flatMap((name) => rowsOf(data, name).flatMap((r) => validateRecord(name, r)));
@@ -201,7 +201,7 @@ const TESTS = [
     return check(bad, 'İptal/iade/depozito kurallarıyla uyumlu; ≥1 depozito örneği', `${bad.length} ihlal, ${withDeposit} depozito satırı`,
       'net = satır toplamı − iade', withDeposit > 0);
   }],
-  ['İptal oranı ve AOV', (data) => {
+  ['İptal oranı ve ortalama sipariş', (data) => {
     const nets = orderNets(data);
     const rate = safeRatio(nets.filter((x) => x.order.status === 'cancelled').length, nets.length);
     const valid = nets.filter((x) => !['cancelled', 'refunded'].includes(x.order.status));
@@ -209,8 +209,8 @@ const TESTS = [
     const ok = rate !== null && rate >= 0.03 && rate <= 0.06 && aov !== null && aov >= 5000 && aov <= 200000;
     return {
       ok,
-      expected: 'İptal %3–6; AOV 50–2.000 TL',
-      actual: rate === null || aov === null ? '—' : `İptal %${(rate * 100).toFixed(1)}; AOV ${formatTL(Math.round(aov))}`,
+      expected: 'İptal %3–6; Ort. sipariş 50–2.000 TL',
+      actual: rate === null || aov === null ? '—' : `İptal %${(rate * 100).toFixed(1)}; Ort. sipariş ${formatTL(Math.round(aov))}`,
       sample: `${valid.length} geçerli sipariş`,
     };
   }],
@@ -263,11 +263,11 @@ const TESTS = [
       `${sent.length} gönderim: ${unpermitted.length} izinsiz, ${unlogged.length} tarihçesiz, ${invented.length} geçersiz puan`,
       sent[0]?.eventId ?? '—', sent.length > 0);
   }],
-  [`Determinizm (seed ${DEFAULT_SEED})`, () => {
+  ['Veri tutarlılığı kontrolü', () => {
     const first = generateDataset(DEFAULT_SEED);
     const second = generateDataset(DEFAULT_SEED);
     const bad = Object.keys(SCHEMA).filter((name) => JSON.stringify(first[name]) !== JSON.stringify(second[name]));
-    return check(bad, 'İki üretim birebir özdeş', `${bad.length} farklı tablo`, `seed ${DEFAULT_SEED}`);
+    return check(bad, 'İki üretim birebir özdeş', `${bad.length} farklı tablo`, 'Doğrulandı');
   }],
 ];
 

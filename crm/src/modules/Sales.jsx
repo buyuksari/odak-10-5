@@ -74,7 +74,7 @@ function Summary({ role }) {
     ['İptal edilen', { value: month.filter((o) => o.status === 'cancelled').length }],
     ['Aktif abonelik', { value: data.Memberships.filter((m) => m.status === 'active').length }],
     ...(finance
-      ? [['Net satış', money(current.netSalesKurus), true], ['Ortalama sipariş', money(current.aovKurus)], ['MRR', money(current.mrrKurus), true]]
+      ? [['Net satış', money(current.netSalesKurus), true], ['Ortalama sipariş', money(current.aovKurus)], ['Aylık Düzenli Gelir', money(current.mrrKurus), true]]
       : []),
   ];
   // Tek birleşik metrik şeridi: hücreler arası 1px ayırıcı (gap-px + bg-border), her kırılımda tutarlı.
@@ -95,7 +95,7 @@ function Summary({ role }) {
 
 const monthShort = new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: 'UTC' });
 
-/** Veri döneminin her ayı için ay sonu kesiti. MRR yalnız finans yetkisinde hesaplanır. */
+/** Veri döneminin her ayı için ay sonu kesiti. Düzenli gelir yalnız finans yetkisinde hesaplanır. */
 function monthEnds(data, finance) {
   const year = Number(PANEL.from.slice(0, 4));
   const recurring = new Set(data.Memberships.map((m) => m.productId)
@@ -113,10 +113,10 @@ function monthEnds(data, finance) {
   });
 }
 
-/** MRR ve adet ayrı panellerdedir (ortak ay ekseni); iki ölçek tek eksene bindirilmez. */
+/** Düzenli gelir ve adet ayrı panellerdedir (ortak ay ekseni); iki ölçek tek eksene bindirilmez. */
 function trendOption(rows, finance) {
   const panels = [
-    ...(finance ? [{ name: 'MRR', data: rows.map((r) => r.mrrKurus / 100), format: (v) => `₺${compact.format(v)}` }] : []),
+    ...(finance ? [{ name: 'Düzenli Gelir', data: rows.map((r) => r.mrrKurus / 100), format: (v) => `₺${compact.format(v)}` }] : []),
     { name: 'Aktif abonelik', data: rows.map((r) => r.active), format: (v) => v.toLocaleString('tr-TR') },
   ];
   const grids = finance ? [{ top: 26, height: 130 }, { top: 196, height: 74 }] : [{ top: 26, bottom: 26 }];
@@ -129,7 +129,7 @@ function trendOption(rows, finance) {
     yAxis: panels.map((p, i) => ({
       type: 'value', gridIndex: i, splitNumber: finance && i ? 2 : 3, minInterval: 1,
       // Panel başlığı eksen adıdır: paylaşılan sarmalayıcıda title bileşeni yok.
-      name: finance && i === 0 ? 'MRR (TL)' : 'Aktif abonelik (adet)', nameGap: 10,
+      name: finance && i === 0 ? 'Düzenli Gelir (TL)' : 'Aktif abonelik (adet)', nameGap: 10,
       nameTextStyle: { align: 'left', padding: [0, 0, 0, -44], fontSize: 11, fontWeight: 700 },
       axisLabel: { fontSize: 11, formatter: p.format },
     })),
@@ -138,7 +138,7 @@ function trendOption(rows, finance) {
       trigger: 'axis', confine: true,
       formatter: (points) => {
         const r = rows[points[0].dataIndex];
-        return [`${r.month} sonu`, finance ? `MRR <strong>${formatTL(r.mrrKurus)}</strong>` : null,
+        return [`${r.month} sonu`, finance ? `Düzenli gelir <strong>${formatTL(r.mrrKurus)}</strong>` : null,
           `<strong>${r.active.toLocaleString('tr-TR')}</strong> aktif abonelik`].filter(Boolean).join('<br/>');
       },
     },
@@ -154,7 +154,7 @@ function SubscriptionTrend({ finance, animate }) {
   const rows = useMemo(() => monthEnds(data, finance), [data, finance]);
   const option = useMemo(() => trendOption(rows, finance), [rows, finance]);
   const year = PANEL.from.slice(0, 4);
-  const title = finance ? 'Aylık Abonelik & MRR Trendi' : 'Aylık Abonelik Trendi';
+  const title = finance ? 'Aylık Abonelik & Düzenli Gelir Trendi' : 'Aylık Abonelik Trendi';
   return (
     <Card className="min-w-0 gap-3">
       <CardHeader>
@@ -165,7 +165,7 @@ function SubscriptionTrend({ finance, animate }) {
         <EChart option={option} height={finance ? 296 : 220} animate={animate} label={`${title}, Oca–Ara ${year}`} />
         <table className="ok-sr-only">
           <caption>{title}</caption>
-          <thead><tr><th scope="col">Ay</th><th scope="col">Aktif abonelik</th>{finance && <th scope="col">MRR</th>}</tr></thead>
+          <thead><tr><th scope="col">Ay</th><th scope="col">Aktif abonelik</th>{finance && <th scope="col">Düzenli Gelir</th>}</tr></thead>
           <tbody>
             {rows.map((r) => <tr key={r.month}><th scope="row">{r.month}</th><td>{r.active}</td>{finance && <td>{formatTL(r.mrrKurus)}</td>}</tr>)}
           </tbody>
@@ -254,7 +254,7 @@ function CustomerEconomy({ role, finance, dashboard, onNavigate }) {
   const { current, split } = dashboard;
   const rates = [
     ['Kafe ek satış oranı', current.cafeAttachRate, 'müşteri-günü'],
-    ['Abonelik churn', current.subscriptionChurnRate, 'abonelik'],
+    ['Abonelik Kayıp Oranı', current.subscriptionChurnRate, 'abonelik'],
     ['Pasifleşme riski', current.passiveRiskRate, 'sözleşmesiz müşteri'],
   ];
   return (
@@ -565,11 +565,11 @@ function Subscriptions({ role, onNavigate }) {
       <ul className="flex flex-wrap gap-2" aria-label="Abonelik göstergeleri">
         <li>
           <Badge variant="secondary" className="gap-1.5 text-xs">
-            {PANEL.label} churn (gerçek kayıp) <strong className="tabular-nums">{percent(churn.value)} ({churn.numerator}/{churn.denominator})</strong>
+            {PANEL.label} abonelik kayıp oranı <strong className="tabular-nums">{percent(churn.value)} ({churn.numerator}/{churn.denominator})</strong>
           </Badge>
         </li>
         {can(role, 'viewFinance') && (
-          <li><Badge variant="secondary" className="gap-1.5 text-xs">MRR <strong className="tabular-nums">{formatTL(mrrKurus)}</strong></Badge></li>
+          <li><Badge variant="secondary" className="gap-1.5 text-xs">Aylık Düzenli Gelir <strong className="tabular-nums">{formatTL(mrrKurus)}</strong></Badge></li>
         )}
       </ul>
       <SearchFilterBar query={query} onQueryChange={setQuery} placeholder="Abonelik no veya müşteri ara"
@@ -668,7 +668,7 @@ export default function Sales({ role, onNavigate, animate }) {
       <Insights role={role} onNavigate={onNavigate} animate={animate} />
       <Tabs label="Satış ve üyelik" tabs={[
         { id: 'daily', label: 'Günlük İşlemler & Siparişler', content: <Orders role={role} onNavigate={onNavigate} /> },
-        { id: 'subs', label: 'Abonelikler (MRR & Churn)', content: <Subscriptions role={role} onNavigate={onNavigate} /> },
+        { id: 'subs', label: 'Abonelikler ve Düzenli Gelir', content: <Subscriptions role={role} onNavigate={onNavigate} /> },
         { id: 'catalog', label: 'Ürün Kataloğu', content: <Catalog role={role} /> },
       ]} />
     </div>

@@ -33,7 +33,7 @@ const STRATEGIES = {
     'E-posta', 'Yenileme oranı ve getirilen yeni üye', 'is-strong'),
   'Sadık müşteriler': strategy('Ziyaret düzenini aylık üyeliğe bağlamak',
     ['Aylık üyelik + şifreli dolap paketi önerisi', '10. ziyarette ücretsiz filtre kahve', '2. Kat sessiz masada sınav dönemi ön rezervasyon'],
-    'SMS', 'Aylık üyeliğe geçiş ve MRR', 'is-strong'),
+    'SMS', 'Aylık üyeliğe geçiş ve düzenli gelir', 'is-strong'),
   'Potansiyel sadıklar': strategy('Alışkanlık oluşturup sıklığı artırmak',
     ['Haftalık pakete yükseltme teklifi', 'Hafta içi akşam için kafe + geçiş ikilisi', 'Deneme oturumu davetiyle 1. Katı tanıtma'],
     'E-posta', '30 gün içinde ikinci ve üçüncü ziyaret', 'is-mid'),
@@ -1065,7 +1065,7 @@ function CampaignForm({ role, preset, onDone, onCancel }) {
       <p className="ok-note" role="status">
         KVKK izni açık: <strong>{audience.eligible.length}</strong> · İzinsiz olduğu için elenen: <strong>{audience.excludedNoConsent}</strong>
       </p>
-      <p className="ok-muted">Bu bir simülasyondur; gerçek SMS veya e-posta gönderilmez. RFM segmentleri yıl başından bu yana olan dönemle hesaplanır.</p>
+      <p className="ok-muted">Kampanya taslağı izinli hedef kitleyi hesaplar; gönderim onayı olmadan dışarıya SMS veya e-posta iletilmez. RFM segmentleri yıl başından bu yana olan dönemle hesaplanır.</p>
       {notice}
       <div className="ok-actions">
         <Button type="submit" disabled={!audience.eligible.length}>Simülasyonu oluştur</Button>
@@ -1097,7 +1097,7 @@ function CampaignTab({ role, animate, preset, onPresetClose }) {
     <>
       <div>
         <Button onClick={() => { setMessage(''); setCreating(true); }}>
-          <Plus className="size-3.5" aria-hidden="true" /> Yeni kampanya simülasyonu
+          <Plus className="size-3.5" aria-hidden="true" /> Yeni kampanya oluştur
         </Button>
       </div>
       {message && <p className="ok-note is-success" role="status">{message}</p>}
@@ -1126,7 +1126,7 @@ function CampaignTab({ role, animate, preset, onPresetClose }) {
 
       <CampaignCharts campaigns={campaigns} finance={finance} animate={animate} />
 
-      <Modal wide open={creating} title="Yeni kampanya simülasyonu" onClose={close}>
+      <Modal wide open={creating} title="Yeni kampanya oluştur" onClose={close}>
         {creating && <CampaignForm role={role} preset={preset} onCancel={close} onDone={(text) => { close(); setMessage(text); }} />}
       </Modal>
     </>
@@ -1140,9 +1140,9 @@ export default function Marketing({ role, onNavigate, animate }) {
   const buildCampaign = (next) => { setPreset(next); setTab('campaigns'); };
   return (
     <div className="ok-stack">
-      <p className="text-sm text-muted-foreground">RFM segmentleri, kohort elde tutma ve KVKK izinli kampanya simülasyonları.</p>
+      <p className="text-sm text-muted-foreground">Müşteri segmentleri (RFM), elde tutma analizi ve KVKK izinli kampanya planları.</p>
       <Tabs label="Pazarlama analizleri" value={tab} onValueChange={setTab} tabs={[
-        { id: 'rfm', label: 'RFM Segmentleri', content: <RfmTab role={role} onNavigate={onNavigate} animate={animate} onBuildCampaign={buildCampaign} /> },
+        { id: 'rfm', label: 'Müşteri Segmentleri (RFM)', content: <RfmTab role={role} onNavigate={onNavigate} animate={animate} onBuildCampaign={buildCampaign} /> },
         { id: 'cohort', label: 'Kohort ve Elde Tutma', content: <CohortTab role={role} onNavigate={onNavigate} animate={animate} /> },
         { id: 'campaigns', label: 'KVKK İzinli Kampanyalar', content: <CampaignTab role={role} animate={animate} preset={preset} onPresetClose={() => setPreset(null)} /> },
       ]} />

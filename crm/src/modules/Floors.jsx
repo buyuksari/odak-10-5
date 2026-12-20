@@ -592,7 +592,7 @@ function Reservations({ role, day, floor, onFloor, onNavigate, request, onReques
               <Button size="sm" className={cn(COMPACT, ACCENT)} title="Web rezervasyonunu sunucuda onayla" onClick={() => confirmWeb(webRef(r))}>Web Onayla</Button>
             )}
             <Button size="sm" className={COMPACT} disabled={early} onClick={() => move(r, 'completed', 'tamamlandı')}>Tamamla</Button>
-            <Button size="sm" className={cn(COMPACT, ACCENT)} disabled={early} onClick={() => move(r, 'no_show', 'gelmedi olarak işaretlendi')}>No-Show (Gelmedi)</Button>
+            <Button size="sm" className={cn(COMPACT, ACCENT)} disabled={early} onClick={() => move(r, 'no_show', 'gelmedi olarak işaretlendi')}>Gelmedi</Button>
             <Button variant="outline" size="sm" className={COMPACT} onClick={() => move(r, 'cancelled', 'iptal edildi')}>İptal Et</Button>
           </span>
         );

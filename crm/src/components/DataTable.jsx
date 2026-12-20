@@ -72,7 +72,7 @@ export function DataTable({ columns, rows, rowKey, emptyTitle = 'Kayıt yok', em
   return (
     <div className="ok-table min-w-0 rounded-xl border border-border/70">
       {/* Kaydırılan bölge klavyeyle de erişilebilir olsun diye uzun tablolarda odaklanabilir. */}
-      <div className={cn('ok-table-scroll relative', long ? 'max-h-[600px] overflow-auto' : 'overflow-x-auto')}
+      <div className={cn('ok-table-scroll relative', long ? 'max-h-[600px] overflow-auto [scrollbar-gutter:stable]' : 'overflow-x-auto')}
         {...(long && { tabIndex: 0, role: 'region', 'aria-label': caption ?? 'Tablo' })}>
         <table className="w-full border-collapse text-[13.5px] tabular-nums">
           {caption && <caption className="ok-sr-only">{caption}</caption>}
@@ -81,7 +81,7 @@ export function DataTable({ columns, rows, rowKey, emptyTitle = 'Kayıt yok', em
               {columns.map((c) => (
                 <th key={c.key} scope="col"
                   aria-sort={sortableColumn(c) ? (sort?.key === c.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-                  className={cn('h-9 whitespace-nowrap px-3 text-left align-middle text-xs font-medium text-muted-foreground', long && 'sticky top-0 z-[1]', right(c))}>
+                  className={cn('h-9 whitespace-nowrap px-3 last:pr-5 text-left align-middle text-xs font-medium text-muted-foreground', long && 'sticky top-0 z-[1]', right(c))}>
                   {header(c)}
                 </th>
               ))}
@@ -91,7 +91,7 @@ export function DataTable({ columns, rows, rowKey, emptyTitle = 'Kayıt yok', em
             {visible.map((row) => (
               <tr key={row[rowKey]} className="border-b border-border/70 transition-colors duration-150 last:border-b-0 hover:bg-accent/50">
                 {columns.map((c) => (
-                  <td key={c.key} data-col={c.key} className={cn('px-3 py-2.5 text-left align-middle', NOWRAP.test(c.key) && 'whitespace-nowrap', right(c))}>
+                  <td key={c.key} data-col={c.key} className={cn('px-3 py-2.5 last:pr-5 text-left align-middle', NOWRAP.test(c.key) && 'whitespace-nowrap', right(c))}>
                     {c.render ? c.render(row) : row[c.key]}
                   </td>
                 ))}

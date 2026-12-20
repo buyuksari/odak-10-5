@@ -205,7 +205,7 @@ export default function Support({ role, onNavigate }) {
     { key: 'status', label: 'Durum', sortValue: (t) => STATUS.ticket.indexOf(t.status), render: (t) => <StatusBadge status={t.status} /> },
     { key: 'openedAt', label: 'Açılış', sortValue: (t) => Date.parse(t.openedAt), render: (t) => fmtDateTime(t.openedAt) },
     {
-      key: 'sla', label: 'SLA', render: (t) => (
+      key: 'sla', label: 'Hizmet Süresi', render: (t) => (
         <span className="inline-grid justify-items-start gap-1">
           {t.sla.breached
             ? <span className="ok-badge is-warn">{t.sla.responseBreached ? 'Yanıt ihlali' : 'Çözüm ihlali'}</span>
@@ -228,19 +228,19 @@ export default function Support({ role, onNavigate }) {
   return (
     <div className="ok-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Destek talepleri, SLA süreleri ve şikâyet yoğunluğu.</p>
+        <p className="text-sm text-muted-foreground">Destek talepleri, yanıt ve çözüm süreleri ile şikâyet yoğunluğu.</p>
         {canCreate && <Button onClick={() => { setMessage(''); setCreating(true); }}><Plus className="size-3.5" aria-hidden="true" /> Yeni talep</Button>}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2>SLA politikası</h2>
-            <span className="ok-badge">7/24 SLA Standardı</span>
+            <h2>Yanıt ve Çözüm Süreleri</h2>
+            <span className="ok-badge">7/24 Hizmet Standardı</span>
           </div>
-          <DataTable caption="SLA politikası" columns={SLA_COLUMNS} rows={SLA_ROWS} rowKey="id" />
+          <DataTable caption="Yanıt ve Çözüm Süreleri" columns={SLA_COLUMNS} rows={SLA_ROWS} rowKey="id" />
           <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <Metric label="Acil SLA uyum oranı"
+            <Metric label="Acil yanıt uyum oranı"
               value={<AnimatedNumber value={stats.urgentCompliance.value} format={{ style: 'percent', maximumFractionDigits: 1 }} />}
               hint={`${stats.urgentCompliance.numerator} / ${stats.urgentCompliance.denominator} acil kayıtta ilk yanıt ≤ ${SLA_POLICY.urgent.response} sa`} />
             <Metric label="Gürültü şikâyeti / 1.000 ziyaret"
@@ -259,7 +259,7 @@ export default function Support({ role, onNavigate }) {
             { id: 'priority', label: 'Öncelik', value: priority, options: PRIORITIES.map((p) => [p, PRIORITY_LABELS[p]]), onChange: setPriority },
             { id: 'category', label: 'Kategori', value: category, options: TICKET_CATEGORIES.map((c) => c.name), onChange: setCategory },
           ]}
-          extra={<label className="ok-switch whitespace-nowrap"><input type="checkbox" checked={onlyBreached} onChange={(e) => setOnlyBreached(e.target.checked)} />Yalnız SLA ihlali</label>}
+          extra={<label className="ok-switch whitespace-nowrap"><input type="checkbox" checked={onlyBreached} onChange={(e) => setOnlyBreached(e.target.checked)} />Yalnız süre aşımı</label>}
           onReset={dirty ? resetFilters : undefined} />
         {message && <p className="ok-note is-success" role="status">{message}</p>}
         {notice}
