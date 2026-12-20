@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="css/anasayfa.css?v=sade1">
   <script src="js/script.js?v=20261220-4" defer></script>
   <link rel="stylesheet" href="css/gece-modu.css?v=2">
-  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261220-6">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261220-7">
 </head>
 <body id="sayfa-basi" tabindex="-1">
   <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
@@ -152,33 +152,49 @@
       </div>
     </section>
 
-    <section class="kesit" aria-labelledby="tanitim-baslik">
+    <section class="kesit akis-bolum" aria-labelledby="akis-baslik">
       <div class="icerik">
-        <h2 id="tanitim-baslik">Odak'ta bir gün</h2>
-        <div class="tanitim-duzen">
-          <figure class="tanitim-film">
-            <video controls playsinline preload="none" width="1280" height="720" poster="assets/images/galeri/zemin-kat-kafe-cam-onu.webp" aria-label="Odak 10,5 kütüphane kafe tanıtım filmi">
-              <source src="assets/video/odak-tanitim.mp4" type="video/mp4">
-            </video>
-            <figcaption>Yapay zekâ destekli mekân tasvirlerinden hazırlanan tanıtım filmi.</figcaption>
+        <h2 id="akis-baslik">Üç adımda masan hazır.</h2>
+        <p class="akis-giris">Ön ödeme, kart bilgisi ya da saatlik sayaç yok. Çevrimiçi yerini ayırt, kapıda QR kartını okutup çalışmaya başla.</p>
+        <div class="akis-duzen">
+          <div class="akis-sol">
+            <ol class="akis-adimlar" role="list">
+              <li>
+                <h3>Alanını ve saatini seç <span>30 saniyede</span></h3>
+                <p>Klasik form ya da Odak Asistanı ile katını, masa tipini ve saat aralığını belirle.</p>
+              </li>
+              <li>
+                <h3>QR giriş kartın anında oluşsun <span>Otomatik atama</span></h3>
+                <p>Rezervasyonun onaylandığında masa kodun ve kişisel QR giriş kartın telefonunda hazır olur.</p>
+              </li>
+              <li>
+                <h3>Kapıda okut, ödemeyi girişte yap <span>Saatlik ücret yok</span></h3>
+                <p>Giriş paketini kapıda seçip öde; süre takibi yapmadan kesintisiz odaklan.</p>
+              </li>
+            </ol>
+            <a class="akis-eylem" href="rezervasyon.html">Rezervasyon Yap <span aria-hidden="true">→</span></a>
+          </div>
+          <figure class="gecis-karti" aria-label="Örnek Odak 10,5 dijital QR giriş kartı">
+            <div class="gecis-ust">
+              <span class="gecis-marka">Odak 10,5 · Giriş Kartı</span>
+              <span class="gecis-onay"><i aria-hidden="true"></i>Onaylı · QR Giriş</span>
+            </div>
+            <dl class="gecis-bilgi">
+              <div><dt>Alan</dt><dd>2. Kat · Sessiz Salon</dd></div>
+              <div><dt>Yer kodu</dt><dd><b class="gecis-kod">K2 · M14</b></dd></div>
+              <div><dt>Saat aralığı</dt><dd>20:00 – 00:00</dd></div>
+              <div><dt>Süre</dt><dd>4 saat</dd></div>
+            </dl>
+            <div class="gecis-ayrac" aria-hidden="true"></div>
+            <div class="gecis-qr">
+              <svg viewBox="-2 -2 29 29" width="80" height="80" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><rect x="-2" y="-2" width="29" height="29" rx="2" fill="#fff"/><path fill="#0f3d6e" d="M0 0h7v1h-7zM8 0h3v1h-3zM12 0h2v1h-2zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM11 1h2v1h-2zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h2v1h-2zM13 2h1v1h-1zM15 2h2v1h-2zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM15 3h1v1h-1zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h2v1h-2zM13 4h2v1h-2zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM12 5h2v1h-2zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM13 7h2v1h-2zM0 8h1v1h-1zM3 8h1v1h-1zM6 8h2v1h-2zM10 8h4v1h-4zM16 8h6v1h-6zM0 9h3v1h-3zM5 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM0 10h1v1h-1zM2 10h2v1h-2zM5 10h3v1h-3zM10 10h2v1h-2zM13 10h1v1h-1zM15 10h1v1h-1zM17 10h2v1h-2zM20 10h2v1h-2zM0 11h2v1h-2zM4 11h1v1h-1zM7 11h3v1h-3zM12 11h1v1h-1zM14 11h4v1h-4zM20 11h1v1h-1zM22 11h2v1h-2zM0 12h3v1h-3zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM13 12h5v1h-5zM21 12h1v1h-1zM23 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM8 13h4v1h-4zM14 13h1v1h-1zM17 13h1v1h-1zM21 13h4v1h-4zM4 14h5v1h-5zM10 14h2v1h-2zM14 14h1v1h-1zM20 14h2v1h-2zM23 14h1v1h-1zM2 15h2v1h-2zM5 15h1v1h-1zM7 15h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM0 16h2v1h-2zM4 16h3v1h-3zM8 16h3v1h-3zM12 16h2v1h-2zM16 16h7v1h-7zM24 16h1v1h-1zM9 17h1v1h-1zM12 17h5v1h-5zM20 17h3v1h-3zM0 18h7v1h-7zM9 18h2v1h-2zM12 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM23 18h2v1h-2zM0 19h1v1h-1zM6 19h1v1h-1zM13 19h4v1h-4zM20 19h4v1h-4zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM13 20h9v1h-9zM23 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h4v1h-4zM14 21h1v1h-1zM16 21h2v1h-2zM19 21h1v1h-1zM21 21h2v1h-2zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM8 22h2v1h-2zM11 22h1v1h-1zM13 22h3v1h-3zM18 22h2v1h-2zM22 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM11 23h2v1h-2zM14 23h1v1h-1zM23 23h1v1h-1zM0 24h7v1h-7zM11 24h1v1h-1zM16 24h3v1h-3zM20 24h3v1h-3z"/></svg>
+              <div class="gecis-qr-metin">
+                <strong class="gecis-no">ODK-2026-4819</strong>
+                <span>Ödeme girişte · Saatlik ücret yok</span>
+                <small>Kapıda okutulan dijital giriş kartı görünümü</small>
+              </div>
+            </div>
           </figure>
-          <ol class="ritim-akisi" role="list" aria-label="Odak'ta 7/24 bir gün">
-            <li>
-              <time class="ritim-saat" datetime="09:00">09:00</time>
-              <h3>Sabah Başlangıcı <span>Zemin Kat</span></h3>
-              <p>Taze filtre kahveyle güne başla; bahçede veya ortak masada gününü planla.</p>
-            </li>
-            <li>
-              <time class="ritim-saat" datetime="14:00">14:00</time>
-              <h3>Ortak Üretim <span>1. Kat</span></h3>
-              <p>Yalıtımlı cam odalarda ekip toplantısı yap ya da sınav deneme oturumuna katıl.</p>
-            </li>
-            <li>
-              <time class="ritim-saat" datetime="01:00">01:00</time>
-              <h3>Gece Derin Odak <span>2. Kat</span></h3>
-              <p>Şehir uyurken sessiz salonda kesintisiz çalış; dolabın ve masan 7/24 hazır.</p>
-            </li>
-          </ol>
         </div>
       </div>
     </section>
