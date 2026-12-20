@@ -1,16 +1,18 @@
 export const pricing = Object.freeze({
   passes: [
-    { label: 'Tek giriş + çay', amount: 150 },
-    { label: 'Tek giriş + filtre kahve', amount: 180 },
-    { label: 'Tek giriş + özel kahve', amount: 220 },
+    { label: 'Günlük geçiş (içecek hariç)', amount: 120 },
+    { label: 'Gece geçişi (23.00–07.00)', amount: 100 },
+    { label: 'Giriş + çay paketi', amount: 150 },
+    { label: 'Giriş + filtre kahve paketi', amount: 180 },
+    { label: 'Giriş + özel kahve paketi', amount: 220 },
   ],
   memberships: [
-    { label: 'Aylık üyelik', amount: 2750 },
-    { label: '3 aylık üyelik', amount: 7500 },
-    { label: '6 aylık üyelik', amount: 13500 },
-    { label: 'Yıllık üyelik', amount: 24000 },
+    { label: 'Haftalık paket (7 gün)', amount: 650 },
+    { label: 'Sınav dönemi paketi (15 gün)', amount: 1150 },
+    { label: 'Aylık standart üyelik (30 gün)', amount: 1950 },
+    { label: 'Kurucu üyelik depozitosu (iade edilebilir)', amount: 500 },
   ],
-  terms: 'Ücretler kişi başıdır. Rezervasyon süresi, kat ve gece-gündüz farkı fiyatı değiştirmez. Saatlik ücretlendirme yoktur. Ödeme girişte yapılır.',
+  terms: 'Ücretler kişi başıdır. Saatlik çalışma ücreti yoktur; giriş paketi veya üyelik seçilir, ödeme girişte yapılır.',
 });
 
 const amountFormat = new Intl.NumberFormat('tr-TR');

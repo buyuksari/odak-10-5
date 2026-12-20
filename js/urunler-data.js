@@ -37,7 +37,11 @@ export const urunler = [
     ],
     "not": "Ortak masalarda bireysel kullanım da mümkündür. Toplantı odasının kapasitesi ve uygunluğu rezervasyon sırasında doğrulanır.",
     "gorsel": "birinci-kat-grup.webp",
-    "alt": "Ortak masaların yer aldığı grup çalışma katı konsepti"
+    "alt": "Ortak masaların yer aldığı grup çalışma katı konsepti",
+    "ornekFiyatlar": [
+      { "label": "Yalıtımlı grup odası (1 saat)", "amount": 320 },
+      { "label": "Grup odası 5 saatlik paket", "amount": 1400 }
+    ]
   },
   {
     "id": "g03",
@@ -78,15 +82,14 @@ export const urunler = [
     "icerik": [
       "TYT ve AYT deneme kitapçıkları",
       "Optik form ve cevap anahtarı",
-      "Tekli deneme veya beşli çalışma paketi"
+      "Tekli deneme oturumu veya dörtlü çalışma paketi"
     ],
     "not": "Nihai paket içeriği henüz kesinleşmedi.",
     "gorsel": "deneme-paketleri.webp",
     "alt": "Çalışma masasında deneme kitapçığı ve optik form",
     "ornekFiyatlar": [
-      { "label": "Tek TYT denemesi", "amount": 70 },
-      { "label": "Tek AYT denemesi", "amount": 80 },
-      { "label": "5'li deneme paketi", "amount": 320 }
+      { "label": "Tekli YKS/KPSS deneme oturumu", "amount": 140 },
+      { "label": "4'lü deneme paketi", "amount": 480 }
     ]
   },
   {
@@ -96,7 +99,7 @@ export const urunler = [
     "kisa": "İkinci katta planlanan kişisel eşya dolapları.",
     "aciklama": "Çalışma sırasında kişisel eşyalarını yanında taşımak istemeyen ziyaretçiler için ikinci katta dolaplar planlanıyor.",
     "icerik": [
-      "Konum: İkinci kat",
+      "Konum: 2. Kat · 60 şifreli dolap",
       "Elektronik kilit konsepti",
       "Ziyaret boyunca veya düzenli kullanım için dolap seçeneği"
     ],
@@ -104,8 +107,7 @@ export const urunler = [
     "gorsel": "kisisel-dolaplar.webp",
     "alt": "İkinci kat için planlanan kişisel dolapların konsept görseli",
     "ornekFiyatlar": [
-      { "label": "Ziyaret süresince dolap", "amount": 40 },
-      { "label": "Aylık kişisel dolap", "amount": 450 }
+      { "label": "Aylık şifreli dolap (30 gün)", "amount": 350 }
     ]
   },
   {
@@ -122,11 +124,10 @@ export const urunler = [
     "gorsel": "sicak-icecekler.webp",
     "alt": "Masada sunulan sıcak kahve ve çay konsepti",
     "ornekFiyatlar": [
-      { "label": "Çay", "amount": 50 },
-      { "label": "Türk kahvesi", "amount": 90 },
-      { "label": "Filtre kahve", "amount": 120 },
-      { "label": "Americano", "amount": 130 },
-      { "label": "Latte", "amount": 160 }
+      { "label": "Büyük demleme çay", "amount": 45 },
+      { "label": "Filtre kahve", "amount": 90 },
+      { "label": "Americano", "amount": 100 },
+      { "label": "Latte / Cappuccino", "amount": 120 }
     ]
   },
   {
@@ -143,10 +144,7 @@ export const urunler = [
     "gorsel": "soguk-icecekler.webp",
     "alt": "Buzlu içeceklerle soğuk içecek seçkisi konsepti",
     "ornekFiyatlar": [
-      { "label": "Ev yapımı limonata", "amount": 120 },
-      { "label": "Buzlu Americano", "amount": 130 },
-      { "label": "Buzlu latte", "amount": 160 },
-      { "label": "Soğuk çay", "amount": 90 }
+      { "label": "Soğuk kahve", "amount": 135 }
     ]
   },
   {
@@ -163,10 +161,8 @@ export const urunler = [
     "gorsel": "atistirmaliklar.webp",
     "alt": "Masada sandviç ve fırın ürünlerinden oluşan temsili seçki",
     "ornekFiyatlar": [
-      { "label": "Kaşarlı tost", "amount": 130 },
-      { "label": "Sade kruvasan", "amount": 120 },
-      { "label": "Çikolatalı kurabiye", "amount": 90 },
-      { "label": "Brownie", "amount": 150 }
+      { "label": "Tost / Sandviç", "amount": 145 },
+      { "label": "Brownie / Kurabiye", "amount": 95 }
     ]
   }
 ];
