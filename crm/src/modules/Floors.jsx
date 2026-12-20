@@ -1,5 +1,5 @@
-import { Component, Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react';
-import { Coffee, Globe, Headphones, Lock, LockOpen, Plus, RefreshCw, Users } from 'lucide-react';
+import { Component, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowDown, Check, Coffee, Globe, Headphones, Lock, LockOpen, Plus, RefreshCw, Users, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -89,6 +89,130 @@ function floorSummary(floor, reservations, day) {
   const capacity = floor.resources.reduce((s, t) => s + resourceIds(floor.no, t).length, 0);
   const hours = rows.reduce((s, r) => s + (Date.parse(r.endsAt) - Date.parse(r.startsAt)) / HOUR, 0);
   return { rows, capacity, used: new Set(rows.map((r) => r.resourceId)).size, rate: (hours / (capacity * 24)) * 100 };
+}
+
+const webRefOf = (r) => (r.idempotencyKey?.startsWith('WEB-') ? r.idempotencyKey.slice(4) : null);
+const FEED_LIMITS = [5, 10];
+
+/** Canlı akış: onay bekleyen web talepleri, diğer web kayıtları, sonra en yeni CRM rezervasyonları. */
+function RecentReservationsFeed({ role, onNavigate, onShowAll }) {
+  const { Reservations, Customers } = useStore();
+  const canWrite = can(role, 'writeOperations');
+  const web = useWebSync(store);
+  const { run } = useAction(role);
+  const [limit, setLimit] = useState(5);
+  const [busy, setBusy] = useState(null);
+  const [message, setMessage] = useState('');
+  const names = new Map(Customers.map((c) => [c.customerId, c.fullName]));
+  const pending = (r) => Boolean(webRefOf(r) && web.pendingRefs.includes(webRefOf(r)));
+  const isWeb = (r) => r.reservationId.startsWith('RSV-W');
+  const tier = (r) => (pending(r) ? 0 : isWeb(r) ? 1 : 2);
+  const rows = Reservations.map((r, i) => ({ r, i }))
+    .sort((a, b) => (tier(a.r) - tier(b.r)) || (Date.parse(b.r.startsAt) - Date.parse(a.r.startsAt)) || (b.i - a.i))
+    .slice(0, limit).map((x) => x.r);
+
+  const decide = async (r, action) => {
+    const ref = webRefOf(r);
+    setBusy(r.reservationId);
+    setMessage('');
+    try {
+      if (action === 'cancel') run(transitionReservation, { reservationId: r.reservationId, status: 'cancelled' }, 'İptal edildi');
+      const res = await transitionWebReservation(ref, action);
+      setMessage(res.ok ? (action === 'confirm' ? 'Web rezervasyonu onaylandı' : 'Web rezervasyonu reddedildi') : 'Web sunucusuna ulaşılamadı; işlem iletilemedi.');
+      web.refresh();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="ok-card gap-2.5 py-3 print:hidden" aria-label="Son gelen rezervasyonlar">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="relative flex size-2" aria-hidden="true">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-yesil/60 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-2 rounded-full bg-yesil" />
+          </span>
+          <h2 className="text-sm!">Son Gelen Rezervasyonlar</h2>
+          {web.pendingRefs.length > 0 && (
+            <span className="whitespace-nowrap rounded-full border border-turuncu/50 bg-turuncu/12 px-2 text-xs font-bold leading-5 text-[#c24100] dark:text-turuncu">
+              {web.pendingRefs.length} onay bekliyor
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Gösterilecek kayıt sayısı">
+            {FEED_LIMITS.map((n) => (
+              <button key={n} type="button" aria-pressed={limit === n} onClick={() => setLimit(n)}
+                className="h-7 cursor-pointer rounded-md px-2.5 text-xs font-semibold text-muted-foreground aria-pressed:bg-card aria-pressed:font-bold aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-white/12">
+                Son {n}
+              </button>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" className={COMPACT} onClick={onShowAll}>
+            Tüm rezervasyonlar <ArrowDown className="size-3.5" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      {message && <p className="ok-note is-success" role="status">{message}</p>}
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full min-w-[640px] border-collapse text-xs">
+          <caption className="ok-sr-only">Son gelen rezervasyonlar</caption>
+          <thead>
+            <tr className="bg-foreground/[0.04] text-left text-muted-foreground">
+              <th scope="col" className="px-3 py-1.5 font-semibold">Müşteri</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Alan / Masa</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Zaman</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Durum / İşlem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const waiting = pending(r);
+              const locked = busy === r.reservationId;
+              return (
+                <tr key={r.reservationId} className={cn('border-t border-border', waiting && 'bg-turuncu/6')}>
+                  <td className="px-3 py-1.5">
+                    <span className="flex items-center gap-2 whitespace-nowrap">
+                      <CustomerAvatar id={r.customerId} name={names.get(r.customerId) ?? ''} />
+                      <CustomerLink customerId={r.customerId} role={role} onNavigate={onNavigate}>{names.get(r.customerId)}</CustomerLink>
+                      {isWeb(r) && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-yesil/40 bg-yesil/12 px-1.5 text-[10.5px] font-bold leading-4 text-(--odak-vurgu-yesil)">
+                          <Globe className="size-3" aria-hidden="true" />Canlı Web
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-1.5">{`${floorLabel(r.floor)} · ${r.resourceId}`}</td>
+                  <td className="whitespace-nowrap px-3 py-1.5 tabular-nums">{`${fmtDateTime(r.startsAt)}–${r.endsAt.slice(11, 16)}`}</td>
+                  <td className="px-3 py-1.5">
+                    {waiting ? (
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-turuncu/50 bg-turuncu/12 px-2 font-bold leading-5 text-[#c24100] dark:text-turuncu">
+                          <span className="size-1.5 rounded-full bg-turuncu" aria-hidden="true" />Yeni · Onay Bekliyor
+                        </span>
+                        {canWrite && (
+                          <>
+                            <Button size="sm" className={cn(COMPACT, ACCENT)} disabled={locked} onClick={() => decide(r, 'confirm')}>
+                              <Check className="size-3.5" aria-hidden="true" />Onayla
+                            </Button>
+                            <Button size="sm" variant="outline" className={COMPACT} disabled={locked} onClick={() => decide(r, 'cancel')}>
+                              <X className="size-3.5" aria-hidden="true" />Reddet
+                            </Button>
+                          </>
+                        )}
+                      </span>
+                    ) : <StatusBadge status={r.status} />}
+                  </td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && <tr><td colSpan={4} className="px-3 py-4 text-center text-muted-foreground">Henüz rezervasyon yok.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 function Building({ day, selected, onSelect, onPickResource }) {
@@ -750,6 +874,11 @@ export default function Floors({ role, onNavigate, animate }) {
   const [tab, setTab] = useState('reservations');
   const [request, setRequest] = useState(null);
   const web = useWebSync(store);
+  const listRef = useRef(null);
+  const showAll = () => {
+    setTab('reservations');
+    setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
   return (
     <div className="ok-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -777,6 +906,7 @@ export default function Floors({ role, onNavigate, animate }) {
           </label>
         </div>
       </div>
+      <RecentReservationsFeed role={role} onNavigate={onNavigate} onShowAll={showAll} />
       <Building day={day} selected={floor} onSelect={setFloor}
         onPickResource={can(role, 'writeOperations') ? (resource) => {
           setTab('reservations');
@@ -788,6 +918,7 @@ export default function Floors({ role, onNavigate, animate }) {
           });
         } : undefined} />
       <DensityChart day={day} floor={floor} animate={animate} />
+      <div ref={listRef} className="scroll-mt-4" />
       <Tabs label="Rezervasyon ve dolap" value={tab} onValueChange={setTab} tabs={[
         { id: 'reservations', label: 'Rezervasyonlar', content: <Reservations role={role} day={day} floor={floor} onFloor={setFloor} onNavigate={onNavigate} request={request} onRequestHandled={() => setRequest(null)} /> },
         { id: 'lockers', label: 'Şifreli Dolap Haritası', content: <Lockers role={role} onNavigate={onNavigate} /> },

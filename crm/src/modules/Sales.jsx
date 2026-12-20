@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, Coffee, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowRight, Coffee, Plus, Trash2 } from 'lucide-react';
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,7 @@ function Summary({ role }) {
   // Tek birleşik metrik şeridi: hücreler arası 1px ayırıcı (gap-px + bg-border), her kırılımda tutarlı.
   return (
     <dl className={cn('m-0 grid gap-px overflow-hidden rounded-2xl border border-border bg-border shadow-xs',
-      finance ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6' : 'grid-cols-3')}>
+      finance ? 'grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6' : 'grid-cols-3')}>
       {stats.map(([label, number, key]) => (
         <div key={label} className="grid min-w-0 content-between gap-1 bg-card px-4 py-3.5">
           <dt className="truncate text-xs font-medium text-muted-foreground" title={label}>{label}</dt>
@@ -90,6 +90,125 @@ function Summary({ role }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Oturum başındaki sipariş kümesi; ekranlar arası gezinmede sıfırlanmaz. */
+let sessionBaseline = null;
+const FEED_LIMITS = [5, 10];
+
+/** Canlı akış: bu oturumda kesilenler en üstte, ardından en yeni siparişler. */
+function RecentOrdersFeed({ role, onNavigate, onShowAll }) {
+  const data = useStore();
+  if (!sessionBaseline) sessionBaseline = new Set(data.Orders.map((o) => o.orderId));
+  const baseline = useRef(sessionBaseline);
+  const [limit, setLimit] = useState(5);
+  const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [message, setMessage] = useState('');
+  const names = useMemo(() => new Map(data.Customers.map((c) => [c.customerId, c.fullName])), [data.Customers]);
+  const productNames = useMemo(() => new Map(data.Products.map((p) => [p.id, p.name])), [data.Products]);
+  const itemsByOrder = useMemo(() => {
+    const map = new Map();
+    for (const item of data.OrderItems) {
+      if (!map.has(item.orderId)) map.set(item.orderId, []);
+      map.get(item.orderId).push(item);
+    }
+    return map;
+  }, [data.OrderItems]);
+  const deposits = useMemo(() => depositIdsOf(data.Products), [data.Products]);
+  const isNew = (o) => !baseline.current.has(o.orderId);
+  const newCount = data.Orders.filter(isNew).length;
+  const rows = data.Orders.map((o, i) => ({ o, i }))
+    .sort((a, b) => (Number(isNew(b.o)) - Number(isNew(a.o))) || (Date.parse(b.o.createdAt) - Date.parse(a.o.createdAt)) || (b.i - a.i))
+    .slice(0, limit).map((x) => x.o);
+  const nameOf = (o) => (o.customerId ? names.get(o.customerId) : 'Kayıtsız kafe satışı');
+  const productsOf = (o) => {
+    const lines = itemsByOrder.get(o.orderId) ?? [];
+    if (!lines.length) return '—';
+    const first = productNames.get(lines[0].productId) ?? lines[0].productId;
+    return lines.length > 1 ? `${first} +${lines.length - 1} ürün` : first;
+  };
+
+  return (
+    <section className="ok-card gap-2.5 py-3" aria-label="Son siparişler akışı">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="relative flex size-2" aria-hidden="true">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-yesil/60 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-2 rounded-full bg-yesil" />
+          </span>
+          <h2 className="text-sm!">Son Siparişler Akışı</h2>
+          {newCount > 0 && (
+            <span className="whitespace-nowrap rounded-full border border-yesil/40 bg-yesil/12 px-2 text-xs font-bold leading-5 text-(--odak-vurgu-yesil)">+{newCount} yeni</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-0.5 rounded-lg bg-foreground/6 p-0.5" role="group" aria-label="Gösterilecek kayıt sayısı">
+            {FEED_LIMITS.map((n) => (
+              <button key={n} type="button" aria-pressed={limit === n} onClick={() => setLimit(n)}
+                className="h-7 cursor-pointer rounded-md px-2.5 text-xs font-semibold text-muted-foreground aria-pressed:bg-card aria-pressed:font-bold aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-white/12">
+                Son {n}
+              </button>
+            ))}
+          </div>
+          {can(role, 'writeOperations') && (
+            <Button size="sm" className={cn('h-7 px-2 text-xs', ACCENT)} onClick={() => { setMessage(''); setCreating(true); }}>
+              <Plus className="size-3.5" aria-hidden="true" />Yeni sipariş
+            </Button>
+          )}
+          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={onShowAll}>
+            Tüm siparişler <ArrowDown className="size-3.5" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      {message && <p className="ok-note is-success" role="status">{message}</p>}
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full min-w-[760px] border-collapse text-xs">
+          <caption className="ok-sr-only">Son siparişler</caption>
+          <thead>
+            <tr className="bg-foreground/[0.04] text-left text-muted-foreground">
+              <th scope="col" className="px-3 py-1.5 font-semibold">Sipariş No</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Müşteri</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Ürünler</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Kanal</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-semibold">Tutar</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Durum</th>
+              <th scope="col" className="px-3 py-1.5 font-semibold">Zaman</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((o) => {
+              const fresh = isNew(o);
+              const { net } = calcOrderNet(o, itemsByOrder.get(o.orderId) ?? [], deposits);
+              return (
+                <tr key={o.orderId} className={cn('border-t border-border', fresh && 'bg-yesil/8')}>
+                  <td className="whitespace-nowrap px-3 py-1.5">
+                    <span className="flex items-center gap-1.5">
+                      <button type="button" className="ok-link" onClick={() => setSelected(o.orderId)}>{o.orderId}</button>
+                      {fresh && <span className="rounded-full bg-yesil px-1.5 text-[10.5px] font-bold leading-4 text-white">Yeni</span>}
+                    </span>
+                  </td>
+                  <td className="px-3 py-1.5"><CustomerCell customerId={o.customerId} name={nameOf(o)} role={role} onNavigate={onNavigate} /></td>
+                  <td className="whitespace-nowrap px-3 py-1.5">{productsOf(o)}</td>
+                  <td className="whitespace-nowrap px-3 py-1.5">{o.channel}</td>
+                  <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums">{formatTL(net)}</td>
+                  <td className="px-3 py-1.5"><StatusBadge status={o.status} /></td>
+                  <td className="whitespace-nowrap px-3 py-1.5 tabular-nums">{fmtDateTime(o.createdAt)}</td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-center text-muted-foreground">Henüz sipariş yok.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <Modal wide open={creating} title="Yeni sipariş" onClose={() => setCreating(false)}>
+        {creating && <OrderForm role={role} onCancel={() => setCreating(false)} onDone={(text) => { setCreating(false); setMessage(text); }} />}
+      </Modal>
+      <Modal wide open={Boolean(selected)} title={`Sipariş ${selected ?? ''}`} onClose={() => setSelected(null)}>
+        {selected && <OrderDetail key={selected} orderId={selected} role={role} onNavigate={onNavigate} />}
+      </Modal>
+    </section>
   );
 }
 
@@ -661,12 +780,20 @@ function Catalog({ role }) {
 }
 
 export default function Sales({ role, onNavigate, animate }) {
+  const [tab, setTab] = useState('daily');
+  const listRef = useRef(null);
+  const showAll = () => {
+    setTab('daily');
+    setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
   return (
     <div className="ok-stack">
       <p className="text-sm text-muted-foreground">Kafe, geçiş, özel alan ve abonelik satışları · {PANEL.label} özeti.</p>
       <Summary role={role} />
+      <RecentOrdersFeed role={role} onNavigate={onNavigate} onShowAll={showAll} />
       <Insights role={role} onNavigate={onNavigate} animate={animate} />
-      <Tabs label="Satış ve üyelik" tabs={[
+      <div ref={listRef} className="scroll-mt-4" />
+      <Tabs label="Satış ve üyelik" value={tab} onValueChange={setTab} tabs={[
         { id: 'daily', label: 'Günlük İşlemler & Siparişler', content: <Orders role={role} onNavigate={onNavigate} /> },
         { id: 'subs', label: 'Abonelikler ve Düzenli Gelir', content: <Subscriptions role={role} onNavigate={onNavigate} /> },
         { id: 'catalog', label: 'Ürün Kataloğu', content: <Catalog role={role} /> },
