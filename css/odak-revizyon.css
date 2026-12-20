@@ -3196,3 +3196,7 @@ html[data-theme="dark"] #rez-form :is(#rez-geri, #rez-aktar, #rez-db-yenile, #re
 #rez-form #rez-db-iptal:hover { background: rgb(179 38 30 / 9%); color: #9a1b14; }
 html[data-theme="dark"] #rez-form #rez-db-iptal { background: transparent; border-color: rgb(248 113 113 / 35%); color: #fca5a5; }
 html[data-theme="dark"] #rez-form #rez-db-iptal:hover { background: rgb(248 113 113 / 14%); color: #fecaca; }
+
+/* Asistan modunda klasik adımdan kalan kişi kuralı notu ve alan hatası gizlenir */
+#rez-form[data-chat="active"] #rez-kisi-bilgi,
+#rez-form[data-chat="active"] #alan-hata { display: none; }
