@@ -2187,3 +2187,224 @@ html[data-theme="dark"] body:has(.home-hero, .katalog-giris, .iletisim-giris) .s
   box-shadow: 0 6px 22px -6px rgb(238 84 6 / 55%);
 }
 html[data-theme="dark"] body:has(.home-hero, .katalog-giris, .iletisim-giris) .site-header:not(.is-scrolled) .rezervasyon-baglantisi:hover { background: #ff6a1f; }
+
+/* ---------- 11b · Rezervasyon: yöntem seçici + Odak Asistanı (AI Concierge + Canlı Bilet) ---------- */
+.rez-yontem {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 .75rem;
+  border: 1px solid var(--o-cizgi);
+  border-radius: 14px;
+  background: var(--o-yuzey-2);
+}
+.rez-yontem label,
+html[data-theme="dark"] .rez-yontem label:not(:has(:checked)) {
+  justify-content: center;
+  min-block-size: 46px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--renk-antrasit);
+  font-weight: 600;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.rez-yontem label:not(:has(:checked)):hover { background: color-mix(in srgb, var(--renk-lacivert) 7%, transparent); border-color: transparent; }
+.rez-yontem label:has(:checked) {
+  background: #fff;
+  border-color: var(--o-cizgi);
+  box-shadow: var(--o-golge-1);
+  color: #0f3d6e;
+}
+.rez-yontem input[type="radio"],
+.rez-yontem label:has(:checked) input[type="radio"] { accent-color: #ee5406; color: #ee5406; }
+html[data-theme="dark"] .rez-yontem label:not(:has(:checked)) { color: #cbd5e1; }
+html[data-theme="dark"] .rez-yontem label:not(:has(:checked)):hover { background: rgb(255 255 255 / 6%); }
+html[data-theme="dark"] .rez-yontem label:has(:checked) {
+  background: #182946;
+  border-color: rgb(255 255 255 / 16%);
+  color: #f4f7fb;
+  box-shadow: inset 3px 0 0 #ee5406;
+}
+
+/* Sohbet sahnesi */
+#rez-uygulama[data-chat="active"] > div:first-child { padding-block-end: clamp(14px, 2vw, 24px); }
+.odak-chat {
+  max-inline-size: none;
+  margin-block: 10px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.odak-chat[hidden] { display: none; }
+.odak-chat:not([hidden]) { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.odak-chat > * { min-inline-size: 0; }
+@media (min-width: 58rem) {
+  .odak-chat:not([hidden]) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(17.5rem, 1fr);
+    gap: 1.5rem 2rem;
+    align-items: start;
+  }
+  .odak-chat:not([hidden]) > :not(.odak-chat-draft) { grid-column: 1; }
+  .odak-chat:not([hidden]) > .odak-chat-draft {
+    grid-column: 2;
+    grid-row: 1 / span 10;
+    position: sticky;
+    top: calc(var(--ust-serit-yuksekligi) + 1rem);
+  }
+}
+
+.odak-chat-head { padding-block-end: .85rem; border-block-end: 1px solid var(--o-cizgi); align-items: flex-start; }
+#odak-chat-title {
+  font-family: var(--font-baslik);
+  font-size: clamp(1.35rem, 1.15rem + .6vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: -.015em;
+}
+#odak-chat-mode { display: inline-flex; align-items: center; gap: .45rem; margin: 4px 0 0; font-size: .8125rem; opacity: .82; }
+#odak-chat-mode::before { content: ""; flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: #1f5a48; }
+html[data-theme="dark"] #odak-chat-mode::before { background: #34b388; box-shadow: 0 0 0 3px rgb(52 179 136 / 18%); }
+#odak-chat-new {
+  min-block-size: 38px;
+  padding-inline: .95rem;
+  border: 1px solid var(--o-cizgi);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: .84rem;
+}
+#odak-chat-new:hover { border-color: var(--o-cizgi-guclu); background: var(--o-yuzey-2); }
+
+#odak-chat-log {
+  min-block-size: 13.5rem;
+  max-block-size: 22rem;
+  padding: 1rem;
+  border: 1px solid var(--o-cizgi);
+  border-radius: 16px;
+  background: #faf7f0;
+  box-shadow: none;
+}
+html[data-theme="dark"] #odak-chat-log { background: #091324; border-color: rgb(255 255 255 / 9%); }
+.odak-chat-line { padding: .75rem 1rem; font-size: .9375rem; line-height: 1.52; box-shadow: none; }
+.odak-chat-line strong {
+  margin-block-end: .25rem;
+  font-size: .72rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .68;
+}
+.odak-chat-line[data-speaker="assistant"] { background: #fff; border: 1px solid #e3d9c4; color: var(--renk-antrasit); }
+.odak-chat-line[data-speaker="visitor"] { background: #0f3d6e; border: 1px solid transparent; color: #faf7f0; }
+html[data-theme="dark"] .odak-chat-line[data-speaker="assistant"] { background: #122038; border-color: rgb(255 255 255 / 9%); color: #e2e8f0; }
+html[data-theme="dark"] .odak-chat-line[data-speaker="visitor"] { background: #1d3557; border-color: rgb(147 197 253 / 22%); color: #f4f7fb; }
+
+#odak-chat-options { display: flex; flex-wrap: wrap; gap: 8px; }
+#odak-chat-options button {
+  min-block-size: 36px;
+  padding: .4rem .9rem;
+  border: 1px solid var(--o-cizgi);
+  border-radius: 999px;
+  background: var(--o-yuzey);
+  font-size: .84rem;
+  font-weight: 500;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+#odak-chat-options button:hover { border-color: #ee5406; background: color-mix(in srgb, #ee5406 9%, var(--o-yuzey)); }
+html[data-theme="dark"] #odak-chat-options button { background: #0e1d33; color: #e2e8f0; border-color: rgb(255 255 255 / 12%); }
+html[data-theme="dark"] #odak-chat-options button:hover { background: #182946; color: #f4f7fb; }
+
+.odak-chat label[for="odak-chat-message"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.odak-chat-compose {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--o-cizgi-guclu);
+  border-radius: 16px;
+  background: var(--o-yuzey);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+html[data-theme="dark"] .odak-chat-compose { background: #0b1526; }
+.odak-chat-compose:focus-within { border-color: #0f3d6e; box-shadow: 0 0 0 3px rgb(15 61 110 / 16%); }
+html[data-theme="dark"] .odak-chat-compose:focus-within { border-color: #ee5406; box-shadow: 0 0 0 3px rgb(238 84 6 / 22%), 0 0 22px -6px rgb(238 84 6 / 35%); }
+#odak-chat-message {
+  flex: 1 1 auto;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  resize: none;
+  min-block-size: 46px;
+  max-block-size: 120px;
+  padding: 8px 4px;
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+#odak-chat-send {
+  flex: none;
+  min-block-size: 42px;
+  padding-inline: 1.2rem;
+  border: 0;
+  border-radius: 12px;
+  background: #0f3d6e;
+  color: #fff;
+  font-weight: 700;
+}
+html[data-theme="dark"] #odak-chat-send { background: #ee5406; color: #fff; box-shadow: 0 8px 20px -8px rgb(238 84 6 / 60%); }
+html[data-theme="dark"] .rez-yerlesim #odak-chat-send:hover { background: #ff6a1f; color: #fff; }
+#odak-chat-help { margin: 2px 0 0; font-size: .78rem; opacity: .65; }
+
+/* Canlı bilet */
+.odak-chat-draft {
+  padding: 1.35rem 1.35rem 1.25rem;
+  border: 1px solid var(--o-cizgi);
+  border-block-start: 3px solid #ee5406;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--o-golge-2);
+}
+html[data-theme="dark"] .odak-chat-draft { background: #122038; border-color: rgb(255 255 255 / 11%); border-block-start-color: #ee5406; }
+#odak-chat-draft-title {
+  margin: 0 0 .85rem;
+  padding-block-end: .75rem;
+  border-block-end: 1.5px dashed var(--o-cizgi-guclu);
+  font-family: var(--font-baslik);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.odak-chat-draft dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1rem; margin: 0; }
+.odak-chat-draft dl > div:first-child { grid-column: 1 / -1; }
+.odak-chat-draft dt { margin-block-end: 2px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; opacity: .66; }
+.odak-chat-draft dd { margin: 0; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#odak-chat-availability:not(:empty) {
+  margin: 1rem 0 0;
+  padding: .5rem .75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--renk-yesil) 14%, transparent);
+  color: var(--renk-yesil);
+  font-size: .82rem;
+  font-weight: 600;
+}
+html[data-theme="light"] #odak-chat-availability:not(:empty) { color: #1f5a48; }
+.odak-chat-actions { display: grid; gap: 8px; margin-block-start: 1rem; }
+#odak-chat-transfer { inline-size: 100%; min-block-size: 46px; border: 0; border-radius: 12px; background: #0f3d6e; color: #fff; font-weight: 700; }
+#odak-chat-transfer:hover { background: #1f5a48; color: #fff; }
+html[data-theme="dark"] #odak-chat-transfer { background: #ee5406; color: #fff; box-shadow: 0 8px 22px -8px rgb(238 84 6 / 60%); }
+html[data-theme="dark"] .rez-yerlesim #odak-chat-transfer:hover { background: #ff6a1f; color: #fff; }
+#odak-chat-edit { min-block-size: 42px; border-radius: 12px; background: transparent; border: 1px solid var(--o-cizgi-guclu); }
+html[data-theme="dark"] #odak-chat-edit { color: #e2e8f0; background: transparent; }
+.odak-chat-actions [hidden] { display: none; }
+.rez-yontem legend { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.rez-yontem { position: relative; }
