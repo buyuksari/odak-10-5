@@ -14,9 +14,9 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/footer.css?v=i09-ince">
   <link rel="stylesheet" href="css/hakkimizda.css">
-  <script src="js/script.js?v=20261217-tema2" defer></script>
+  <script src="js/script.js?v=20261220" defer></script>
   <link rel="stylesheet" href="css/gece-modu.css?v=2">
-  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261218">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261220">
 </head>
 <body id="sayfa-basi" tabindex="-1">
   <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
@@ -60,20 +60,38 @@
     <section class="icerik hak-katlar" aria-labelledby="hak-katlar-baslik">
       <h2 id="hak-katlar-baslik">Üç kat, üç çalışma ortamı</h2>
       <div class="hak-kat-izgara">
-        <article class="hak-kat">
-          <img src="assets/images/urunler/g01-zemin-kat.webp" alt="Ahşap masalar ve kahve servis alanıyla zemin kat konsepti" width="1024" height="768" loading="lazy" decoding="async">
-          <h3>Zemin kat</h3>
-          <p>Kahve molası vermek, sohbet etmek veya bilgisayarla daha rahat bir ortamda çalışmak için planlanan sosyal alan.</p>
+        <article class="hak-kat hak-kat--zk">
+          <figure class="hak-kat-gorsel">
+            <img src="assets/images/urunler/g01-zemin-kat.webp" alt="Ahşap masalar ve kahve servis alanıyla zemin kat konsepti" width="1024" height="768" loading="lazy" decoding="async">
+            <span class="kat-kodu" aria-hidden="true">ZK</span>
+          </figure>
+          <div class="hak-kat-govde">
+            <h3>Zemin Kat <em>Kafe &amp; Bahçe</em></h3>
+            <p>Kahve molası vermek, sohbet etmek veya bilgisayarla daha rahat bir ortamda çalışmak için planlanan sosyal alan.</p>
+            <a class="hak-kat-baglanti" href="rezervasyon.html" aria-label="Yerini ayırt: Zemin Kat">Yerini ayırt <span aria-hidden="true">→</span></a>
+          </div>
         </article>
-        <article class="hak-kat">
-          <img src="assets/images/urunler/g02-birinci-kat.webp" alt="Ortak masalarda grup çalışması yapan öğrencileri gösteren birinci kat konsepti" width="1024" height="768" loading="lazy" decoding="async">
-          <h3>Birinci kat</h3>
-          <p>Grup ödevleri, ekip toplantıları ve ortak projeler için birlikte çalışmaya ayrılan kat. Grup çalışma ve toplantı odalarında sunum provası için projeksiyon bulunur.</p>
+        <article class="hak-kat hak-kat--k1">
+          <figure class="hak-kat-gorsel">
+            <img src="assets/images/urunler/g02-birinci-kat.webp" alt="Ortak masalarda grup çalışması yapan öğrencileri gösteren birinci kat konsepti" width="1024" height="768" loading="lazy" decoding="async">
+            <span class="kat-kodu" aria-hidden="true">K1</span>
+          </figure>
+          <div class="hak-kat-govde">
+            <h3>1. Kat <em>Üretim &amp; Sınav</em></h3>
+            <p>Grup ödevleri, ekip toplantıları ve ortak projeler için birlikte çalışmaya ayrılan kat. Grup çalışma ve toplantı odalarında sunum provası için projeksiyon bulunur.</p>
+            <a class="hak-kat-baglanti" href="rezervasyon.html" aria-label="Yerini ayırt: 1. Kat">Yerini ayırt <span aria-hidden="true">→</span></a>
+          </div>
         </article>
-        <article class="hak-kat">
-          <img src="assets/images/urunler/g03-ikinci-kat.webp" alt="Ayrılmış çalışma masalarının bulunduğu sessiz ikinci kat konsepti" width="1024" height="768" loading="lazy" decoding="async">
-          <h3>İkinci kat</h3>
-          <p>Sınava hazırlanmak, okumak veya dikkatini dağıtmadan bireysel çalışmak isteyenler için planlanan sessiz alan.</p>
+        <article class="hak-kat hak-kat--k2">
+          <figure class="hak-kat-gorsel">
+            <img src="assets/images/urunler/g03-ikinci-kat.webp" alt="Ayrılmış çalışma masalarının bulunduğu sessiz ikinci kat konsepti" width="1024" height="768" loading="lazy" decoding="async">
+            <span class="kat-kodu" aria-hidden="true">K2</span>
+          </figure>
+          <div class="hak-kat-govde">
+            <h3>2. Kat <em>Derin Odak</em></h3>
+            <p>Sınava hazırlanmak, okumak veya dikkatini dağıtmadan bireysel çalışmak isteyenler için planlanan sessiz alan.</p>
+            <a class="hak-kat-baglanti" href="rezervasyon.html" aria-label="Yerini ayırt: 2. Kat">Yerini ayırt <span aria-hidden="true">→</span></a>
+          </div>
         </article>
       </div>
     </section>
@@ -101,12 +119,14 @@
       </div>
     </div>
 
-    <section class="icerik hak-kapanis" aria-labelledby="hak-kapanis">
-      <div>
-        <h2 id="hak-kapanis">Planlanan çalışma deneyimi</h2>
-        <p>Günün işine uygun katı seçmek, çalışma süreni önceden planlamak ve ihtiyaç duyduğunda mola vermek deneyimin temelini oluşturuyor. Odak 10,5 her gün 24 saat açık. Sitedeki rezervasyon akışı bir ders projesi simülasyonu.</p>
+    <section class="icerik hak-kapanis-bolum" aria-labelledby="hak-kapanis">
+      <div class="hak-kapanis">
+        <div class="hak-kapanis-metin">
+          <h2 id="hak-kapanis">Planlanan çalışma deneyimi</h2>
+          <p>Günün işine uygun katı seçmek, çalışma süreni önceden planlamak ve ihtiyaç duyduğunda mola vermek deneyimin temelini oluşturuyor. Odak 10,5 her gün 24 saat açık. Sitedeki rezervasyon akışı bir ders projesi simülasyonu.</p>
+        </div>
+        <a class="hak-cta" href="kesfet.html">Çalışma Alanlarını Keşfet <span aria-hidden="true">→</span></a>
       </div>
-      <a class="hak-cta" href="kesfet.html">Çalışma Alanlarını Keşfet <span aria-hidden="true">→</span></a>
     </section>
   </main>
 

@@ -14,12 +14,12 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/footer.css?v=i09-ince">
   <link rel="stylesheet" href="css/galeri.css">
-  <script src="js/script.js?v=20261217-tema2" defer></script>
-  <script src="js/gallery.js" defer></script>
+  <script src="js/script.js?v=20261220" defer></script>
+  <script src="js/gallery.js?v=20261220" defer></script>
   <link rel="stylesheet" href="css/mimari-maket.css">
   <script type="module" src="js/galeri-bina.js?v=bahce-3"></script>
   <link rel="stylesheet" href="css/gece-modu.css?v=2">
-  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261218">
+  <link rel="stylesheet" href="css/odak-revizyon.css?v=20261220">
 </head>
 <body id="sayfa-basi" tabindex="-1">
   <a class="atlama" href="#ana-icerik">Ana içeriğe geç</a>
@@ -91,6 +91,14 @@
       <div class="galeri-fotograflar-ust">
         <h2 id="galeri-fotograflar-baslik">Fotoğraf galerisi</h2>
         <button type="button" id="maket-reset" hidden>Tümünü göster</button>
+      </div>
+      <div class="galeri-filtre" role="group" aria-label="Fotoğrafları alana göre filtrele" hidden>
+        <button type="button" data-filtre="tumu" aria-pressed="true">Tümü</button>
+        <button type="button" data-filtre="genel" aria-pressed="false">Dış cephe</button>
+        <button type="button" data-filtre="zemin" aria-pressed="false">Zemin</button>
+        <button type="button" data-filtre="bir" aria-pressed="false">1. Kat</button>
+        <button type="button" data-filtre="iki" aria-pressed="false">2. Kat</button>
+        <button type="button" data-filtre="bahce" aria-pressed="false">Bahçe</button>
       </div>
     <div class="galeri-izgara">
       <figure class="galeri-kare" data-gallery-area="genel">

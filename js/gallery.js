@@ -56,3 +56,40 @@ dialog.addEventListener('keydown', (olay) => {
     kapat.focus();
   }
 });
+
+// Filtre çipleri: 3D maketin kat düğmeleriyle aynı yolu kullanır; fotoğrafların hidden durumu tek kaynaktır.
+const filtre = document.querySelector('.galeri-filtre');
+if (filtre) {
+  const kareler = [...document.querySelectorAll('.galeri-kare')];
+  const izgara = document.querySelector('.galeri-izgara');
+  const cipler = [...filtre.querySelectorAll('button')];
+  const katDugmeleri = [...document.querySelectorAll('.maket-controls [data-area]')];
+  const alanOf = (kare) => kare.dataset.galleryArea;
+
+  // Her bölümün ilk fotoğrafı "Tümü" görünümünde geniş (bento) kare olur.
+  const goruldu = new Set();
+  kareler.forEach((kare) => {
+    if (!goruldu.has(alanOf(kare))) { goruldu.add(alanOf(kare)); kare.classList.add('galeri-kare--oncu'); }
+  });
+
+  function durumuYansit() {
+    const gorunen = kareler.filter((kare) => !kare.hidden);
+    const alanlar = new Set(gorunen.map(alanOf));
+    const etkin = gorunen.length === kareler.length ? 'tumu' : alanlar.size === 1 ? [...alanlar][0] : 'tumu';
+    cipler.forEach((cip) => cip.setAttribute('aria-pressed', String(cip.dataset.filtre === etkin)));
+    izgara.dataset.filtre = etkin === 'tumu' ? 'tumu' : 'secili';
+  }
+
+  cipler.forEach((cip) => cip.addEventListener('click', () => {
+    const alan = cip.dataset.filtre;
+    const hedef = alan === 'tumu' ? 'genel' : alan;
+    const dugme = katDugmeleri.find((d) => d.dataset.area === hedef);
+    if (dugme) dugme.click(); // 3D maket ve kat paneli ile eşleşir; 'genel' hepsini gösterir.
+    if (alan === 'genel') kareler.forEach((kare) => { kare.hidden = alanOf(kare) !== 'genel'; });
+    durumuYansit();
+  }));
+
+  new MutationObserver(durumuYansit).observe(izgara, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  durumuYansit();
+  filtre.hidden = false;
+}
