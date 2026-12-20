@@ -20,7 +20,7 @@ const storageKey = 'odak-reservation-reference';
 const statuses = {
   held: 'Uygun yer bulundu ve geçici olarak ayrıldı.',
   pending: 'Yönetici onayı bekleniyor.',
-  confirmed: 'Test rezervasyonu onaylandı.',
+  confirmed: 'Rezervasyonun onaylandı.',
   cancelled: cancellationMessage,
   expired: 'Süre doldu. Yer artık sana ayrılmış değil.',
 };

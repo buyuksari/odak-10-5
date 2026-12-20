@@ -4,14 +4,27 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 const loopback = new Set(['127.0.0.1', 'localhost', '[::1]']);
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Netlify tek satırlı env kutusu PEM satır sonlarını boşluğa çevirebilir; geçerli PEM'e geri döndürür.
+export function normalizeCa(ca) {
+  if (!ca || !String(ca).trim()) return undefined;
+  const text = String(ca).replace(/\\n/g, '\n').replace(/\r\n?/g, '\n');
+  const blocks = text.replace(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/g, (_, label, body) => {
+    const trimmed = body.trim();
+    const lines = trimmed.includes('\n') ? trimmed.split('\n').map((l) => l.trim()).filter(Boolean)
+      : (trimmed.replace(/\s+/g, '').match(/.{1,64}/g) || []);
+    return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----`;
+  });
+  return blocks.trim() + '\n';
+}
+
 export function databasePool(value, mode, ca) {
   const url = new URL(value);
   if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.search ||
       (mode === 'local') !== loopback.has(url.hostname)) throw new Error('invalid_database_config');
   return new pg.Pool({
     connectionString: value,
-    ssl: mode === 'supabase' ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) } : false,
-    max: 4, connectionTimeoutMillis: 2000, statement_timeout: 4500, idleTimeoutMillis: 10000,
+    ssl: mode === 'supabase' ? { rejectUnauthorized: true, ca: normalizeCa(ca) } : false,
+    max: 4, connectionTimeoutMillis: 6000, statement_timeout: 4500, idleTimeoutMillis: 10000,
   }).on('error', () => {});
 }
 
