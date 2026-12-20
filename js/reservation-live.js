@@ -528,6 +528,11 @@ function initialize() {
   document.querySelector('.rez-giris p').textContent =
     'Çalışma alanını ve saat aralığını seç, yerini birkaç adımda ayırt.';
   byId('rez-mod-notu').textContent = 'Ön rezervasyon sistemi · Ödeme girişte yapılır, saatlik ücret yoktur. Seçtiğin alana göre en uygun masa otomatik atanır.';
+  const paketAdlari = { cay: 'Giriş + Çay (150 TL)', filtre: 'Giriş + Filtre Kahve (180 TL)', ozel: 'Giriş + Özel Kahve (220 TL)' };
+  const paketAnahtari = new URLSearchParams(location.search).get('paket');
+  if (Object.hasOwn(paketAdlari, paketAnahtari)) {
+    byId('rez-mod-notu').textContent = `Seçilen giriş paketi: ${paketAdlari[paketAnahtari]} · Ödeme girişte yapılır, saatlik ücret yoktur. Seçtiğin alana göre en uygun masa otomatik atanır.`;
+  }
   byId('rez-zaman-notu').textContent = 'Saatler cihazının yerel saatine göredir. 7/24 her saat aralığı için rezervasyon yapılabilir. Yer, geçici ayırma başarılı olduğunda tutulur.';
   byId('rez-iletisim-notu').textContent = 'Ad ve iletişim bilgini gir. Bilgilerin yalnızca rezervasyonunu yönetmek için kullanılır.';
   byId('rez-onizleme-notu').textContent = 'Alanı ve zamanı özette kontrol et. Talep gönderildiğinde yönetici onayı beklenir.';

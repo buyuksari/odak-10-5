@@ -21,6 +21,15 @@ let adim = 0;
 let yontem = 'klasik';
 let etkinKayit = null;
 
+const paketAdlari = { cay: 'Giriş + Çay (150 TL)', filtre: 'Giriş + Filtre Kahve (180 TL)', ozel: 'Giriş + Özel Kahve (220 TL)' };
+function paketNotunuUygula() {
+  const anahtar = new URLSearchParams(location.search).get('paket');
+  const paket = Object.hasOwn(paketAdlari, anahtar) ? paketAdlari[anahtar] : null;
+  const not = document.getElementById('rez-mod-notu');
+  if (paket && not) not.textContent = `Seçilen giriş paketi: ${paket} · Ödeme girişte yapılır, saatlik ücret yoktur. Seçtiğin alana göre en uygun masa otomatik atanır.`;
+}
+paketNotunuUygula();
+
 function takvimiSinirla() {
   const simdi = new Date();
   id('tarih').min = tarihDegeri(simdi);

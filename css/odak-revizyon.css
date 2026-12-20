@@ -1667,6 +1667,17 @@ html[data-theme="dark"] .giris-karti--oneri {
   background: linear-gradient(180deg, color-mix(in srgb, var(--h-vurgu-zk) 14%, transparent), transparent 52%), var(--h-yuzey);
 }
 .giris-karti--oneri::before { block-size: 5px; background: var(--h-vurgu-zk); }
+/* Tıklanabilir paket kartı: bağlantı stili sıfırlanır, bilet görünümü korunur. */
+a.giris-karti { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; cursor: pointer; }
+a.giris-karti .giris-aciklama { flex: 1 1 auto; }
+a.giris-karti .giris-not { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.giris-sec { margin-inline-start: auto; font-weight: 800; color: #0f3d6e; white-space: nowrap; }
+.giris-sec span { display: inline-block; }
+html[data-theme="dark"] .giris-sec { color: #f2a16a; }
+a.giris-karti:focus-visible { outline: 3px solid #ee5406; outline-offset: -3px; }
+a.giris-karti:is(:hover, :focus-visible) { border-color: var(--h-vurgu-zk); }
+a.giris-karti:is(:hover, :focus-visible) .giris-sec { color: #b8420a; }
+html[data-theme="dark"] a.giris-karti:is(:hover, :focus-visible) .giris-sec { color: #ffc08f; }
 .giris-rozet {
   position: absolute;
   /* Köşe etiketi: üst vurgu şeridinin altına yaslı, başlıkla aynı satıra binmez. Koyu bakır + beyaz ≈ 5,5:1. */
@@ -1698,6 +1709,15 @@ html[data-theme="dark"] .giris-rozet { background: #f2a16a; color: #08101d; }
   .giris-kartlari > li:hover .giris-karti::before { transform: scaleY(2); }
   .giris-kartlari > li:hover .giris-karti { border-color: var(--h-vurgu-zk); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .giris-kartlari > li { transition: filter var(--o-gecis) var(--o-egri), transform var(--o-gecis) var(--o-egri); }
+  .giris-sec, .giris-sec span { transition: color var(--o-gecis) var(--o-egri), transform var(--o-gecis) var(--o-egri); }
+  .giris-kartlari > li:is(:hover, :focus-within) { transform: translateY(-3px); }
+  .giris-kartlari > li:nth-child(2):is(:hover, :focus-within) { transform: translateY(calc(-.5rem - 3px)); }
+  .giris-kartlari > li:focus-within { filter: drop-shadow(0 20px 26px rgb(11 42 76 / 22%)) drop-shadow(0 1px 1px rgb(11 42 76 / 16%)); }
+  html[data-theme="dark"] .giris-kartlari > li:focus-within { filter: drop-shadow(0 22px 28px rgb(0 0 0 / 55%)); }
+  a.giris-karti:is(:hover, :focus-visible) .giris-sec span { transform: translateX(3px); }
+}
 .ucret .eylem { gap: .6rem; }
 
 /* ----- 14d. Hareket azaltma ----- */
@@ -1705,7 +1725,7 @@ html[data-theme="dark"] .giris-rozet { background: #f2a16a; color: #08101d; }
   .giris-kartlari > li, .ana-katlar-baglanti span, .eylem span {
     transition: none !important;
   }
-  .giris-kartlari > li:hover, .ana-katlar-baglanti:hover span, .eylem:hover span { transform: none !important; }
+  .giris-kartlari > li:is(:hover, :focus-within), .giris-sec span, .ana-katlar-baglanti:hover span, .eylem:hover span { transform: none !important; }
   body :is(.ana-katlar, .kesit, .ucret), body.odak-yeni-gorunum :is(.ana-katlar, .kesit, .ucret) { animation: none !important; }
 }
 
