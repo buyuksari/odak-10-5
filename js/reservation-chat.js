@@ -169,7 +169,7 @@ export function mountChat(template, approve) {
     .then((response) => response.json()).then((data) => {
       mode = ['mock', 'groq', 'gemini'].includes(data.mode) ? data.mode : 'off';
       at('mode').textContent = mode === 'mock' ? 'Yerel test · Taklit sağlayıcı' :
-        ['groq', 'gemini'].includes(mode) ? 'Yapay zekâ pilotu · Yalnız sentetik bilgi kullan' : 'Yapay zekâ bağlantısı kapalı';
+        ['groq', 'gemini'].includes(mode) ? 'Odak 10,5 Yapay Zekâ Asistanı · Kişisel bilgi paylaşma' : 'Yapay zekâ bağlantısı kapalı';
       input.disabled = sending.disabled = mode === 'off';
     }).catch(() => { at('mode').textContent = 'Asistana bağlanılamadı. Klasik form kullanılabilir.'; });
 

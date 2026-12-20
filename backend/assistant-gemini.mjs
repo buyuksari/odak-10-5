@@ -57,7 +57,10 @@ export function geminiProvider(key, fetcher = fetch) {
         if (seconds > 0) error.retryAfter = Math.min(86400, Math.ceil(seconds));
         throw error;
       }
-      if (!response.ok) throw new ApiError(503, 'assistant_unavailable');
+      if (!response.ok) {
+        console.error('gemini_http_error', { model, status: response.status, errorStatus: data?.error?.status || null, message: typeof data?.error?.message === 'string' ? data.error.message.slice(0, 240) : null });
+        throw new ApiError(503, 'assistant_unavailable');
+      }
       const usage = data?.usageMetadata;
       if (Number.isSafeInteger(usage?.promptTokenCount))
         onUsage?.(usage.promptTokenCount, usage.totalTokenCount);
