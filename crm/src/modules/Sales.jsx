@@ -34,6 +34,7 @@ const ACCENT = 'bg-(--odak-bakir) text-white hover:bg-(--odak-bakir)/90';
 const QUICK_SALES = [
   ['PRD-KAF-01', 'Filtre Kahve'],
   ['PRD-GIR-01', 'Günlük Giriş'],
+  ['PRD-GIR-08', 'Giriş + Filtre Kahve'],
   ['PRD-GIR-02', 'Gece Geçişi'],
   ['PRD-ALN-01', 'Grup Odası'],
   ['PRD-GIR-04', 'Aylık Üyelik'],

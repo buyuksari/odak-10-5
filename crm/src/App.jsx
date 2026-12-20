@@ -527,6 +527,15 @@ export default function App() {
     loginRemote(saved.email, account?.password).then(() => syncWebReservations(store));
   }, []);
 
+  // Oturum açıkken 30 sn'de bir, yalnız sekme görünürken sessiz web senkronu.
+  useEffect(() => {
+    if (!session) return undefined;
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') syncWebReservations(store);
+    }, 30_000);
+    return () => clearInterval(id);
+  }, [session]);
+
   const go = (id, nextFocus = null) => {
     setScreenId(id);
     setFocus(nextFocus);

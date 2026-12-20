@@ -604,13 +604,25 @@ export default function Customers({ role, readOnly, focus, animate }) {
   const filtered = customers.filter((c) => test(c, busy) && (!group || group.ids.has(c.customerId)) && (!channel || c.channel === channel)
     && (!stage || stages.get(c.customerId) === stage)
     && (lower(c.fullName).includes(q) || lower(c.customerId).includes(q)));
-  const rows = filtered.map((c) => maskCustomerForRole(c, role));
+  const rows = filtered
+    .map((c, i) => [c, i])
+    .sort(([a, ia], [b, ib]) => {
+      const wa = a.customerId.startsWith('CUS-W') ? 1 : 0;
+      const wb = b.customerId.startsWith('CUS-W') ? 1 : 0;
+      if (wa !== wb) return wb - wa;
+      return String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')) || ib - ia;
+    })
+    .map(([c]) => c)
+    .map((c) => maskCustomerForRole(c, role));
 
   const columns = [
     { key: 'fullName', label: 'Müşteri', sortable: true, sortValue: (r) => r.fullName, render: (r) => (
       <span className="flex items-center gap-2.5 whitespace-nowrap">
         <CustomerAvatar id={r.customerId} name={r.fullName} />
         <button type="button" className="ok-link" onClick={() => setSelected(r.customerId)}>{r.fullName}</button>
+        {r.customerId.startsWith('CUS-W') && (
+          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Canlı Web</span>
+        )}
       </span>
     ) },
     { key: 'customerId', label: 'ID', sortable: true },

@@ -6,6 +6,7 @@ import { SCHEMA, validateRecord } from '../domain/schema.js';
 import { runDataQuality } from '../domain/dataQuality.js';
 import { DEFAULT_SEED } from '../data/generator.js';
 import { resourceIds } from '../domain/constants.js';
+import { CATALOG } from '../domain/catalog.js';
 
 export const STORAGE_KEY = 'odak_crm_v1';
 const FORMAT = 'odak-crm-backup';
@@ -88,7 +89,12 @@ export function loadState(storage = defaultStorage()) {
   try {
     const text = storage?.getItem(STORAGE_KEY);
     const parsed = text ? parseStructure(text) : null;
-    return parsed?.ok ? parsed.data : null;
+    if (!parsed?.ok) return null;
+    // Eski tarayıcı kaydında eksik katalog ürünleri sona eklenir.
+    const existingIds = new Set(parsed.data.Products.map((p) => p.id));
+    const missing = CATALOG.filter((p) => !existingIds.has(p.id));
+    if (missing.length) parsed.data.Products = [...parsed.data.Products, ...missing.map((p) => ({ ...p }))];
+    return parsed.data;
   } catch {
     return null;
   }
