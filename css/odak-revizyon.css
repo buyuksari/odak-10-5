@@ -1094,16 +1094,118 @@ html[data-theme="dark"] .odak-chat-line[data-speaker="visitor"] { color: #08101d
   .rez-ozet { position: sticky; top: calc(var(--ust-serit-yuksekligi) + 1rem); }
 }
 
-/* QR giriş kartları */
-#rez-entry-list article {
+/* QR giriş kartları: dijital biniş kartı */
+#rez-entry-list .giris-bilet {
+  --bilet-centik: 14px;
   position: relative;
-  padding: 1.25rem 1.35rem;
-  border: 1px solid var(--o-cizgi-guclu);
-  border-radius: var(--o-kose-l);
-  background: var(--o-yuzey);
-  box-shadow: var(--o-golge-2), inset 0 4px 0 var(--renk-turuncu);
+  display: grid;
+  gap: 0;
+  padding: 0 0 1.35rem;
+  border: 1px solid var(--o-cizgi);
+  border-radius: 20px;
+  background: #fff;
+  color: #0f3d6e;
+  box-shadow: 0 18px 40px -22px rgb(11 31 58 / 45%);
+  overflow: hidden;
+  max-inline-size: 100%;
 }
-#rez-entry-list img { padding: 10px; border-radius: var(--o-kose-s); background: #fff; box-shadow: inset 0 0 0 1px var(--o-cizgi); }
+#rez-entry-list .giris-bilet > * { min-inline-size: 0; }
+.giris-bilet-ust {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem;
+  padding: 1rem 1.35rem .95rem;
+  background: linear-gradient(135deg, #0e294b, #143663);
+  border-block-start: 5px solid transparent;
+  border-image: linear-gradient(90deg, #ee5406, #34b388) 1;
+  color: #faf7f0;
+}
+.giris-bilet-marka { font-family: var(--font-display, "Fraunces", Georgia, serif); font-size: 1.05rem; font-weight: 600; letter-spacing: .01em; }
+.giris-bilet-rozet {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .3rem .8rem; border: 1px solid #34b388; border-radius: 999px;
+  background: rgb(52 179 136 / 18%); color: #a7f3d0;
+  font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.giris-bilet-rozet::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: #34b388; }
+#rez-entry-list .giris-bilet h3 {
+  margin: 0; padding: 1.15rem 1.35rem .2rem;
+  font-family: var(--font-display, "Fraunces", Georgia, serif); font-size: 1.55rem; font-weight: 600; color: #0f3d6e;
+  overflow-wrap: anywhere;
+}
+.giris-bilet-bilgi {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem;
+  margin: 0; padding: .9rem 1.35rem 1.25rem;
+}
+.giris-bilet-bilgi > div { display: grid; gap: .2rem; min-inline-size: 0; align-content: start; }
+.giris-bilet-bilgi dt { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+.giris-bilet-bilgi dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: #0f3d6e; overflow-wrap: anywhere; }
+.giris-bilet-bilgi .giris-bilet-kod {
+  justify-self: start; padding: .1rem .85rem; border: 1.5px solid #ee5406; border-radius: 999px;
+  background: #fff1e6; font-size: 1.2rem; font-weight: 800;
+}
+.giris-bilet-ayrac {
+  position: relative; block-size: 0; margin-inline: 1.1rem;
+  border-block-start: 2px dashed #d8ceba;
+}
+.giris-bilet-ayrac::before, .giris-bilet-ayrac::after {
+  content: ""; position: absolute; inset-block-start: calc(var(--bilet-centik) * -1 - 1px);
+  inline-size: calc(var(--bilet-centik) * 2); block-size: calc(var(--bilet-centik) * 2); border-radius: 50%;
+  background: var(--o-sayfa, #faf7f0); border: 1px solid var(--o-cizgi);
+}
+.giris-bilet-ayrac::before { inset-inline-start: calc(-1.1rem - var(--bilet-centik)); }
+.giris-bilet-ayrac::after { inset-inline-end: calc(-1.1rem - var(--bilet-centik)); }
+.giris-bilet-alt {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center;
+  padding: 1.5rem 1.35rem 0;
+}
+#rez-entry-list .giris-bilet img {
+  display: block; inline-size: 180px; max-inline-size: 100%; block-size: auto; margin: 0; padding: 10px;
+  border: 1.5px solid #e3d9c4; border-radius: 18px; background: #fff !important; box-shadow: 0 8px 22px -14px rgb(11 31 58 / 45%);
+  image-rendering: pixelated;
+}
+.giris-bilet-yan { display: grid; gap: .75rem; min-inline-size: 0; }
+.giris-bilet-manuel {
+  display: grid; gap: .2rem; padding: .65rem .85rem; border: 1px solid #e3d9c4; border-radius: 12px; background: #faf7f0;
+}
+.giris-bilet-manuel span { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+.giris-bilet-manuel code { font-family: ui-monospace, "Courier New", monospace; font-size: 1.05rem; font-weight: 700; color: #0f3d6e; overflow-wrap: anywhere; }
+.giris-bilet-eylem { display: flex; flex-wrap: wrap; gap: .6rem; }
+.giris-bilet-eylem button {
+  min-block-size: 44px; padding: .6rem 1.1rem; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer;
+}
+.giris-bilet-indir { border: 0; background: #0e294b; color: #faf7f0; }
+.giris-bilet-indir:hover { background: #143663; }
+.giris-bilet-kopyala { border: 1.5px solid #0e294b; background: transparent; color: #0e294b; }
+.giris-bilet-kopyala:hover { background: rgb(14 41 75 / 8%); }
+.giris-bilet-eylem button:focus-visible { outline: 3px solid #ee5406; outline-offset: 2px; }
+.giris-bilet-yan p[role="status"] { margin: 0; min-block-size: 1.2em; font-size: .88rem; color: #1f5a48; }
+@media (max-width: 40rem) {
+  .giris-bilet-alt { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .giris-bilet-yan { inline-size: 100%; }
+  .giris-bilet-eylem button { flex: 1 1 100%; }
+  #rez-entry-list .giris-bilet h3 { font-size: 1.35rem; }
+}
+@media (max-width: 24rem) { .giris-bilet-bilgi { grid-template-columns: minmax(0, 1fr); } }
+
+html[data-theme="dark"] #rez-entry-list .giris-bilet {
+  background: #10203a; border-color: rgb(255 255 255 / 12%); color: #e8edf5;
+  box-shadow: 0 20px 44px -22px rgb(0 0 0 / 80%);
+}
+html[data-theme="dark"] .giris-bilet-ust { background: #0b1526; }
+html[data-theme="dark"] #rez-entry-list .giris-bilet h3,
+html[data-theme="dark"] .giris-bilet-bilgi dd { color: #f3f6fb; }
+html[data-theme="dark"] .giris-bilet-bilgi dt,
+html[data-theme="dark"] .giris-bilet-manuel span { color: #9fb0c8; }
+html[data-theme="dark"] .giris-bilet-bilgi .giris-bilet-kod { background: rgb(238 84 6 / 16%); color: #ffd9c2; }
+html[data-theme="dark"] .giris-bilet-ayrac { border-block-start-color: rgb(255 255 255 / 22%); }
+html[data-theme="dark"] .giris-bilet-ayrac::before, html[data-theme="dark"] .giris-bilet-ayrac::after { background: var(--o-sayfa, #070f1d); border-color: rgb(255 255 255 / 12%); }
+html[data-theme="dark"] #rez-entry-list .giris-bilet img { background: #fff !important; border-color: #fff; }
+html[data-theme="dark"] .giris-bilet-manuel { background: #0b1526; border-color: rgb(255 255 255 / 14%); }
+html[data-theme="dark"] .giris-bilet-manuel code { color: #f3f6fb; }
+html[data-theme="dark"] .giris-bilet-indir { background: #ee5406; color: #fff; }
+html[data-theme="dark"] .giris-bilet-indir:hover { background: #ff6a1f; }
+html[data-theme="dark"] .giris-bilet-kopyala { border-color: rgb(255 255 255 / 40%); color: #f3f6fb; }
+html[data-theme="dark"] .giris-bilet-kopyala:hover { background: rgb(255 255 255 / 10%); }
+html[data-theme="dark"] .giris-bilet-yan p[role="status"] { color: #a7f3d0; }
 
 /* ---------- 12. İletişim ---------- */
 #ana-icerik .iletisim-giris {
