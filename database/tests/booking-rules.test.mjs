@@ -31,7 +31,7 @@ test('Güncel rezervasyon kuralları: PostgreSQL, HTTP ve Chrome', async (t) => 
   });
   const inventory = (await owner.query('select a.code,count(*)::int as n,min(p.capacity) as low,max(p.capacity) as high from odak.areas a join odak.places p on p.area_id=a.id where p.active group by a.code')).rows;
   assert.deepEqual(Object.fromEntries(inventory.map(({code,n,low,high})=>[code,[n,low,high]])),
-    { bahce:[1,15,15],zemin:[1,30,30],toplanti:[3,6,6],bir:[5,6,6],iki:[55,1,1] });
+    { bahce:[1,15,15],zemin:[1,30,30],toplanti:[4,6,6],bir:[5,6,6],iki:[40,1,1] });
   browser = await chromium.launch({ executablePath: process.env.ODAK_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
   const context = await browser.newContext();
   const date = new Date(Date.now()+3*86400000).toISOString().slice(0,10);
@@ -80,7 +80,7 @@ test('Güncel rezervasyon kuralları: PostgreSQL, HTTP ve Chrome', async (t) => 
   assert.equal(race.find((item)=>item.status==='rejected').reason.message,'person_day_conflict');
 
   const quietDay = new Date(Date.now()+5*86400000).toISOString().slice(0,10);
-  for (let n=1;n<=55;n++) {
+  for (let n=1;n<=40;n++) {
     assert.equal((await dbHold(randomUUID(),'iki',quietDay)).place_code,'S-'+String(n).padStart(2,'0'));
   }
   await assert.rejects(dbHold(randomUUID(),'iki',quietDay),{message:'no_available_place'});

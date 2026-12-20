@@ -32,7 +32,7 @@ export const urunler = [
     "aciklama": "Birinci kat, birlikte öğrenmek, grup ödevi hazırlamak ve proje üzerinde çalışmak isteyenler için düşünülüyor.",
     "icerik": [
       "Beş adet altı kişilik ortak masa",
-      "Üç bağımsız toplantı odası",
+      "Dört bağımsız toplantı odası",
       "Projeksiyonlu grup çalışma ve toplantı odaları"
     ],
     "not": "Ortak masalarda bireysel kullanım da mümkündür. Toplantı odasının kapasitesi ve uygunluğu rezervasyon sırasında doğrulanır.",
@@ -52,7 +52,7 @@ export const urunler = [
     "kisa": "Bireysel odaklanma için bölmeli çalışma masaları.",
     "aciklama": "İkinci kat, tek başına çalışmak veya sınava hazırlanmak isteyenler için sessiz bir alan olarak planlanıyor.",
     "icerik": [
-      "55 tek kişilik bölmeli çalışma masası",
+      "40 tek kişilik bölmeli çalışma masası",
       "Sınav hazırlığı, okuma ve bireysel odaklanma alanı"
     ],
     "not": "Sessiz kat yalnızca bireysel kullanıma ayrılır. Bir rezervasyon en fazla dört saat olabilir.",
@@ -64,7 +64,7 @@ export const urunler = [
     "kategori": "destek",
     "ad": "Giriş Paketleri",
     "kisa": "Tek giriş paketleri ve üyelik seçenekleri.",
-    "aciklama": "Tek giriş paketlerini ve aylık, dönemlik veya yıllık üyelikleri karşılaştır.",
+    "aciklama": "Tek giriş paketlerini ve haftalık, 15 günlük veya aylık üyelikleri karşılaştır.",
     "icerik": [
       "Çalışma alanına erişim seçenekleri"
     ],
@@ -84,7 +84,7 @@ export const urunler = [
       "Optik form ve cevap anahtarı",
       "Tekli deneme oturumu veya dörtlü çalışma paketi"
     ],
-    "not": "Nihai paket içeriği henüz kesinleşmedi.",
+    "not": "Deneme takvimi ve kitapçık bilgisi resepsiyonda paylaşılır.",
     "gorsel": "deneme-paketleri.webp",
     "alt": "Çalışma masasında deneme kitapçığı ve optik form",
     "ornekFiyatlar": [
@@ -103,7 +103,7 @@ export const urunler = [
       "Elektronik kilit konsepti",
       "Ziyaret boyunca veya düzenli kullanım için dolap seçeneği"
     ],
-    "not": "Dolapların kullanım koşulları ve kilit sistemi henüz kesinleşmedi.",
+    "not": "Şifreli dolaplar 30 günlük üyelikle resepsiyondan tanımlanır.",
     "gorsel": "kisisel-dolaplar.webp",
     "alt": "İkinci kat için planlanan kişisel dolapların konsept görseli",
     "ornekFiyatlar": [
@@ -120,7 +120,7 @@ export const urunler = [
       "Çay, filtre kahve ve espresso bazlı kahveler",
       "Giriş paketine dahil içecek dışında ek sipariş seçenekleri"
     ],
-    "not": "Menü, içerik ve alerjen bilgileri henüz kesinleşmedi.",
+    "not": "Güncel menü ve alerjen bilgisi kafede paylaşılır.",
     "gorsel": "sicak-icecekler.webp",
     "alt": "Masada sunulan sıcak kahve ve çay konsepti",
     "ornekFiyatlar": [
@@ -140,7 +140,7 @@ export const urunler = [
       "Buzlu kahve konsepti",
       "Limonata konsepti"
     ],
-    "not": "Menü, içerik ve alerjen bilgileri henüz kesinleşmedi.",
+    "not": "Güncel menü ve alerjen bilgisi kafede paylaşılır.",
     "gorsel": "soguk-icecekler.webp",
     "alt": "Buzlu içeceklerle soğuk içecek seçkisi konsepti",
     "ornekFiyatlar": [
@@ -157,7 +157,7 @@ export const urunler = [
       "Sandviç ve kruvasan konsepti",
       "Kurabiye ve brownie konsepti"
     ],
-    "not": "Menü, içerik ve alerjen bilgileri henüz kesinleşmedi.",
+    "not": "Güncel menü ve alerjen bilgisi kafede paylaşılır.",
     "gorsel": "atistirmaliklar.webp",
     "alt": "Masada sandviç ve fırın ürünlerinden oluşan temsili seçki",
     "ornekFiyatlar": [

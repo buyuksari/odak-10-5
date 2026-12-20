@@ -1,7 +1,7 @@
 import { pricing, formatPrice } from '../js/business-pricing.js';
 
 export const business = Object.freeze({
-  status: 'Odak 10,5, Bandırma, Balıkesir için bir ders projesi ve kafe konseptidir.',
+  status: 'Odak 10,5, Bandırma, Balıkesir için 7/24 açık çalışma ve kütüphane kafe konseptidir.',
   hours: 'Haftanın 7 günü, 24 saat açık. Gece ve gece yarısını aşan rezervasyonlar desteklenir. Tek rezervasyon en fazla dört saattir.',
   pricing: {
     passes: pricing.passes.map(({ label, amount }) => label + ' ' + formatPrice(amount)),
@@ -25,6 +25,6 @@ export const areaDescriptions = Object.freeze({
   bahce: '15 kişilik ortak açık alan',
   zemin: '30 kişilik ortak iç mekân; kahve ve rahat çalışma',
   bir: 'Beş ortak masa, her biri altı kişilik; bireysel kullanım mümkün',
-  toplanti: 'Üç projeksiyonlu özel toplantı odası; oda kapasitesi güncel envanterden gelir',
-  iki: '55 tek kişilik masa; sessiz, bireysel çalışma',
+  toplanti: 'Dört projeksiyonlu özel toplantı odası; oda kapasitesi güncel envanterden gelir',
+  iki: '40 tek kişilik masa; sessiz, bireysel çalışma',
 });

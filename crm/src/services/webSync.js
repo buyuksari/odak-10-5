@@ -15,7 +15,7 @@ const range = (prefix, from, to) => Array.from({ length: to - from + 1 }, (_, i)
 const AREAS = {
   bahce: { floor: 1, resourceType: 'masa', pool: () => range('ZK-M', 9, 12), pick: (pool, n) => pool[(n - 1) % pool.length] },
   zemin: { floor: 1, resourceType: 'masa', pool: () => range('ZK-M', 1, 8), pick: (pool, n) => pool[(n - 1) % pool.length] },
-  toplanti: { floor: 2, resourceType: 'grup_odasi', pool: () => range('K1-O', 1, 4), pick: (pool, n) => pool[Math.min(n, 3) - 1] },
+  toplanti: { floor: 2, resourceType: 'grup_odasi', pool: () => range('K1-O', 1, 4), pick: (pool, n) => pool[Math.min(n, 4) - 1] },
   bir: { floor: 2, resourceType: 'deneme', pool: () => resourceIds(2, 'deneme'), pick: (pool, n) => pool[(n - 1) % pool.length] },
   iki: { floor: 3, resourceType: 'masa', pool: () => resourceIds(3, 'masa'), pick: (pool, n) => pool[(n - 1) % pool.length] },
 };
