@@ -2034,6 +2034,7 @@ html[data-theme="dark"] .site-footer { border-block-start: 1px solid rgb(255 255
   --o-cam-kenar: rgb(15 61 110 / 12%);
   --o-cam-golge: 0 10px 30px -14px rgb(15 61 110 / 30%), 0 2px 6px rgb(15 61 110 / 6%);
   position: sticky;
+  z-index: 60;
   inset-block-start: 12px;
   margin-block-start: 12px;
   background: none;
@@ -2093,7 +2094,7 @@ html[data-theme="dark"] .site-header .marka img {
     border-radius: 18px;
   }
   .site-header .marka img { block-size: 2.5rem; }
-  .mobil-gezinme { inset-inline: 0; inset-block-start: calc(100% + 8px); }
+  .mobil-gezinme { position: absolute; z-index: 70; inset-inline: 0; inset-block-start: calc(100% + 8px); }
   html { scroll-padding-top: 6rem; }
   .site-header { --o-cam-zemin: rgb(250 247 238 / 95%); }
   html[data-theme="dark"] .site-header { --o-cam-zemin: rgb(11 21 38 / 94%); }
