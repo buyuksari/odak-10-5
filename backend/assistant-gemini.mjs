@@ -1,6 +1,6 @@
 import { ApiError } from './api.mjs';
 
-const model = process.env.ODAK_GEMINI_MODEL || 'gemini-2.5-flash';
+const model = process.env.ODAK_GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 function prepare({ messages, tools, tool_choice }) {
   const contents = [];
