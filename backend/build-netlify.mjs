@@ -9,7 +9,7 @@ const files = [
   ...pages.map((page) => page + '.html'),
   'admin/index.html', 'admin/panel.css', 'admin/panel-revizyon.css', 'admin/panel.js',
   'admin/qr-decoder.js', 'admin/qr-decoder-LICENSE.txt',
-  'assets/video/odak-hero.mp4', 'assets/video/odak-tanitim.mp4',
+  'assets/video/odak-hero.mp4', 'assets/video/odak-tanitim.mp4', 'robots.txt', 'sitemap.xml', '404.html',
   ...['favicon.png', 'logo-header.webp', 'logo.png', 'hikaye.webp',
     'odak-hero-desktop.webp', 'odak-hero-mobile.webp', 'odak-mimari-doku.webp'].map((name) => 'assets/images/' + name),
   ...['fraunces.ttf', 'fraunces-italic.ttf', 'manrope.ttf',
