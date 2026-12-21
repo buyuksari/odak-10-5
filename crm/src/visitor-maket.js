@@ -6,16 +6,21 @@
  * `vite.visitor.config.js` bunu tek dosyalık `js/galeri-crm-maket.js` olarak derler.
  */
 import {
-  ACESFilmicToneMapping, Box3, DirectionalLight, HemisphereLight, MathUtils, OrthographicCamera,
-  PCFShadowMap, PointLight, Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, Box3, BoxGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, MathUtils,
+  Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, PointLight, Quaternion,
+  Raycaster, SRGBColorSpace, Scene, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { buildFloor, createShapes } from './components/building3d/floors.js';
+import { signTexture } from './components/building3d/textures.js';
 
+/** Katlar ayrıkken (tek kat seçili) aralık. */
 const GAP = 9.6;
+/** Bina kapalıyken (bütün bina) kat aralığı: duvar yüksekliği 3,2 + döşeme. */
+const STACK = 3.72;
 const CLICK_SLOP = 5;
 const DEG = Math.PI / 180;
 const VIEWS = {
-  all: { azimuth: 34 * DEG, elevation: 27 * DEG },
+  all: { azimuth: 34 * DEG, elevation: 29 * DEG },
   one: { azimuth: 38 * DEG, elevation: 40 * DEG },
   garden: { azimuth: 24 * DEG, elevation: 32 * DEG },
 };
@@ -32,6 +37,92 @@ const AREAS = {
   iki: { mode: 3, focus: null },
 };
 const viewFor = ({ mode, focus }) => (focus === 'garden' ? VIEWS.garden : mode === 'all' ? VIEWS.all : VIEWS.one);
+
+/**
+ * Binanın dış kabuğu: her katın dört yüzünde cam cephe + siyah doğrama, üstte taş kenarlı çatı ve tabelalar.
+ * Yalnız "bütün bina" görünümünde görünür; bir kat seçilince solar ve çatı yukarı kalkar.
+ * Ölçüler CRM kat plakasına (x, z ∈ [-8, 8], duvar 3,2) göre kurulmuştur. Zemin katın ön yüzü bahçeye açıktır:
+ * orada yalnız üst cam şeridi (üstlük) vardır.
+ */
+function buildShell(no, unitBox, onUpdate) {
+  const group = new Group();
+  const materials = [];
+  const textures = [];
+  const signs = [];
+  const track = (material) => {
+    material.userData.baseOpacity = material.opacity;
+    material.userData.baseTransparent = material.transparent;
+    materials.push(material);
+    return material;
+  };
+  const glass = track(new MeshStandardMaterial({
+    color: '#bcd9e8', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false,
+  }));
+  const black = track(new MeshStandardMaterial({ color: '#1f2226', roughness: 0.6 }));
+  const matrices = [];
+  const place = (x, y, z, w, h, d) => matrices.push(
+    new Matrix4().compose(new Vector3(x, y + h / 2, z), new Quaternion(), new Vector3(w, h, d)),
+  );
+  const solid = (target, material, x, y, z, w, h, d) => {
+    const mesh = new Mesh(unitBox, material);
+    mesh.position.set(x, y + h / 2, z);
+    mesh.scale.set(w, h, d);
+    target.add(mesh);
+    return mesh;
+  };
+
+  const LENGTH = 16.8;
+  const OFFSET = 8.32;
+  const WALL = 3.2;
+  [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([nx, nz]) => {
+    const alongX = nz !== 0;
+    const cx = nx * OFFSET;
+    const cz = nz * OFFSET;
+    const open = no === 1 && nz === 1;
+    const yMin = open ? 1.75 : 0;
+    const mesh = solid(group, glass, cx, yMin, cz, alongX ? LENGTH : 0.05, WALL - yMin, alongX ? 0.05 : LENGTH);
+    mesh.renderOrder = 2;
+    for (let i = 0; i <= 16; i += 1) {
+      const t = -LENGTH / 2 + (i * LENGTH) / 16;
+      place(alongX ? t : cx, yMin, alongX ? cz : t, 0.1, WALL - yMin, 0.1);
+    }
+    [0.05, 2.1, 3.05].filter((y) => y >= yMin).concat(open ? [yMin - 0.1] : [])
+      .forEach((y) => place(cx, y, cz, alongX ? LENGTH : 0.09, 0.09, alongX ? 0.09 : LENGTH));
+    // Döşeme kenarını saran siyah kuşak.
+    place(cx, -0.52, cz, alongX ? LENGTH + 0.4 : 0.2, 0.52, alongX ? 0.2 : LENGTH + 0.4);
+  });
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => place(sx * OFFSET, -0.52, sz * OFFSET, 0.22, WALL + 0.52, 0.22));
+  const frame = new InstancedMesh(unitBox, black, matrices.length);
+  matrices.forEach((matrix, i) => frame.setMatrixAt(i, matrix));
+  frame.computeBoundingSphere();
+  group.add(frame);
+
+  let roof = null;
+  if (no === 3) {
+    roof = new Group();
+    group.add(roof);
+    const core = track(new MeshStandardMaterial({ color: '#20232c', roughness: 0.8 }));
+    const stone = track(new MeshStandardMaterial({ color: '#d1bda6', roughness: 0.9 }));
+    const vent = track(new MeshStandardMaterial({ color: '#8b8f96', roughness: 0.7 }));
+    solid(roof, core, 0, WALL, 0, 16.7, 2.0, 16.7);
+    solid(roof, stone, 0, WALL + 2.0, 0, 17.1, 0.5, 17.1);
+    [[-4.5, -3, 1.6, 0.7], [3.5, -4.5, 1.2, 0.9], [4.5, 3, 1.4, 0.6]]
+      .forEach(([x, z, w, h]) => solid(roof, vent, x, WALL + 2.5, z, w, h, 1.1));
+    const texture = signTexture('anthracite', onUpdate);
+    textures.push(texture);
+    const sign = track(new MeshStandardMaterial({ map: texture, roughness: 0.8, emissive: '#ffffff', emissiveMap: texture }));
+    signs.push({ material: sign, day: 0.3, night: 1 });
+    const plane = new PlaneGeometry(3.4, 2.06);
+    [[0, 0], [Math.PI / 2, 1], [Math.PI, 2], [-Math.PI / 2, 3]].forEach(([ry]) => {
+      const mesh = new Mesh(plane, sign);
+      mesh.rotation.y = ry;
+      mesh.position.set(Math.sin(ry) * 8.37, WALL + 1.0, Math.cos(ry) * 8.37);
+      roof.add(mesh);
+    });
+    group.userData.signGeometry = plane;
+  }
+  return { group, roof, materials, textures, signs, geometry: group.userData.signGeometry };
+}
 
 export function createVisitorMaket(container, { dark = false, onError = () => {}, onHoverFloor = () => {}, onPickFloor = () => {}, onInteract = () => {} } = {}) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -78,16 +169,36 @@ export function createVisitorMaket(container, { dark = false, onError = () => {}
   const shapes = createShapes();
   const floors = [3, 2, 1].map((no) => {
     const floor = buildFloor(no, shapes, invalidate);
-    floor.group.position.y = (no - 2) * GAP;
+    floor.group.position.y = 0;
     floor.opacity = state.mode === 'all' || state.mode === no ? 1 : 0;
     scene.add(floor.group);
     return floor;
   });
 
+  const unitBox = new BoxGeometry(1, 1, 1);
+  const shells = floors.map((f) => {
+    const shell = buildShell(f.no, unitBox, invalidate);
+    f.group.add(shell.group);
+    return shell;
+  });
+  const shellMaterials = shells.flatMap((shell) => shell.materials);
+  let shellOpacity = state.mode === 'all' ? 1 : 0;
+  const floorY = (f) => (f.no - 2) * (state.mode === 'all' ? STACK : GAP);
+  floors.forEach((f) => { f.group.position.y = floorY(f); });
+
   const direction = (azimuth, elevation) => new Vector3(
     Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation),
   );
-  const boundsOf = (floor) => (state.focus === 'garden' && floor.no === 1 ? GARDEN_BOX : floor.bounds);
+  const boundsOf = (floor) => {
+    if (state.focus === 'garden' && floor.no === 1) return GARDEN_BOX;
+    if (state.mode !== 'all') return floor.bounds;
+    // Kapalı bina: cam kabuk ve çatı da çerçeveye girer.
+    const box = floor.bounds.clone();
+    box.min.set(-8.8, -0.6, Math.min(box.min.z, -8.8));
+    box.max.set(8.8, floor.no === 3 ? 6.4 : box.max.y, Math.max(box.max.z, 8.8));
+    return box;
+  };
+  const offsetOf = (floor) => new Vector3(0, floorY(floor), 0);
 
   /** Görünür katların sınır kutusunu verilen açıda ekrana sığdıran ölçek. */
   function frameView(azimuth, elevation) {
@@ -95,8 +206,8 @@ export function createVisitorMaket(container, { dark = false, onError = () => {}
     const az = azimuth ?? view.azimuth;
     const el = elevation ?? view.elevation;
     const selected = floors.filter((f) => state.mode === 'all' || f.no === state.mode);
-    const box = boundsOf(selected[0]).clone().translate(selected[0].group.position);
-    selected.slice(1).forEach((f) => box.union(boundsOf(f).clone().translate(f.group.position)));
+    const box = boundsOf(selected[0]).clone().translate(offsetOf(selected[0]));
+    selected.slice(1).forEach((f) => box.union(boundsOf(f).clone().translate(offsetOf(f))));
     box.getCenter(goal.center);
     const forward = direction(az, el);
     const right = new Vector3(Math.cos(az), 0, -Math.sin(az));
@@ -107,7 +218,7 @@ export function createVisitorMaket(container, { dark = false, onError = () => {}
       const { min, max } = boundsOf(f);
       for (let i = 0; i < 8; i += 1) {
         const corner = new Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)
-          .add(f.group.position).sub(goal.center);
+          .add(offsetOf(f)).sub(goal.center);
         halfW = Math.max(halfW, Math.abs(corner.dot(right)));
         halfH = Math.max(halfH, Math.abs(corner.dot(up)));
       }
@@ -134,6 +245,7 @@ export function createVisitorMaket(container, { dark = false, onError = () => {}
     fill.intensity = night ? 0.3 : 0.55;
     lamps.forEach((lamp) => { lamp.intensity = night ? 38 : 0; });
     floors.forEach((f) => f.glows.forEach((g) => { g.material.emissiveIntensity = night ? g.night : g.day; }));
+    shells.forEach((shell) => shell.signs.forEach((sign) => { sign.material.emissiveIntensity = night ? sign.night : sign.day; }));
     floors.forEach((f) => f.update(EMPTY_LIVE, state.dark));
   }
 
@@ -176,6 +288,20 @@ export function createVisitorMaket(container, { dark = false, onError = () => {}
       moving = true;
     } else current.center.copy(goal.center);
     floors.forEach((f) => fade(f, approach(f.opacity, state.mode === 'all' || f.no === state.mode ? 1 : 0, 0.03, 2)));
+    floors.forEach((f) => { f.group.position.y = approach(f.group.position.y, floorY(f), 0.01); });
+    shellOpacity = approach(shellOpacity, state.mode === 'all' ? 1 : 0, 0.03, 2);
+    shellMaterials.forEach((material) => {
+      const transparent = material.userData.baseTransparent || shellOpacity < 1;
+      if (material.transparent !== transparent) {
+        material.transparent = transparent;
+        material.needsUpdate = true;
+      }
+      material.opacity = material.userData.baseOpacity * shellOpacity;
+    });
+    shells.forEach((shell) => {
+      shell.group.visible = shellOpacity > 0.01;
+      if (shell.roof) shell.roof.position.y = (1 - shellOpacity) * 9;
+    });
 
     const forward = direction(current.azimuth, current.elevation);
     // Alttaki kontrol şeridi modelin üstüne binmesin diye model yarı şerit kadar yukarı alınır.
@@ -361,6 +487,12 @@ export function createVisitorMaket(container, { dark = false, onError = () => {}
       scene.traverse((object) => {
         if (object.geometry) geometries.add(object.geometry);
         if (object.isInstancedMesh) object.dispose();
+      });
+      geometries.add(unitBox);
+      shells.forEach((shell) => {
+        if (shell.geometry) geometries.add(shell.geometry);
+        shell.materials.forEach((material) => material.dispose());
+        shell.textures.forEach((texture) => texture.dispose());
       });
       geometries.forEach((geometry) => geometry.dispose());
       floors.forEach((f) => {

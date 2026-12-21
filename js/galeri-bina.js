@@ -54,7 +54,7 @@ async function mount() {
   const probe = document.createElement('canvas');
   if (!probe.getContext('webgl2')) { select(selected); return; }
   const [{ createVisitorMaket }] = await Promise.all([
-    import('./galeri-crm-maket.js?v=crm-3'),
+    import('./galeri-crm-maket.js?v=kabuk-1'),
     document.fonts.load('700 24px Fraunces'), document.fonts.load('700 14px Manrope'),
   ]);
   const dark = () => document.documentElement.dataset.theme === 'dark';
