@@ -211,12 +211,12 @@ const SCENARIOS = [
     assert.equal(loadState(storage), null);
 
     const web = fresh();
-    const crm = createCrmAdapter(web);
+    const crm = createCrmAdapter(web, { now: at('12:00') });
     const person = { fullName: 'Müşteri 0802', phone: '5000000802', email: 'musteri0802@ornek.invalid' };
     const created = ok(await crm.createCustomer(person, { idempotencyKey: 'web-musteri-0001' }));
     ok(await crm.createCustomer(person, { idempotencyKey: 'web-musteri-0001' }));
     assert.equal(web.getState().Customers.length, 801);
-    no(await createCrmAdapter(web).createCustomer(person, { idempotencyKey: 'web-musteri-0001' }), 'IDEMPOTENCY_KEY_REUSED');
+    no(await createCrmAdapter(web, { now: at('12:00') }).createCustomer(person, { idempotencyKey: 'web-musteri-0001' }), 'IDEMPOTENCY_KEY_REUSED');
     ok(await crm.createReservation({
       customerId: created.customerId, floor: 2, resourceType: 'grup_odasi', resourceId: 'K1-O01',
       startsAt: '2026-12-31T23:00:00+03:00', endsAt: '2026-12-31T23:30:00+03:00',

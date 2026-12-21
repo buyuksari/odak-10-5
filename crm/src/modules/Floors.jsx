@@ -886,9 +886,9 @@ function Lockers({ role, onNavigate }) {
 export default function Floors({ role, onNavigate, animate }) {
   // Canlı web rezervasyonları veri döneminin ötesine (2027) sarkabilir: bugünün +30 günü de seçilebilir.
   const maxDay = [DATA_PERIOD.end.slice(0, 10), new Date(Date.parse(appNow()) + 30 * 24 * HOUR).toISOString().slice(0, 10)].sort().at(-1);
-  // Varsayılan gün gerçek bugün (İstanbul saati), veri aralığına sıkıştırılır.
+  // Varsayılan gün uygulama saatinin günüdür (demo günü 31.12.2026); böylece "şu an" görünümü canlı kalır.
   const [day, setDay] = useState(() => {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const today = appNow().slice(0, 10);
     return [DATA_PERIOD.start.slice(0, 10), maxDay, today].sort()[1];
   });
   const [floor, setFloor] = useState(0);
