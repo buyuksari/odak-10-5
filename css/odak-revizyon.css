@@ -3234,3 +3234,7 @@ html[data-theme="dark"] #rez-form #rez-db-iptal:hover { background: rgb(248 113 
 
 /* Altbilgi sayfa bağlantıları: dokunma hedefi 44 px. */
 .footer-bilgiler nav a { min-block-size: 44px; }
+
+/* Dokunma hedefleri: iletişim sayfasındaki harita ve e-posta bağlantıları en az 44 px */
+.iletisim-harita-link { min-block-size: 44px; }
+.iletisim-bilgiler a[href^="mailto:"], [data-contact-address] a { display: inline-flex; align-items: center; min-block-size: 44px; }
