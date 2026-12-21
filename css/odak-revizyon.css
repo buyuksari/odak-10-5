@@ -3228,13 +3228,34 @@ html[data-theme="dark"] #rez-form #rez-db-iptal:hover { background: rgb(248 113 
 #rez-form[data-chat="active"] #rez-kisi-bilgi,
 #rez-form[data-chat="active"] #alan-hata { display: none; }
 
-/* Personel girişi: ziyaretçi gezinmesinden ayrı, altbilginin alt satırında sade bir bağlantı. */
-.footer-alt :is(.footer-crm, .footer-yasal) { margin-block-start: 6px; font-size: 0.8125rem; opacity: 0.75; }
-.footer-alt :is(.footer-crm, .footer-yasal) a { display: inline-flex; align-items: center; min-block-size: 44px; }
 
-/* Altbilgi sayfa bağlantıları: dokunma hedefi 44 px. */
-.footer-bilgiler nav a { min-block-size: 44px; }
 
 /* Dokunma hedefleri: iletişim sayfasındaki harita ve e-posta bağlantıları en az 44 px */
 .iletisim-harita-link { min-block-size: 44px; }
 .iletisim-bilgiler a[href^="mailto:"], [data-contact-address] a { display: inline-flex; align-items: center; min-block-size: 44px; }
+
+/* Altbilgi düzeni (20261221-14): dengeli sütunlar, tek satırlık alt şerit */
+.site-footer .footer-bilgiler { row-gap: 1.75rem; }
+.footer-marka .footer-logo { inline-size: 112px; margin-block-end: .9rem; }
+.footer-marka p { max-inline-size: 30ch; opacity: .9; margin: 0; }
+.site-footer .footer-bilgiler nav ul { display: grid; gap: 0; }
+.site-footer .footer-bilgiler nav a { min-block-size: 40px; }
+.footer-bilgiler [data-contact-address] { margin: 0 0 .35rem; }
+.footer-bilgiler [data-contact-address] a { display: inline-flex; align-items: center; min-block-size: 40px; }
+.footer-harita { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 40px; font-weight: 700; text-decoration: none; }
+.footer-harita:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .22em; }
+.footer-saat { margin: 0; }
+.site-footer .footer-alt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem 1.5rem; padding-block-start: 1rem; opacity: 1; font-size: .875rem; }
+.footer-alt .footer-sol { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem 1.25rem; }
+.footer-alt .footer-sol p { margin: 0; opacity: .92; }
+.footer-alt .footer-baglantilar { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.footer-alt .footer-baglantilar li { display: flex; align-items: center; margin: 0; opacity: .85; }
+.footer-alt .footer-baglantilar li + li::before { content: "·"; opacity: .5; }
+.footer-alt .footer-baglantilar a { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: .6rem; font-size: .875rem; text-underline-offset: .22em; }
+.footer-alt .footer-not { grid-column: 1 / -1; margin: 0; font-size: .8125rem; opacity: .65; }
+.footer-alt .footer-yukari { grid-column: 2; grid-row: 1; }
+@media (max-width: 40rem) {
+  .site-footer .footer-alt { grid-template-columns: 1fr; }
+  .footer-alt .footer-yukari { grid-column: 1; grid-row: auto; justify-self: end; }
+  .site-footer .footer-bilgiler nav a { min-block-size: 44px; }
+}
