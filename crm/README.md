@@ -8,6 +8,8 @@
 
 Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analitiği tek panelde.
 
+**Canlı demo:** [odak-10-5.vercel.app/crm](https://odak-10-5.vercel.app/crm/)
+
 ![React](https://img.shields.io/badge/React-19-0F3D6E?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-EE5406?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-1F5A48?logo=tailwindcss&logoColor=white)
@@ -22,16 +24,20 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 </div>
 
 > [!NOTE]
-> Bu bir **prototiptir**. Tüm veri sentetiktir ve yalnızca tarayıcıda (`localStorage`) saklanır. Sunucu ve kimlik doğrulama yoktur; rol seçici bir güvenlik önlemi değildir.
+> Bu bir **prototiptir**. Tüm veri sentetiktir ve yalnızca tarayıcıda (`localStorage`) saklanır; rol seçici bir güvenlik önlemi değildir. Web köprüsü ve Gemini asistanı yalnızca barındırılan (Vercel + Supabase) kipte, sunucu tarafı yetkiyle çalışır.
 
 ## Öne çıkanlar
 
 - **3D dijital ikiz:** Üç kat, rezerve saat payıyla birlikte döndürülebilir bir bina modelinde; 2D görünüm de var.
 - **3D'den tıkla–rezerve et:** Bir kat seçilince boş masa, grup odası ve bahçe masası üzerine gelince ad, bölge ve durum rozeti çıkar; dolu kaynakta müşteri ve saat aralığı görünür. Boş kaynağa tıklamak, o kaynak seçili Yeni rezervasyon penceresini açar (yazma yetkisi gerekir). Pencerede canlı koltuk haritası ve seçim özeti bulunur.
-- **Canlı KPI'lar:** Net satış, MRR, aktif müşteri, gece payı ve doluluk veriden hesaplanır; hiçbiri sabit yazılmaz.
+- **Canlı KPI'lar:** Net satış, Aylık Düzenli Gelir, Abonelik Kayıp Oranı, aktif müşteri, gece payı ve doluluk veriden hesaplanır; hiçbiri sabit yazılmaz.
+- **%100 Türkçe terminoloji:** Aylık Düzenli Gelir, Yanıt ve Çözüm Süreleri, Rol ve Yetki Matrisi gibi tüm başlıklar ve etiketler Türkçedir.
+- **16/16 Veri Sağlığı:** Yönetim & Sistem ekranındaki 16 maddelik veri kalitesi denetimi canlı hesaplanır.
+- **Tek tık web rezervasyon onayı:** Üst çubukta bekleyen talep hapı ve sağdan açılan onay çekmecesi (`Onayla` / `Reddet`); sonuç siteye geri yazılır.
+- **Canlı akışlar:** Katlar ekranında `Son Gelen Rezervasyonlar`, Satış ekranında `Son Siparişler Akışı` (`Son 5 | Son 10`) ve 8 hızlı satış kısayolu.
 - **Müşteri 360°:** Sipariş, rezervasyon, abonelik, destek ve izin geçmişi tek profilde.
 - **Pazarlama analitiği:** 10 segmentli RFM haritası, kohort elde tutma ve yalnızca KVKK izinli kitleye kampanya.
-- **Odak Asistanı:** Çevrimdışı, kural tabanlı ve salt okunur yardımcı. Dış yapay zekâ servisine veri göndermez (`Alt+A`).
+- **Odak Asistanı (hibrit):** Sayısal sorgular ve yetki kontrolleri yerel, deterministik motorda; açık uçlu strateji, yorum ve web rezervasyon önceliklendirme soruları sunucu tarafı `POST /api/crm/assistant` ile **Gemini (`gemini-3.5-flash-lite`)** tarafından yanıtlanır (`Alt+A`). Bağlam KVKK güvenli ve anonimleştirilmiştir (ad, telefon, e-posta gönderilmez); yönetici dışı rollerde finans alanları sunucuda temizlenir.
 - **Hızlı erişim:** `Ctrl+K` komut paleti, gündüz/gece teması, PDF / yazdırma.
 
 ## Ekranlar
@@ -42,8 +48,8 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
     <td width="50%"><img src="docs/screenshots/katlar.png" alt="3D kat görünümü, doluluk kartları ve 24 saatlik yoğunluk"><br><b>Katlar, Rezervasyon &amp; Dolaplar</b></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/satis.png" alt="Satış özeti ve aylık abonelik / MRR trendi"><br><b>Satış &amp; Üyelikler</b></td>
-    <td><img src="docs/screenshots/destek.png" alt="SLA politikası, kategori dağılımı ve destek kayıtları"><br><b>Destek &amp; Şikâyetler</b></td>
+    <td><img src="docs/screenshots/satis.png" alt="Satış özeti ve aylık düzenli gelir trendi"><br><b>Satış &amp; Üyelikler</b></td>
+    <td><img src="docs/screenshots/destek.png" alt="Yanıt ve çözüm süreleri, kategori dağılımı ve destek kayıtları"><br><b>Destek &amp; Şikâyetler</b></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/pazarlama.png" alt="RFM segment haritası ve segment aksiyonları"><br><b>Pazarlama &amp; Analitik</b></td>
@@ -70,8 +76,8 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 Gereken: [Node.js](https://nodejs.org) `20.19+` veya `22.12+`.
 
 ```bash
-git clone https://github.com/buyuksari/odak-crm.git
-cd odak-crm
+git clone https://github.com/buyuksari/odak-10-5.git
+cd odak-10-5/crm
 npm install
 npm run dev
 ```
@@ -94,7 +100,7 @@ Uygulama `http://localhost:5173` adresinde açılır.
 | Sipariş iadesi | ✅ | — | — | — |
 | Kayıt silme / anonimleştirme | ✅ | — | — | — |
 | Satış, rezervasyon ve müşteri yazma | ✅ | ✅ | — | — |
-| Destek ve SLA çözümü | ✅ | — | ✅ | — |
+| Destek talebi çözümü (yanıt ve çözüm süreleri) | ✅ | — | ✅ | — |
 | Kampanya yönetimi | ✅ | — | — | ✅ |
 | Yönetim & Sistem | ✅ | — | — | — |
 
