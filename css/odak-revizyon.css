@@ -3229,8 +3229,8 @@ html[data-theme="dark"] #rez-form #rez-db-iptal:hover { background: rgb(248 113 
 #rez-form[data-chat="active"] #alan-hata { display: none; }
 
 /* Personel girişi: ziyaretçi gezinmesinden ayrı, altbilginin alt satırında sade bir bağlantı. */
-.footer-alt .footer-crm { margin-block-start: 6px; font-size: 0.8125rem; opacity: 0.75; }
-.footer-alt .footer-crm a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.footer-alt :is(.footer-crm, .footer-yasal) { margin-block-start: 6px; font-size: 0.8125rem; opacity: 0.75; }
+.footer-alt :is(.footer-crm, .footer-yasal) a { display: inline-flex; align-items: center; min-block-size: 44px; }
 
 /* Altbilgi sayfa bağlantıları: dokunma hedefi 44 px. */
 .footer-bilgiler nav a { min-block-size: 44px; }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = resolve(root, 'dist');
-const pages = ['index', 'hakkimizda', 'kesfet', 'galeri', 'rezervasyon', 'iletisim'];
+const pages = ['index', 'hakkimizda', 'kesfet', 'galeri', 'rezervasyon', 'iletisim', 'gizlilik'];
 const files = [
   ...pages.map((page) => page + '.html'),
   'admin/index.html', 'admin/panel.css', 'admin/panel-revizyon.css', 'admin/panel.js',
