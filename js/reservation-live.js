@@ -242,7 +242,11 @@ async function updateCards(next) {
 function showRecord(next, focus = false) {
   record = next;
   statusCheckedAt = new Date(anchor?.time || Date.now());
-  if (next.status === 'held') participants.count(next.party_size);
+  if (next.status === 'held') {
+    participants.count(next.party_size);
+    byId('rez-iletisim-notu').textContent = 'Ad ve iletişim bilgini gir. Bilgilerin yalnızca rezervasyonunu yönetmek için kullanılır.' +
+      (next.party_size > 1 ? ' Her katılımcı kendi giriş kartını aldığı için herkesin adı ve iletişim bilgisi gerekir.' : '');
+  }
   if (next.status === 'held') step = Math.max(2, Math.min(step, 3));
   else step = 4;
   remembered(next.reference);
