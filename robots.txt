@@ -4,4 +4,4 @@ Disallow: /admin/
 Disallow: /crm/
 Disallow: /api/
 
-Sitemap: https://odak105.netlify.app/sitemap.xml
+Sitemap: https://odak-10-5.vercel.app/sitemap.xml
