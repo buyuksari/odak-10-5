@@ -16,7 +16,7 @@ const files = [
     'fraunces-OFL.txt', 'manrope-OFL.txt'].map((name) => 'assets/fonts/' + name),
   ...['tokens', 'style', 'footer', 'anasayfa', 'galeri', 'hakkimizda', 'iletisim', 'iletisim-yeni', 'gece-modu', 'odak-revizyon', 'mimari-maket',
     'rezervasyon', 'urunler'].map((name) => 'css/' + name + '.css'),
-  ...['assistant', 'business-pricing', 'contact-settings', 'contact', 'galeri-bina-modeli',
+  ...['assistant', 'business-pricing', 'contact-settings', 'contact', 'galeri-bina-modeli', 'galeri-crm-maket',
     'galeri-bina', 'gallery', 'maket-three-core', 'maket-three', 'reservation-cards',
     'reservation-chat', 'reservation-data', 'reservation-entry', 'reservation-errors',
     'reservation-live', 'reservation-participants', 'reservation-rules', 'reservation',

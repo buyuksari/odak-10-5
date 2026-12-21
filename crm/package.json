@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:audit": "node scripts/e2e-audit.mjs"
+    "test:audit": "node scripts/e2e-audit.mjs",
+    "build:visitor": "vite build --config vite.visitor.config.js"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
