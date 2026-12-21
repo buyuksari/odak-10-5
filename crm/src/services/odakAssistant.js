@@ -625,8 +625,20 @@ const FLOOR_CODES = { 3: 'K2', 2: 'K1', 1: 'ZK' };
  * Gemini'ye gidecek KVKK güvenli özet. Müşteri adı, telefon veya e-posta İÇERMEZ;
  * finans ve pazarlama bölümleri yalnız rolün yetkisi varsa eklenir.
  */
-export function buildAiContext({ data, role, now }) {
+export function buildAiContext({ data, role, now, webSync = null }) {
   const period = PRESETS[0];
+  const today = String(now).slice(0, 10);
+  const webFallbackCount = data.Reservations.filter((r) => String(r.reservationId ?? '').startsWith('RSV-W')).length;
+  const webRezervasyonlari = webSync
+    ? {
+      bagli: Boolean(webSync.connected),
+      toplamKayit: webSync.connected ? webSync.count : webFallbackCount,
+      onayBekleyen: Array.isArray(webSync.pendingRefs) ? webSync.pendingRefs.length : 0,
+      // Yalnız alan bazlı anonim adetler; ad, iletişim ve referans eklenmez.
+      onayBekleyenAlanlar: (Array.isArray(webSync.pendingItems) ? webSync.pendingItems : [])
+        .reduce((acc, item) => { const area = String(item?.area ?? ''); if (area) acc[area] = (acc[area] ?? 0) + 1; return acc; }, {}),
+    }
+    : { bagli: false, toplamKayit: webFallbackCount, onayBekleyen: 0 };
   const dashboard = computeDashboard(data, { from: period.from, to: period.to });
   const open = openTickets(data, now);
   const lockers = lockerState(data, now);
@@ -639,6 +651,9 @@ export function buildAiContext({ data, role, now }) {
     doluDolap: lockers.full,
     toplamDolap: LOCKER_IDS.length,
     yediGundeBitecekDolap: lockers.ending.length,
+    yediGundeBitecekAbonelik: endingSoon(data.Memberships, now).length,
+    bugunkuRezervasyon: data.Reservations.filter((r) => String(r.startsAt ?? '').slice(0, 10) === today && r.status !== 'cancelled').length,
+    webRezervasyonlari,
     acikDestek: open.length,
     sureAsimiTalep: open.filter((t) => t.sla.breached).length,
     acilTalep: open.filter((t) => t.priority === 'urgent').length,
@@ -670,7 +685,7 @@ export function buildAiContext({ data, role, now }) {
   return context;
 }
 
-const OPEN_ENDED = /oneri|onerir|\boner\b|strateji|yorumla|ozetle|nasil artir|nasil dusur|kampanya fikri|ne yapmali|neden|taktik|planla|analiz et/i;
+const OPEN_ENDED = /oneri|onerir|\boner\b|strateji|yorumla|ozetle|nasil artir|nasil dusur|nasil doldur|nasil iyilestir|kampanya fikri|ne yapmali|ne yapabiliriz|neye oncelik|oncelik|aksiyon|neden|taktik|planla|analiz et|web rezervasyon|onay bekleyen/i;
 const LOCAL_ONLY = /vardiya|brifing/;
 
 /** Serbest veya açık uçlu sorular canlı yapay zekâya gider; kesin sayısal ve yetki reddi yanıtları yerelde kalır. */
@@ -683,13 +698,13 @@ export function shouldUseAi(question, localAnswer, data) {
 }
 
 /** Canlı CRM köprüsünden Gemini yanıtı ister; hata durumunda null döner, asla fırlatmaz. */
-export async function askRemoteAssistant({ question, data, role, now, history = [] }) {
+export async function askRemoteAssistant({ question, data, role, now, history = [], webSync = null }) {
   try {
     const res = await fetch('../api/crm/assistant', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, context: buildAiContext({ data, role, now }), history }),
+      body: JSON.stringify({ question, context: buildAiContext({ data, role, now, webSync }), history }),
       signal: AbortSignal.timeout(20000),
     });
     const body = await res.json().catch(() => null);

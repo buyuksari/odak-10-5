@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { answerAssistantQuery, askRemoteAssistant, buildShiftBriefing, REVENUE_QUESTION, shouldUseAi, suggestedQuestions } from '../services/odakAssistant.js';
 import { appNow } from '../services/clock.js';
+import { getWebSyncState } from '../services/webSync.js';
 import { ROLES } from '../domain/roles.js';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -214,10 +215,10 @@ function AssistantPanel({ questions, setQuestions, remote, setRemote, epochRef, 
     setDraft('');
     if (!shouldUseAi(text, local, data)) return;
     const epoch = epochRef.current;
-    const history = messages.filter((m) => m.answer.ai && !m.answer.loading).slice(-2)
-      .flatMap((m) => [{ role: 'user', text: m.question.slice(0, 200) }, { role: 'model', text: m.answer.summary.slice(0, 400) }]);
+    const history = messages.filter((m) => !m.answer.restricted && !m.answer.loading && m.answer.summary).slice(-2)
+      .flatMap((m) => [{ role: 'user', text: m.question.slice(0, 200) }, { role: 'model', text: m.answer.summary.slice(0, m.answer.ai ? 400 : 350) }]);
     setRemote((r) => ({ ...r, [index]: { loading: true } }));
-    askRemoteAssistant({ question: text, data, role, now, history }).then((answer) => {
+    askRemoteAssistant({ question: text, data, role, now, history, webSync: getWebSyncState() }).then((answer) => {
       if (epoch !== epochRef.current) return; // sohbet temizlendi
       setRemote((r) => ({ ...r, [index]: { answer } })); // null: yerel yanıta sessiz dönüş
     });

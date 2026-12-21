@@ -207,3 +207,6 @@ export function useWebSync(store) {
   const status = useSyncExternalStore(subscribe, () => current);
   return { ...status, refresh: () => syncWebReservations(store) };
 }
+
+/** Salt okunur anlık durum (React dışı tüketiciler için). */
+export const getWebSyncState = () => current;
