@@ -8,7 +8,7 @@ const types = {
   '.webp': 'image/webp', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mp4': 'video/mp4',
 };
 const pages = new Set(['/', '/index.html', '/hakkimizda.html', '/kesfet.html',
-  '/galeri.html', '/mimari-maket.html', '/rezervasyon.html', '/iletisim.html']);
+  '/galeri.html', '/mimari-maket.html', '/rezervasyon.html', '/iletisim.html', '/gizlilik.html']);
 
 export function preview(handler, origin, { databaseMode = false, assistant = false } = {}) {
   const host = new URL(origin).host;
