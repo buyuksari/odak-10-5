@@ -564,6 +564,22 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
     resourceId: '', day, from: '14:00', to: '16:00', channel: 'Resepsiyon', ...preset,
   });
   const set = (patch) => { clear(); setForm({ ...form, ...patch }); };
+  const customer = Customers.find((c) => c.customerId === form.customerId);
+  // Müşteri kaydından önceye rezervasyon yazılamaz: müşteri seçilince gün ve saat, kayıt anından sonraya kaydırılır.
+  const chooseCustomer = (customerId) => {
+    const c = Customers.find((x) => x.customerId === customerId);
+    const patch = { customerId };
+    if (c && Date.parse(`${form.day}T${form.from}:00+03:00`) < Date.parse(c.createdAt)) {
+      const hour = Number(c.createdAt.slice(11, 13)) + 1;
+      const nextDay = hour > 21;
+      const day = nextDay ? new Date(Date.parse(`${c.createdAt.slice(0, 10)}T12:00:00+03:00`) + 24 * HOUR).toISOString().slice(0, 10) : c.createdAt.slice(0, 10);
+      const from = nextDay ? '09:00' : `${String(hour).padStart(2, '0')}:00`;
+      const span = Math.max(1, Math.round((Number(form.to.slice(0, 2)) - Number(form.from.slice(0, 2))) || 1));
+      Object.assign(patch, { day, from, to: plusHours(from, span), resourceId: '' });
+    }
+    set(patch);
+  };
+  const beforeSignup = Boolean(customer) && Date.parse(`${form.day}T${form.from}:00+03:00`) < Date.parse(customer.createdAt);
   const floor = FLOORS.find((f) => f.no === form.floor);
   const ids = resourceIds(form.floor, form.resourceType);
   const busy = useBusyResources(form.day, form.from, form.to);
@@ -587,7 +603,7 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
 
   return (
     <form className="ok-form" onSubmit={submit}>
-      <CustomerPicker customers={Customers} value={form.customerId} onChange={(customerId) => set({ customerId })} />
+      <CustomerPicker customers={Customers} value={form.customerId} onChange={chooseCustomer} />
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Kat">
         {FLOOR_PILLS.map(([no, label]) => (
           <button key={no} type="button" className={PILL} aria-pressed={form.floor === no}
@@ -604,7 +620,7 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
       </div>
       <div className="ok-field-pair">
         <label className="ok-field">Gün
-          <input type="date" required min={DATA_PERIOD.start.slice(0, 10)} max={DATA_PERIOD.end.slice(0, 10)}
+          <input type="date" required min={(customer?.createdAt ?? DATA_PERIOD.start).slice(0, 10)} max={DATA_PERIOD.end.slice(0, 10)}
             value={form.day} onChange={(e) => set({ day: e.target.value })} />
         </label>
         <label className="ok-field">Başlangıç<input type="time" required value={form.from} onChange={(e) => set({ from: e.target.value })} /></label>
@@ -623,10 +639,15 @@ function ReservationForm({ role, day, floor: initialFloor, preset, onDone, onCan
       <ResourceSeatMap floor={form.floor} resourceType={form.resourceType} day={form.day} from={form.from} to={form.to}
         value={resourceId} onChange={(id) => set({ resourceId: id })} />
       <p className="ok-muted">Ücretli oda/deneme satışı Satış &amp; Üyelikler ekranından girilir.</p>
+      {beforeSignup && (
+        <p className="ok-muted" role="status">
+          {customer.fullName} {fmtDateTime(customer.createdAt)} tarihinde kayıt oldu; rezervasyon bu andan sonra başlamalı.
+        </p>
+      )}
       {notice}
       <p className="rounded-lg bg-foreground/[0.05] px-3 py-1.5 text-xs font-semibold" role="status" aria-live="polite">{summary}</p>
       <div className="ok-actions">
-        <Button type="submit" disabled={!form.customerId || !resourceId || !validRange}>Rezervasyonu oluştur</Button>
+        <Button type="submit" disabled={!form.customerId || !resourceId || !validRange || beforeSignup}>Rezervasyonu oluştur</Button>
         <Button variant="outline" onClick={onCancel}>Vazgeç</Button>
       </div>
     </form>
