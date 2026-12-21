@@ -1,5 +1,5 @@
 export const contactEmail = 'odak3550@gmail.com';
-// Etkinleştirme yalnız doğrulanmış Netlify dağıtımı için yapılır.
+// Canlı HTTPS ortamında iletişim formu POST /api/contact üzerinden gönderilir.
 export const contactFormMode = 'preview';
 
 if (typeof document !== 'undefined' && contactEmail) {

@@ -3,7 +3,7 @@ import { contactEmail } from './contact-settings.js';
 const form = document.querySelector('#iletisim-form');
 const durum = document.querySelector('#iletisim-form-durum');
 const canSend = location.protocol === 'https:' &&
-  !['localhost','127.0.0.1','[::1]'].includes(location.hostname) && !form.hasAttribute('data-netlify');
+  !['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 let gonderiliyor = false;
 const attempted = new Set();
 
