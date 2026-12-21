@@ -17,14 +17,20 @@ export function createGmailMail(env, { testRecipient } = {}) {
   });
   return {
     verify: () => transport.verify(),
-    async send({ to, subject, text, html, idempotencyKey }) {
+    async send({ to, subject, text, html, idempotencyKey, replyTo }) {
       if (testRecipient && to !== testRecipient) return false;
       const id = createHash('sha256').update(idempotencyKey).digest('hex');
       const response = await transport.sendMail({
-        from: { name: 'Odak 10,5', address: user }, to, subject, text, html,
+        from: { name: 'Odak 10,5', address: user }, to, subject, text, html, ...(replyTo ? { replyTo } : {}),
         messageId: '<' + id + '@gmail.com>',
       });
       return response.accepted.some((address) => address.toLowerCase() === to.toLowerCase());
     },
   };
+}
+
+// Yapılandırma eksikse hata fırlatmadan null döner (yerel geliştirme ve testleri bozmaz).
+export function createOptionalGmailMail(env) {
+  if (!env.ODAK_SMTP_HOST || !env.ODAK_SMTP_PORT || !env.ODAK_SMTP_USER || !env.ODAK_SMTP_APP_PASSWORD) return null;
+  try { return createGmailMail(env); } catch { return null; }
 }

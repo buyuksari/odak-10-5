@@ -2,6 +2,19 @@ import reservations from '../netlify/functions/reservations.mjs';
 import assistant from '../netlify/functions/assistant.mjs';
 import crmBridge from '../netlify/functions/crm-bridge.mjs';
 import manage from '../netlify/functions/manage.mjs';
+import { createContactHandler } from '../backend/contact-mail.mjs';
+import { createOptionalGmailMail } from '../backend/gmail-smtp.mjs';
+
+let contactHandler;
+function contact(request, ip) {
+  contactHandler ??= createContactHandler({
+    origin: process.env.ODAK_ALLOWED_ORIGIN,
+    mail: createOptionalGmailMail(process.env),
+    businessEmail: process.env.ODAK_SMTP_USER || 'odak3550@gmail.com',
+    publicOrigin: process.env.ODAK_ALLOWED_ORIGIN || 'https://odak-10-5.vercel.app',
+  });
+  return contactHandler(request, { ip });
+}
 
 function clientIp(request) {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -14,6 +27,7 @@ const under = (path, base) => path === base || path.startsWith(`${base}/`);
 function route(request) {
   const path = new URL(request.url).pathname;
   const ip = clientIp(request);
+  if (path === '/api/contact') return contact(request, ip);
   if (under(path, '/api/crm')) return crmBridge(request);
   if (under(path, '/api/assistant')) return assistant(request, { ip });
   if (under(path, '/api/manage')) return manage(request, { ip });

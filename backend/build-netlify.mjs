@@ -36,9 +36,9 @@ for (const file of files) {
   if (file === 'rezervasyon.html') {
     const html = await readFile(source, 'utf8');
     await writeFile(target, html.replace('<head>', '<head>\n  <meta name="odak-reservation-mode" content="database">'));
-  } else if (file === 'js/contact-settings.js' && process.env.CONTEXT === 'production') {
+  } else if (file === 'js/contact-settings.js' && (process.env.CONTEXT === 'production' || process.env.VERCEL === '1')) {
     const sourceText = await readFile(source, 'utf8');
-    await writeFile(target, sourceText.replace("contactFormMode = 'preview'", "contactFormMode = 'netlify'"));
+    await writeFile(target, sourceText.replace("contactFormMode = 'preview'", "contactFormMode = 'api'"));
   } else {
     await copyFile(source, target);
   }

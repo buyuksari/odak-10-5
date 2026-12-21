@@ -1,4 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createEntryPass } from './entry-pass.mjs';
+import { renderReservationEmail } from './email-templates.mjs';
 
 const COOKIE = 'odak_crm';
 const MAX_AGE = 28800;
@@ -30,7 +32,7 @@ export function maskContact(value) {
   return digits.length > 2 ? '*'.repeat(digits.length - 2) + digits.slice(-2) : '*'.repeat(digits.length);
 }
 
-export function createCrmBridge({ db, origin, secret, staffPassword, local = false }) {
+export function createCrmBridge({ db, origin, secret, staffPassword, local = false, mail, publicOrigin }) {
   const password = staffPassword || process.env.ODAK_CRM_PASSWORD || 'Odak105!';
   const sign = (payload) => createHmac('sha256', secret).update('odak-crm-v1:' + payload).digest('base64url');
   const cookieFlags = (age) => `; Path=/api/crm; HttpOnly; SameSite=Strict; Max-Age=${age}` + (local ? '' : '; Secure');
@@ -43,6 +45,34 @@ export function createCrmBridge({ db, origin, secret, staffPassword, local = fal
       const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
       return data.exp > Date.now() / 1000 && Object.values(ACCOUNTS).includes(data.role) ? data : null;
     } catch { return null; }
+  }
+
+  // Onay/iptal sonrası ziyaretçiye e-posta. Hata CRM yanıtını asla etkilemez.
+  async function notifyTransition(reference, status) {
+    try {
+      if (!mail || !['confirmed', 'cancelled'].includes(status)) return;
+      const { rows } = await db.query('select odak.crm_list_reservations($1, $2) as rows', [30, 60]);
+      let list = rows[0]?.rows ?? [];
+      if (typeof list === 'string') list = JSON.parse(list);
+      const recs = list.filter((r) => String(r.reference ?? r.id).toLowerCase() === reference.toLowerCase());
+      const targets = new Map();
+      for (const r of recs) {
+        const to = String(r.contact_value ?? '').trim();
+        if (r.channel === 'email' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) targets.set(to.toLowerCase(), { to, rec: r });
+      }
+      const base = publicOrigin || origin;
+      const key = typeof secret === 'string' && /^[a-f0-9]{64}$/i.test(secret) ? Buffer.from(secret, 'hex') : secret;
+      await Promise.race([
+        Promise.allSettled([...targets.values()].map(({ to, rec }) => {
+          const entryLink = status === 'confirmed' && Date.parse(rec.ends_at) > Date.now()
+            ? base + '/rezervasyon.html#giris-karti=' + createEntryPass(reference, rec.ends_at, key) : '';
+          const message = renderReservationEmail({ kind: status, audience: 'visitor', reference, area: rec.area, place: rec.place,
+            startsAt: rec.starts_at, endsAt: rec.ends_at, partySize: rec.party_size, entryLink, publicOrigin: base, demo: false });
+          return mail.send({ to, ...message, idempotencyKey: 'odak-crm-' + status + '-' + reference + '-' + to.toLowerCase() });
+        })),
+        new Promise((resolve) => setTimeout(resolve, 7000).unref?.()),
+      ]);
+    } catch { console.error('crm_mail_error'); }
   }
 
   return async function handle(request) {
@@ -118,6 +148,7 @@ export function createCrmBridge({ db, origin, secret, staffPassword, local = fal
         const { rows } = await db.query('select odak.crm_transition_reservation($1, $2) as status', [reference, action]);
         const status = rows[0]?.status ?? null;
         if (status === null) return reply({ ok: false, error: 'not_found' }, 404);
+        await notifyTransition(reference, status);
         return reply({ ok: true, status });
       }
       return reply({ ok: false, error: 'not_found' }, 404);

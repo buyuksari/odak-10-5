@@ -1,8 +1,8 @@
-import { contactEmail, contactFormMode } from './contact-settings.js';
+import { contactEmail } from './contact-settings.js';
 
 const form = document.querySelector('#iletisim-form');
 const durum = document.querySelector('#iletisim-form-durum');
-const canSend = contactFormMode === 'netlify' && location.protocol === 'https:' &&
+const canSend = location.protocol === 'https:' &&
   !['localhost','127.0.0.1','[::1]'].includes(location.hostname) && !form.hasAttribute('data-netlify');
 let gonderiliyor = false;
 const attempted = new Set();
@@ -97,10 +97,10 @@ form.addEventListener('submit', async (olay) => {
     gonderimMesaji('E-posta uygulaman açıldı; mesajını oradan gönderebilirsin.');
     return;
   }
-  veri.delete('bot-field');
-  veri.set('bot-field', '');
-  veri.set('form-name', 'iletisim');
-  const payload = new URLSearchParams(veri).toString();
+  const payload = JSON.stringify({
+    name: veri.get('name'), email: veri.get('email'), subject: veri.get('subject'),
+    message: veri.get('message'), botField: String(veri.get('bot-field') || '')
+  });
   gonderiliyor = true;
   gonderDugmesi.disabled = true;
   const eskiMetin = gonderDugmesi.textContent;
@@ -114,9 +114,9 @@ form.addEventListener('submit', async (olay) => {
       return;
     }
     attempted.add(fingerprint);
-    const yanit = await fetch('/', {
+    const yanit = await fetch('/api/contact', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Content-Type': 'application/json' },
       body: payload,
       credentials: 'same-origin',
       redirect: 'error',
@@ -124,16 +124,19 @@ form.addEventListener('submit', async (olay) => {
       signal: AbortSignal.timeout(15_000)
     });
     if (!yanit.ok) {
-      if (yanit.status >= 400 && yanit.status < 500) attempted.delete(fingerprint);
+      attempted.delete(fingerprint);
       gonderimMesaji(yanit.status === 429 ?
-        'Gönderim sınırına ulaşıldı. Biraz bekleyip yeniden dene.' :
-        'Mesajın gönderilemedi. Yazdıkların formda duruyor; biraz sonra yeniden dene.', 'hata');
+        'Kısa sürede çok fazla mesaj gönderildi. Biraz bekleyip yeniden dene; yazdıkların formda duruyor.' :
+        yanit.status >= 500 ?
+        'Mesajın şu an gönderilemedi. Yazdıkların formda duruyor; biraz sonra yeniden dene.' :
+        'Mesajın gönderilemedi. Alanları kontrol edip yeniden dene.', 'hata');
       return;
     }
     form.reset();
     sayaciGuncelle();
-    gonderimMesaji('Mesajın bize ulaştı! En kısa sürede e-posta ile dönüş yapacağız.', 'basari');
+    gonderimMesaji('Mesajın bize ulaştı! E-posta adresine onay bilgisi gönderdik; en kısa sürede dönüş yapacağız.', 'basari');
   } catch {
+    attempted.clear();
     gonderimMesaji('Gönderim sonucu doğrulanamadı. Yazdıkların formda duruyor; bağlantını kontrol edip yeniden dene.', 'hata');
   } finally {
     gonderiliyor = false;

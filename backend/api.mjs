@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { createHmac, createHash } from 'node:crypto';
 import { uuid } from './config.mjs';
 import { readEntryPass } from './entry-pass.mjs';
+import { renderReservationEmail } from './email-templates.mjs';
 
 const encodeCards = (cards) => Promise.all(cards.map(async ({ qr, manual, ...card }) => ({
   ...card, manual: 'ODAKM1:' + manual,
@@ -143,7 +144,28 @@ function bearer(req) {
   return match[1];
 }
 
-export function createApi({ origin, secret, booking, admin, verifyAdmin, rateLimit }) {
+// Bildirim e-postaları: hata rezervasyon yanıtını bozmaz, bekleme en fazla 7 sn sürer.
+// (Sunucusuz ortamda yanıttan sonra iş dondurulabileceği için bekleme sınırlıdır.)
+async function notifySubmitted({ mail, businessEmail, publicOrigin, info, participants, id }) {
+  const common = { kind: 'pending', reference: id, area: info.area, startsAt: info.starts_at, endsAt: info.ends_at,
+    partySize: info.party_size, publicOrigin };
+  const mails = [];
+  if (businessEmail) mails.push({ to: businessEmail, ...renderReservationEmail({ ...common, audience: 'business' }) });
+  const seen = new Set();
+  for (const person of participants) {
+    const address = (person.channel === 'email' ? person.value : person.alternate || '').trim().toLowerCase();
+    if (!address || seen.has(address)) continue;
+    seen.add(address);
+    mails.push({ to: address, ...renderReservationEmail({ ...common, audience: 'visitor' }) });
+  }
+  const work = Promise.allSettled(mails.map((message, index) =>
+    mail.send({ ...message, idempotencyKey: 'odak-submit-' + id + '-' + index + '-' + message.to })));
+  let timer;
+  await Promise.race([work, new Promise((resolve) => { timer = setTimeout(resolve, 7000); })]);
+  clearTimeout(timer);
+}
+
+export function createApi({ origin, secret, booking, admin, verifyAdmin, rateLimit, mail, businessEmail, publicOrigin }) {
   const windows = new Map();
   function limit(ip, group, max) {
     const minute = Math.floor(Date.now() / 60000);
@@ -241,8 +263,14 @@ export function createApi({ origin, secret, booking, admin, verifyAdmin, rateLim
         const { participants } = await body(req, ['participants'], 49152);
         if (!Array.isArray(participants) || participants.length < 1 || participants.length > 30)
           throw new ApiError(422, 'invalid_participants');
-        await booking.query('select odak.submit_reservation($1,$2,$3)', [id, key, JSON.stringify(participants.map(contact))]);
-        return json(await summary(id, key));
+        const people = participants.map(contact);
+        await booking.query('select odak.submit_reservation($1,$2,$3)', [id, key, JSON.stringify(people)]);
+        const info = await summary(id, key);
+        if (mail) {
+          try { await notifySubmitted({ mail, businessEmail, publicOrigin: publicOrigin || origin, info, participants: people, id }); }
+          catch { console.error('reservation_mail_error'); }
+        }
+        return json(info);
       }
       throw new ApiError(404, 'not_found');
     } catch (error) { return errorResponse(error); }
