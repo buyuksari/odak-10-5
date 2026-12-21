@@ -65,6 +65,10 @@ export function participantsUi() {
       const duplicate = normalized && seen.has(channel + ':' + normalized);
       const duplicateOther = second && seen.has(other + ':' + second);
       const repeat = 'Bu iletişim bilgisi zaten kullanıldı. Katılımcının kendi telefonunu veya e-postasını gir.';
+      const who = (text) => (index && text ? text
+        .replace('Adını ve soyadını gir.', 'Katılımcı ' + (index + 1) + ' için ad ve soyadı gir.')
+        .replace('Geçerli bir telefon numarası veya e-posta adresi gir.',
+          'Katılımcı ' + (index + 1) + ' için geçerli bir telefon numarası veya e-posta adresi gir.') : text);
       const validation = [
         [name, errors.ad],
         [contact, errors.ulasim || (duplicate ? repeat : '')],
@@ -72,7 +76,7 @@ export function participantsUi() {
           ' gir veya bu alanı boş bırak.' : duplicateOther ? repeat : ''],
       ];
       for (const [field, message] of validation) {
-        reservationError(field, message);
+        reservationError(field, who(message));
         if (message) first ??= field;
       }
       seen.add(channel + ':' + normalized);

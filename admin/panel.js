@@ -250,7 +250,7 @@ async function records(calendar) {
   form.className = 'filters';
   const result = element('div');
   const areas = [['','Tümü'], ...inventory.map((entry) => [entry.code, entry.name])];
-  form.append(field('Tarih', 'date', 'date', today()), field('Kat', 'area', null, '', areas));
+  form.append(field('Tarih', 'date', 'date', calendar ? today() : ''), field('Kat', 'area', null, '', areas));
   if (calendar) form.append(field('Görünüm', 'days', null, '1', [['1','Günlük'],['7','Haftalık']]));
   else form.append(field('Çalışma yeri', 'place', null, '', [['','Tümü'], ...inventory.flatMap((a) => a.places.map((x) => [x.code,x.code]))]),
     field('Durum', 'status', null, '', [['','Tümü'], ...Object.entries(states)]), field('Referans', 'reference', 'text'));
@@ -260,6 +260,7 @@ async function records(calendar) {
     appliedFilter = values;
     try {
     const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value));
+    if (!calendar && !values.date && !values.reference) query.set('days', '7');
     const rows = await api('/reservations?' + query);
     result.replaceChildren();
     if (!calendar) result.append(reservationTable(rows));
@@ -278,7 +279,7 @@ async function records(calendar) {
     } finally { reading = false; }
   };
   node.refreshData = () => load(appliedFilter || Object.fromEntries(new FormData(form)));
-  node.append(form, result);
+  node.append(form, ...(calendar ? [] : [element('p', 'Tarih seçilmezse bugünden başlayan 7 gün listelenir.')]), result);
   onForm(form, load);
   for (const [key,value] of Object.entries(appliedFilter || {})) {
     if (form.elements[key]) form.elements[key].value = value;
