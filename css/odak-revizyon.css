@@ -1545,8 +1545,8 @@ html[data-theme="dark"] .ana-katlar, html[data-theme="dark"] .ucret, html[data-t
 }
 .kat-secici-dugme {
   display: flex;
-  align-items: baseline;
-  gap: .75rem;
+  align-items: center;
+  gap: .9rem;
   inline-size: 100%;
   min-block-size: 64px;
   padding: 1.05rem 1.25rem;
@@ -1558,18 +1558,24 @@ html[data-theme="dark"] .ana-katlar, html[data-theme="dark"] .ucret, html[data-t
   cursor: pointer;
 }
 .kat-secici-dugme:focus-visible { outline: 2px solid var(--h-baslik); outline-offset: -3px; border-radius: 16px; }
-.kat-secici-no {
+.kat-secici-oge--zk { --kv: #ee5406; }
+.kat-secici-oge--k1 { --kv: #1f5a48; }
+.kat-secici-oge--k2 { --kv: #0f3d6e; }
+html[data-theme="dark"] .kat-secici-oge--zk { --kv: #ff7a33; }
+html[data-theme="dark"] .kat-secici-oge--k1 { --kv: #34b388; }
+html[data-theme="dark"] .kat-secici-oge--k2 { --kv: #60a5fa; }
+.kat-secici-nokta {
   flex: none;
-  inline-size: 2rem;
-  font: 600 .8125rem/1 var(--font-govde);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .06em;
-  color: #8b95a5;
+  inline-size: .8rem;
+  block-size: .8rem;
+  border-radius: 50%;
+  background: var(--kv);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--kv) 22%, transparent);
 }
 .kat-secici-metin { display: grid; gap: .2rem; min-inline-size: 0; }
 .kat-secici-metin strong { font: 500 clamp(1.15rem, 1.02rem + .4vw, 1.38rem)/1.2 var(--font-baslik); letter-spacing: -.01em; color: var(--h-baslik); }
 .kat-secici-metin small { font-size: .875rem; line-height: 1.4; opacity: .78; }
-.kat-secici-panel { padding: 0 1.25rem 1.25rem 4rem; display: grid; gap: 1rem; justify-items: start; }
+.kat-secici-panel { padding: 0 1.25rem 1.25rem 2.95rem; display: grid; gap: 1rem; justify-items: start; }
 .kat-secici-panel > p { margin: 0; line-height: 1.6; }
 .kat-sahne-duzen.hazir .kat-secici-oge:not([data-aktif]) .kat-secici-panel { display: none; }
 
@@ -1586,10 +1592,9 @@ html[data-theme="dark"] .ana-katlar, html[data-theme="dark"] .ucret, html[data-t
   inset-inline-start: 0;
   inline-size: 3px;
   border-radius: 0 3px 3px 0;
-  background: #0f3d6e;
+  background: var(--kv);
 }
 .kat-secici-oge[data-aktif] .kat-secici-metin strong { color: #0f3d6e; }
-.kat-secici-oge[data-aktif] .kat-secici-no { color: #0f3d6e; }
 
 .kat-sahne-eylem {
   display: inline-flex;
@@ -1611,9 +1616,7 @@ html[data-theme="dark"] .ana-katlar, html[data-theme="dark"] .ucret, html[data-t
 html[data-theme="dark"] .kat-secici-oge { border-color: rgb(255 255 255 / 8%); background: rgb(14 29 51 / 55%); color: #cbd5e1; }
 html[data-theme="dark"] .kat-secici-metin strong { color: #f4f7fb; }
 html[data-theme="dark"] .kat-secici-oge[data-aktif] { background: #13223b; border-color: rgb(255 255 255 / 15%); box-shadow: 0 18px 38px -24px rgb(0 0 0 / 65%); color: #cbd5e1; }
-html[data-theme="dark"] .kat-secici-oge[data-aktif]::before { background: #ee5406; }
 html[data-theme="dark"] .kat-secici-oge[data-aktif] .kat-secici-metin strong { color: #f4f7fb; }
-html[data-theme="dark"] .kat-secici-oge[data-aktif] .kat-secici-no { color: #ff8a4c; }
 html[data-theme="dark"] .kat-sahne-eylem { background: #ee5406; color: #fff; }
 html[data-theme="dark"] .kat-sahne-eylem:hover { background: #ff6a1f; color: #fff; }
 html[data-theme="dark"] .kat-sahne-eylem:focus-visible { outline-color: #ff8a4c; }
