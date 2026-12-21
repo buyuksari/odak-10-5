@@ -3014,7 +3014,7 @@ html[data-theme="dark"] .rez-yerlesim :is(input:not([type="radio"], [type="check
 html[data-theme="dark"] .rez-yerlesim :is(input:not([type="radio"], [type="checkbox"]), textarea):not(#odak-chat-message)[aria-invalid="true"] { border: 2px solid var(--renk-hata); }
 
 /* Yardımcı metinler */
-#rez-zaman-notu, #rez-iletisim-notu, #rez-onizleme-notu, #rez-sonuc-notu,
+#rez-zaman-notu, #rez-iletisim-notu, #rez-kvkk-notu, #rez-onizleme-notu, #rez-sonuc-notu,
 #sure-kural, #kisi-kural, #rez-kisi-bilgi {
   margin-block: .35rem 0;
   font-size: .84rem;
