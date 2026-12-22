@@ -1,5 +1,5 @@
 // Mobil uygulamanın (/app/) AI uçları: /api/health, /api/ai-chat, /api/ai-plan, /api/ai-transcribe.
-// Herkese açık Gemini yalnız ODAK_APP_AI=true ile açılır.
+// Herkese açık Gemini, ODAK_AI_PUBLIC_APPROVED=true ya da ODAK_APP_AI=true ile açılır.
 import { createHmac } from 'node:crypto';
 import { environment } from './config.mjs';
 import { sharedRateLimit } from './rate-limit.mjs';
@@ -224,7 +224,9 @@ function defaultLimit(env) {
 }
 
 export function createAppAi({ env = process.env, fetcher = fetch, limit } = {}) {
-  const enabled = () => env.ODAK_APP_AI === 'true' && Boolean(env.GEMINI_API_KEY);
+  // Web asistanı herkese açık olarak onaylanmışsa uygulama da açılır; ODAK_APP_AI=false kapatır.
+  const enabled = () => Boolean(env.GEMINI_API_KEY) && env.ODAK_APP_AI !== 'false' &&
+    (env.ODAK_APP_AI === 'true' || env.ODAK_AI_PUBLIC_APPROVED === 'true');
 
   return async function appAi(request, { ip } = {}) {
     const url = new URL(request.url);
