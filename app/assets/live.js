@@ -1,12 +1,16 @@
 const floors=['Giriş & Bahçe','1. Kat','2. Kat']
 const inventory=[
- null,
- '<b>K1-O01–04</b> · 4 ses yalıtımlı & projeksiyonlu oda<br>1–6 kişi (önerilen 4–6) · 1 saat ₺320 · 5 saatlik paket ₺1.400 (çoklu oturum)',
- '<b>K1-DNM01–30</b> · 5 × 6 grup ve sınav masası (30 yer)<br>1–6 kişi · Tekli ₺140 · 4’lü paket ₺480',
- '<b>K2-M01–40</b> · 40 tek kişilik sessiz masa<br>Pencere (7) · Duvar (7) · Orta uzun (26) · 60 şifreli dolap (D-01–60)'
+ '<b>Bahçe · ZK-M09–12</b> · Açık ortak alan, toplam 15 kişi<br>Yalnızca kişi sayın kadar yer ayrılır · 1–15 kişi',
+ '<b>Kafe alanı · ZK-M01–08</b> · İç mekânda ortak kullanım, toplam 30 kişi<br>Deri Bank & Ortak Meşe · Yalnızca kişi sayın kadar yer ayrılır · 1–30 kişi',
+ '<b>Toplantı odaları · K1-O01–04</b> · 4 ayrı ses yalıtımlı & projeksiyonlu oda<br>1–6 kişi (önerilen 4–6) · 1 saat ₺320 · 5 saatlik paket ₺1.400 (çoklu oturum)',
+ '<b>Grup masaları · K1-DNM01–30</b> · 5 ortak masa, her biri 6 kişilik (30 yer)<br>Birlikte gelenler aynı masada kalır · Bireysel veya 1–6 kişi · Tekli ₺140 · 4’lü paket ₺480',
+ '<b>Sessiz çalışma alanı · K2-M01–40</b> · 40 tek kişilik sessiz masa<br>Pencere (7) · Duvar (7) · Orta uzun (26) · Yalnızca bireysel · 60 şifreli dolap (D-01–60)'
 ]
 const tariffs='Günlük ₺120 · Gece (23.00–07.00) ₺100<br>Giriş + Çay ₺150 · Filtre Kahve ile ₺180 · Özel Kahve ile ₺220'
-const areas=['','toplanti','bir','iki'],labels=['','1. Kat · Grup Odası','1. Kat · Grup Masası','2. Kat · Sessiz Masa']
+const areas=['bahce','zemin','toplanti','bir','iki']
+const maxParties=[15,30,6,6,1]
+const labels=['Giriş & Bahçe · Bahçe','Giriş & Bahçe · Kafe alanı','1. Kat · Toplantı odaları','1. Kat · Grup masaları','2. Kat · Sessiz çalışma alanı']
+const areaHero=['garden','ground','rooms','exam','quiet']
 const statusNames={held:'Geçici olarak ayrıldı',pending:'Yönetici onayı bekleniyor',confirmed:'Onaylandı',expired:'Süresi doldu',cancelled:'İptal edildi',rejected:'Reddedildi'}
 const live=r=>['held','pending','confirmed'].includes(r.status)&&r.end>now()
 const current=()=>user.res.find(r=>live(r)&&r.status==='confirmed'&&r.start<=now())
@@ -22,15 +26,16 @@ function nextSlot(extraMin=0){
  return {date:iso.slice(0,10),time:iso.slice(11,16)}
 }
 function resetPlan(){
- level=1;kind=1;attempt=null
+ level=1;kind=2;attempt=null
  const s=nextSlot()
  plan={date:s.date,time:s.time,minutes:60,party:4}
 }
 function pickFloor(i){
- level=i;kind=[0,1,3][i];plan.party=i===1?4:1;render()
+ level=i;kind=[1,2,4][i];plan.party=[2,4,1][i];render()
 }
 function validPlan(p){
- return p&&areas.slice(1).includes(p.area)&&Number.isFinite(instant(p))&&instant(p)>=now()&&p.minutes>=30&&p.minutes<=240&&p.minutes%30===0&&Number.isInteger(p.party)&&p.party>0&&p.party<=(p.area==='iki'?1:6)
+ const idxA=areas.indexOf(p?.area)
+ return idxA>=0&&Number.isFinite(instant(p))&&instant(p)>=now()&&p.minutes>=30&&p.minutes<=240&&p.minutes%30===0&&Number.isInteger(p.party)&&p.party>0&&p.party<=maxParties[idxA]
 }
 async function api(path,data,headers={},method=data?'POST':'GET'){
  let response
@@ -43,16 +48,25 @@ async function api(path,data,headers={},method=data?'POST':'GET'){
  return result
 }
 function floorMap(lvl,k){
+ if(lvl===0){
+  return '<div class="floor-map">'+
+   '<div class="fm-head"><span>Giriş & Bahçe · Mimari Yerleşim</span><small>Dokunarak alan seç</small></div>'+
+   '<div class="fm-ground">'+
+   btn('<b>Kafe alanı</b><small>ZK-M01–08 · 30 kişi</small>',()=>{kind=1;plan.party=Math.min(30,Math.max(1,plan.party||2));render()},'fm-room'+(k===1?' on-zone':''))+
+   btn('<b>Bahçe</b><small>ZK-M09–12 · 15 kişi</small>',()=>{kind=0;plan.party=Math.min(15,Math.max(1,plan.party||2));render()},'fm-room'+(k===0?' on-zone':''))+
+   '</div>'+
+   '<small class="fm-foot">Deri Bank (2) · Ortak Meşe (6) · Ahşap Bahçe (4) · Self-Servis Kafe Barı</small></div>'
+ }
  if(lvl===1){
   return '<div class="floor-map">'+
    '<div class="fm-head"><span>1. Kat · Mimari Yerleşim</span><small>Dokunarak alan seç</small></div>'+
-   '<div class="fm-rooms '+(k===1?'lit':'')+'">'+
-   each(['K1-O01','K1-O02','K1-O03','K1-O04'],c=>btn('<b>'+c+'</b><small>Oda</small>',()=>{kind=1;plan.party=4;render()},'fm-room'+(k===1?' on-zone':'')))+
+   '<div class="fm-rooms '+(k===2?'lit':'')+'">'+
+   each(['K1-O01','K1-O02','K1-O03','K1-O04'],c=>btn('<b>'+c+'</b><small>Oda</small>',()=>{kind=2;plan.party=4;render()},'fm-room'+(k===2?' on-zone':'')))+
    '</div>'+
-   '<div class="fm-tables '+(k===2?'lit':'')+'">'+
-   each(['G1','G2','G3','G4','G5'],(c,i)=>btn('<b>'+c+'</b><small>6 yer</small>',()=>{kind=2;plan.party=2;render()},'fm-table'+(k===2?' on-zone':'')))+
+   '<div class="fm-tables '+(k===3?'lit':'')+'">'+
+   each(['G1','G2','G3','G4','G5'],(c,i)=>btn('<b>'+c+'</b><small>6 yer</small>',()=>{kind=3;plan.party=2;render()},'fm-table'+(k===3?' on-zone':'')))+
    '</div>'+
-   '<small class="fm-foot">4 projeksiyonlu ses yalıtımlı oda · 30 grup masası (K1-DNM01–30)</small></div>'
+   '<small class="fm-foot">4 projeksiyonlu ses yalıtımlı oda · 5 ortak grup masası (K1-DNM01–30)</small></div>'
  }
  return '<div class="floor-map">'+
   '<div class="fm-head"><span>2. Kat · Derin Odak</span><small>40 tek kişilik sessiz masa</small></div>'+
@@ -75,40 +89,39 @@ function tariffCard(){
 }
 function vibeStrip(){
  return '<div class="vibe-strip">'+
-  btn('Derin Sessizlik',()=>{level=2;kind=3;plan.party=1;render()},'vibe-btn'+(level===2?' on':''))+
-  btn('Ekip & Sunum',()=>{level=1;kind=1;plan.party=4;render()},'vibe-btn'+(level===1&&kind===1?' on':''))+
-  btn('Kahve & Serbest',()=>{level=0;kind=0;render()},'vibe-btn'+(level===0?' on':''))+
+  btn('Derin Sessizlik',()=>{level=2;kind=4;plan.party=1;render()},'vibe-btn'+(level===2?' on':''))+
+  btn('Ekip & Sunum',()=>{level=1;kind=2;plan.party=4;render()},'vibe-btn'+(level===1&&kind===2?' on':''))+
+  btn('Kafe & Bahçe',()=>{level=0;kind=1;plan.party=2;render()},'vibe-btn'+(level===0?' on':''))+
  '</div>'
 }
 function reservationForm(){
  if(!plan)resetPlan()
  const head=row(title('Rezervasyon')+btn('Kayıtlarım','reservations'))+vibeStrip()+chips(floors,level,pickFloor)
- if(!level){
-  return head+hero('ground','Giriş & Bahçe · Serbest Alan')+
-   card('<h3>Rezervasyon gerekmez</h3><p>Giriş ve bahçe alanı serbest kullanım içindir. Doğrudan gelip oturabilir veya self-servis kafeden sipariş verebilirsin.</p>'+
-   '<div class="zone-list"><div><b>Deri Bank</b><span>ZK-M01–02 · 2 masa</span></div><div><b>Ortak Meşe</b><span>ZK-M03–08 · 6 masa</span></div><div><b>Ahşap Bahçe</b><span>ZK-M09–12 · 4 masa</span></div></div>')+
-   grid(btn(icon('users')+'1. Kat Yer Ayır',()=>pickFloor(1),'quick')+btn(icon('armchair')+'2. Kat Yer Ayır',()=>pickFloor(2),'quick'))+
-   link('Kafe Menüsüne Git','cafe','coffee','Self-servis bar · Giriş & Bahçe')+
-   tariffCard()
- }
  if(!plan.date)plan.date=today()
  const times=range(48).map(i=>pad(i>>1)+':'+(i%2?'30':'00'))
  if(plan.time&&!times.includes(plan.time)){times.push(plan.time);times.sort()}
  if(!plan.time||!Number.isFinite(instant(plan))||instant(plan)<now())plan.time=times.find(time=>instant({...plan,time})>=now())||''
+ const maxP=maxParties[kind]||1
+ plan.party=Math.min(maxP,Math.max(1,plan.party||1))
  const durOpts=[30,60,90,120,180,240]
  if(!durOpts.includes(plan.minutes)){durOpts.push(plan.minutes);durOpts.sort((a,b)=>a-b)}
  const durLabel=m=>m<60?m+' dk':(m%60?(m/60).toFixed(1).replace('.',',')+' sa':(m/60)+' sa')
  const durPicker='<label>Süre</label><div class="dur-grid">'+each(durOpts,m=>btn(durLabel(m),()=>{plan.minutes=m;render()},'dur-chip'+(plan.minutes===m?' on':'')))+'</div>'
- const partyPicker=kind===3?
+ const partyPicker=kind===4?
   '<div class="party-bar"><span>Kişi sayısı</span><b>1 kişi · Sessiz masa</b></div>':
-  '<div class="party-bar"><span>Kişi sayısı</span><div class="stepper">'+btn(icon('minus'),()=>{if(plan.party>1){plan.party--;render()}},'step-btn','Azalt')+'<b>'+plan.party+' kişi</b>'+btn(icon('plus'),()=>{if(plan.party<6){plan.party++;render()}},'step-btn','Artır')+'</div></div>'
- return head+(level===1?chips(['Grup odası (4)','Grup masası (30)'],kind-1,i=>{kind=i+1;plan.party=i?2:4;render()}):'')+
- hero(['','rooms','exam','quiet'][kind],level===1?'1. Kat · Üretim & Grup Çalışması':'2. Kat · Derin Odak')+
+  '<div class="party-bar"><span>Kişi sayısı</span><div class="stepper">'+btn(icon('minus'),()=>{if(plan.party>1){plan.party--;render()}},'step-btn','Azalt')+'<b>'+plan.party+' kişi</b>'+btn(icon('plus'),()=>{if(plan.party<maxP){plan.party++;render()}},'step-btn','Artır')+'</div></div>'
+ const subChips=level===0?
+  chips(['Bahçe (15 kişi)','Kafe alanı (30 kişi)'],kind,i=>{kind=i;plan.party=Math.min(maxParties[i],Math.max(1,plan.party||2));render()}):
+  level===1?chips(['Toplantı odaları (4)','Grup masaları (30)'],kind-2,i=>{kind=i+2;plan.party=i?2:4;render()}):''
+ const heroSub=level===0?(kind===0?'Giriş & Bahçe · Açık Alan':'Giriş & Bahçe · Kafe Alanı'):level===1?'1. Kat · Üretim & Grup Çalışması':'2. Kat · Derin Odak'
+ return head+subChips+
+ hero(areaHero[kind],heroSub)+
  floorMap(level,kind)+
  card('<div class="info-note">'+inventory[kind]+'</div>')+
  card(form(grid(field('Tarih','date','date',plan.date,'required min="'+today()+'"')+'<div><label>Saat</label>'+btn('<span>'+(plan.time||'Saat seç')+'</span>'+icon('clock'),openDial,'timeField','Saat seç')+'</div>')+
  durPicker+partyPicker+
  small('Yer kodunu sistem otomatik atar. Geçmiş saat seçilemez, en fazla 4 saat.'),'Özeti gör',()=>{if(!validPlan({...plan,area:areas[kind]}))return toast('Geçmiş olmayan bir tarih ve saat seç.');go('review')}))+
+ (level===0?link('Kafe Menüsüne Git','cafe','coffee','Self-servis bar · Giriş & Bahçe'):'')+
  tariffCard()
 }
 document.onchange=e=>{
@@ -208,7 +221,7 @@ async function cancel(r){
  catch(e){toast(e.message)}finally{locked=false}
 }
 function ticket(r){
- if(!r)return '<div class="phys-ticket"><div class="pt-top"><span class="kicker">GİRİŞ BİLETİ</span><h3>Aktif kayıt yok</h3><small>1. veya 2. kattaki çalışma alanlarından yer ayırarak QR giriş biletini alabilirsin.</small></div><div class="ticket-perf"></div><div class="pt-bot">'+cta('Yer Ayır','reserve')+'</div></div>'
+ if(!r)return '<div class="phys-ticket"><div class="pt-top"><span class="kicker">GİRİŞ BİLETİ</span><h3>Aktif kayıt yok</h3><small>Bahçe, Kafe alanı, 1. veya 2. kattaki çalışma alanlarından yer ayırarak QR giriş biletini alabilirsin.</small></div><div class="ticket-perf"></div><div class="pt-bot">'+cta('Yer Ayır','reserve')+'</div></div>'
  const badgeCls=r.status==='confirmed'?'ok':r.status==='cancelled'||r.status==='rejected'||r.status==='expired'?'full':'warn'
  const qrBlock=live(r)&&r.status==='confirmed'?(each(cards.get(r)||[],c=>'<div class="pass"><b>'+esc(c.name)+'</b><img alt="QR giriş kartı" src="'+esc(c.image)+'"><output>'+esc(c.manual)+'</output>'+btn(icon('download')+' Bileti İndir (PNG)',()=>downloadTicketPng({code:c.manual,title:r.place+' · '+c.name,subtitle:date(r.start)+' – '+date(r.end),imgSrc:c.image}),'ghost')+'</div>')||small('QR giriş kartı hazırlanıyor…')):''
  return '<div class="phys-ticket"><span class="ticket-sheen" aria-hidden="true"></span><div class="pt-top">'+
@@ -321,27 +334,28 @@ async function transcribeAudio(audioBase64,mimeType){
  }
 }
 function normalizePlan(raw){
- if(!raw||!areas.slice(1).includes(raw.area))return null
+ if(!raw||!areas.includes(raw.area))return null
+ const idxA=areas.indexOf(raw.area)
  const dateStr=raw.date,timeStr=raw.time
  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr||''))||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(timeStr||'')))return null
  const minutes=Math.min(240,Math.max(30,Math.round((Number(raw.minutes)||60)/30)*30))
- const party=raw.area==='iki'?1:Math.min(6,Math.max(1,Number(raw.party)||1))
+ const party=Math.min(maxParties[idxA],Math.max(1,Number(raw.party)||1))
  return {area:raw.area,date:dateStr,time:timeStr,minutes,party}
 }
 function applyChatPlan(p,directReview=true){
  const idxArea=areas.indexOf(p.area)
- if(idxArea<1)return go('reserve')
+ if(idxArea<0)return go('reserve')
  go('reserve')
- level=idxArea===3?2:1
+ level=idxArea<=1?0:idxArea<=3?1:2
  kind=idxArea
- plan={date:p.date,time:p.time,minutes:p.minutes,party:idxArea===3?1:p.party}
+ plan={date:p.date,time:p.time,minutes:p.minutes,party:Math.min(maxParties[idxArea],Math.max(1,p.party||1))}
  attempt=null
  if(directReview&&validPlan({...plan,area:p.area}))go('review')
  else render()
 }
 function renderPlanCard(p){
  const idxArea=areas.indexOf(p.area)
- if(idxArea<1)return ''
+ if(idxArea<0)return ''
  const startMs=instant(p)
  const ok=validPlan(p)
  const rangeTxt=Number.isFinite(startMs)?(date(startMs)+' – '+date(startMs+p.minutes*60000)):(p.date+' · '+p.time)
@@ -479,7 +493,7 @@ async function checkFloors(){
   const iso=new Date(startMs+3*hour).toISOString()
   const dateStr=iso.slice(0,10),timeStr=iso.slice(11,16)
   const endStr=new Date(startMs+3*hour+1800000).toISOString().slice(11,16)
-  const states=await Promise.all(areas.slice(1).map(async area=>{
+  const states=await Promise.all(areas.map(async area=>{
    try{return (await api('/api/availability',{area,date:dateStr,time:timeStr,minutes:30,party:1})).available}
    catch{return null}
   }))
@@ -489,7 +503,7 @@ async function checkFloors(){
 }
 function openSpace(i){
  go('reserve')
- level=i===3?2:1;kind=i;plan.party=i===1?4:1;plan.minutes=60
+ level=i<=1?0:i<=3?1:2;kind=i;plan.party=[2,2,4,2,1][i];plan.minutes=60
  if(floorSnapshot&&instant(floorSnapshot)>now()){
   plan.date=floorSnapshot.date;plan.time=floorSnapshot.time
  }
@@ -497,14 +511,15 @@ function openSpace(i){
 }
 function floorSummary(){
  const rows=[
-  ['1. Kat · Grup odası','İşbirliği · Projeksiyon · 4 oda',1],
-  ['1. Kat · Grup masası','Grup & Sınav · 30 masa',2],
-  ['2. Kat · Sessiz masa','Derin Sessizlik · 40 masa',3]
+  ['Bahçe','Giriş & Bahçe · Açık alan · 15 kişi',0,'f0'],
+  ['Kafe alanı','Giriş & Bahçe · İç ortak alan · 30 kişi',1,'f0'],
+  ['1. Kat · Toplantı odaları','Projeksiyonlu · 4 oda · 4–6 kişi',2,'f1'],
+  ['1. Kat · Grup masaları','5 ortak masa · 30 yer',3,'f1'],
+  ['2. Kat · Sessiz çalışma alanı','Derin Sessizlik · 40 tek kişilik masa',4,'f2']
  ]
  return '<div class="kicker-row"><span class="kicker">MEKAN DURUMU</span><small id="floor-window">Canlı</small></div>'+
-  btn('<div><strong>Giriş & Bahçe</strong><small>Sosyal · Kafe · 12 alan</small></div><span class="badge free">Serbest</span>'+icon('chevron-right'),()=>{go('reserve');pickFloor(0)},'floor f0','Giriş ve Bahçe')+
-  each(rows,([label,sub,idxSpace],i)=>
-  btn('<div><strong>'+label+'</strong><small>'+sub+'</small></div><span class="badge shimmer" id="space'+i+'">&nbsp;</span>'+icon('chevron-right'),()=>openSpace(idxSpace),'floor f'+(i===2?2:1),label))
+  each(rows,([label,sub,idxSpace,cls],i)=>
+  btn('<div><strong>'+label+'</strong><small>'+sub+'</small></div><span class="badge shimmer" id="space'+i+'">&nbsp;</span>'+icon('chevron-right'),()=>openSpace(idxSpace),'floor '+cls,label))
 }
 setInterval(checkFloors,15000)
 document.addEventListener('visibilitychange',checkFloors)

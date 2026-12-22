@@ -485,6 +485,7 @@ aside.err{background:#b91c1c}
 .fm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
 .fm-head span{font-size:13px;font-weight:800;color:var(--h)}
 .fm-head small{margin:0;font-size:11px}
+.fm-ground{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:4px}
 .fm-rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:7px}
 .fm-tables{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .fm-room,.fm-table{flex-direction:column;gap:1px;border-radius:12px;padding:9px 4px;background:var(--tint);border:1px solid var(--line);color:var(--h)}

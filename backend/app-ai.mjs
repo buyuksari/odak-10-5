@@ -27,12 +27,14 @@ function odakSystemPrompt() {
 Şu anki İstanbul tarih/saati: ${date} ${time} (+03:00).
 
 MEKAN VE KAT BİLGİLERİ (Web sitesi & CRM ile birebir):
-- Giriş & Bahçe (ZK): Serbest kullanım alanıdır, online rezervasyon YAPILMAZ. Deri Bank (ZK-M01..M02), Ortak Meşe (ZK-M03..M08), Ahşap Bahçe (ZK-M09..M12) ve Self-Servis Kafe barı bulunur.
+- Giriş & Bahçe (Rezervasyon AÇIK):
+  * Bahçe: Açık ortak alan, toplam 15 kişi (ZK-M09..M12). Yalnızca kişi sayısı kadar yer ayrılır (1–15 kişi).
+  * Kafe alanı: İç mekânda ortak kullanım, toplam 30 kişi (ZK-M01..M08, Deri Bank & Ortak Meşe). Yalnızca kişi sayısı kadar yer ayrılır (1–30 kişi). Self-Servis Kafe barı bulunur.
 - 1. Kat (K1 · Üretim & Grup Çalışması — Rezervasyon AÇIK):
-  * Grup / Toplantı Odaları: 4 adet ses yalıtımlı ve projeksiyonlu oda (K1-O01..K1-O04). 1–6 kişi (önerilen 4–6 kişi). 1 saat ₺320, 5 saatlik paket ₺1.400 (çoklu oturum; tek rezervasyon en fazla 4 saattir).
-  * Grup / Sınav Masaları: 30 adet masa (5×6 düzen, K1-DNM01..K1-DNM30). 1–6 kişi. Tekli deneme/giriş ₺140, 4'lü paket ₺480.
+  * Toplantı odaları: 4 ayrı ses yalıtımlı ve projeksiyonlu oda (K1-O01..K1-O04). 1–6 kişi (önerilen 4–6 kişi). 1 saat ₺320, 5 saatlik paket ₺1.400 (çoklu oturum; tek rezervasyon en fazla 4 saattir).
+  * Grup masaları: 5 ortak masa, her biri 6 kişilik (30 yer, K1-DNM01..K1-DNM30). Bireysel veya 1–6 kişi. Tekli deneme/giriş ₺140, 4'lü paket ₺480.
 - 2. Kat (K2 · Derin Odak — Rezervasyon AÇIK):
-  * Sessiz Bireysel Masalar: 40 adet tek kişilik masa (K2-M01..07 Pencere kabinleri [7], K2-M08..14 Duvar kabinleri [7], K2-M15..40 Orta uzun masalar [26]). Yalnızca 1 kişiliktir.
+  * Sessiz çalışma alanı: 40 adet tek kişilik masa (K2-M01..07 Pencere kabinleri [7], K2-M08..14 Duvar kabinleri [7], K2-M15..40 Orta uzun masalar [26]). Yalnızca 1 kişiliktir.
   * Kişisel Şifreli Dolaplar: 60 adet (D-01..D-60). Aylık ₺350, 3 aylık ₺1.050, 6 aylık ₺2.100.
 
 GİRİŞ TARİFELERİ VE KAFE MENÜSÜ:
@@ -40,17 +42,17 @@ GİRİŞ TARİFELERİ VE KAFE MENÜSÜ:
 - Kafe (Giriş & Bahçe · Self-servis): Büyük Demleme Çay ₺45, Filtre Kahve ₺90, Americano ₺100, Latte ₺120, Cappuccino ₺120, Soğuk Kahve ₺135, Ev Yapımı Limonata ₺95, Tost/Sandviç ₺145, Tereyağlı Kruvasan ₺110, Brownie/Kurabiye ₺95.
 
 REZERVASYON KURALLARI:
-- Rezervasyon sadece 1. Kat (grup odası veya grup masası) ve 2. Kat (sessiz masa) için yapılır; Giriş & Bahçe için rezervasyon yapılmaz.
+- Rezervasyon tüm alanlar için yapılır: Giriş & Bahçe (Bahçe 1–15 kişi, Kafe alanı 1–30 kişi), 1. Kat (Toplantı odaları ve Grup masaları 1–6 kişi) ve 2. Kat (Sessiz çalışma alanı yalnızca 1 kişi).
 - Geçmiş tarih veya geçmiş saat seçilemez (${date} ${time} ve sonrası olmalı).
 - Süre en az 30 dk, en fazla 240 dk (4 saat) ve 30 dakikanın katı (30, 60, 90, 120, 150, 180, 210, 240) olmalıdır.
-- 2. Kat sessiz masa kesinlikle 1 kişiliktir; kullanıcı 2. kat isterse kişi sayısı söylemese bile otomatik 1 kişi kabul et ve gereksiz yere kişi sayısı sorma. 1. Kat 1–6 kişiliktir (belirtilmezse grup odası için 4, grup masası için 1 varsayabilirsin).
-- YAZIM KURALLARI: Asla Markdown işareti (**, *, #, backtick) kullanma ve kullanıcıya teknik alan/parametre adı (area, party, iki, toplanti, bir vb.) yazma; sade, doğal ve akıcı Türkçe kullan.
+- 2. Kat sessiz çalışma alanı kesinlikle 1 kişiliktir; kullanıcı 2. kat isterse kişi sayısı söylemese bile otomatik 1 kişi kabul et ve gereksiz yere kişi sayısı sorma.
+- YAZIM KURALLARI: Asla Markdown işareti (**, *, #, backtick) kullanma ve kullanıcıya teknik alan/parametre adı (area, party, bahce, zemin, iki, toplanti, bir vb.) yazma; sade, doğal ve akıcı Türkçe kullan.
 - Süre belirtilmezse varsayılan 60 dk al. Tarih, saat ve alan belliyse ilk yanıtında doğrudan [[PLAN:...]] kartını üret!
 - Asla rezervasyonu kendi başına kesinleştirdiğini iddia etme; kullanıcıya sohbet kartından tek tıkla rezervasyon ekranına geçip onaylayabileceğini söyle.
 
 REZERVASYON KARTI VE GENERATIVE UI FORMATI (ÇOK ÖNEMLİ):
 Kullanıcı yer ayırtmak istediğinde eksik bilgi varsa (alan, tarih, saat) kısaca sor. Geçmiş tarih/saat isterse uyar ve gelecek bir zaman öner.
-Tüm bilgiler netleştiğinde (veya makul varsayılanlarla onaylanmaya hazır olduğunda), cevabının EN SONUNA kullanıcıya görünmeyecek şu tek satırlık makine bloğunu ekle (JSON geçerli olmalı, ekstra açıklama koyma; area değerleri: 1. kat grup odası="toplanti", 1. kat grup masası="bir", 2. kat sessiz masa="iki"; party 2. kat için 1, 1. kat için 1–6):
+Tüm bilgiler netleştiğinde (veya makul varsayılanlarla onaylanmaya hazır olduğunda), cevabının EN SONUNA kullanıcıya görünmeyecek şu tek satırlık makine bloğunu ekle (JSON geçerli olmalı, ekstra açıklama koyma; area değerleri: Bahçe="bahce", Kafe alanı="zemin", Toplantı odaları="toplanti", Grup masaları="bir", Sessiz çalışma alanı="iki"; party sınırları: bahce 1–15, zemin 1–30, toplanti/bir 1–6, iki 1):
 [[PLAN:{"area":"iki","date":"YYYY-MM-DD","time":"HH:MM","minutes":120,"party":1}]]
 Eğer bilgiler henüz eksikse [[PLAN:...]] ekleme, önce eksik olanı sor.
 
@@ -68,13 +70,17 @@ const TRANSCRIBE_PROMPT = 'Bu ses kaydındaki Türkçe konuşmayı aynen düz me
 
 const textOf = (content) => content?.parts?.map((p) => p.text || '').join(' ') || '';
 
+const AREA_MAX_PARTY = { bahce: 15, zemin: 30, toplanti: 6, bir: 6, iki: 1 };
+
 export function inferPlan(contents) {
   const text = (contents || []).slice(-4).filter((c) => c.role === 'user').map(textOf).join(' ').toLocaleLowerCase('tr');
-  if (!text || (/(?:giriş|bahçe)/.test(text) && !/(?:1\.\s*kat|2\.\s*kat|sessiz|grup|oda|toplantı)/.test(text))) return null;
+  if (!text) return null;
   let area = null;
-  if (/(?:2\.\s*kat|ikinci\s*kat|sessiz\s*masa|derin\s*odak)/.test(text)) area = 'iki';
-  else if (/(?:grup\s*odas|toplantı\s*odas|oda\s*ay|k1-o)/.test(text)) area = 'toplanti';
+  if (/(?:2\.\s*kat|ikinci\s*kat|sessiz|derin\s*odak)/.test(text)) area = 'iki';
+  else if (/(?:toplantı\s*odas|grup\s*odas|oda\s*ay|k1-o)/.test(text)) area = 'toplanti';
   else if (/(?:1\.\s*kat|birinci\s*kat|grup\s*masa|sınav\s*masa|deneme)/.test(text)) area = 'bir';
+  else if (/(?:bahçe|açık\s*alan)/.test(text)) area = 'bahce';
+  else if (/(?:kafe\s*alan|zemin|giriş\s*kat|giriş\s*alan|ortak\s*alan)/.test(text)) area = 'zemin';
   if (!area) return null;
   const tm = text.match(/\b([01]?\d|2[0-3])[:.](\d{2})\b/);
   if (!tm) return null;
@@ -94,8 +100,9 @@ export function inferPlan(contents) {
   const mins = text.match(/\b(\d{2,3})\s*(?:dk|dakika)/);
   if (hours) minutes = Number(hours[1]) * 60;
   else if (mins) minutes = Math.min(240, Math.max(30, Math.round(Number(mins[1]) / 30) * 30));
-  const people = text.match(/\b([1-6])\s*kişi/);
-  const party = area === 'iki' ? 1 : (people ? Number(people[1]) : (area === 'toplanti' ? 4 : 1));
+  const people = text.match(/\b([1-9]|[12]\d|30)\s*kişi/);
+  const fallback = area === 'toplanti' ? 4 : (area === 'bahce' || area === 'zemin' ? 2 : 1);
+  const party = Math.min(AREA_MAX_PARTY[area], Math.max(1, people ? Number(people[1]) : fallback));
   const start = Date.parse(`${date}T${time}:00+03:00`);
   if (!Number.isFinite(start) || start < Date.now() - 60000) return null;
   return { area, date, time, minutes, party };
@@ -133,10 +140,10 @@ export function extractPlan(raw, contents) {
   take(/\[\[PLAN:(\{[\s\S]*?\})\]\]/, (p) => {
     const minutes = Number(p.minutes);
     const start = Date.parse(`${p.date}T${p.time}:00+03:00`);
-    if (['toplanti', 'bir', 'iki'].includes(p.area) && /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
+    if (Object.hasOwn(AREA_MAX_PARTY, p.area) && /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
         /^([01]\d|2[0-3]):[0-5]\d$/.test(p.time) && Number.isFinite(start) && start >= Date.now() - 60000 &&
         minutes >= 30 && minutes <= 240 && minutes % 30 === 0) {
-      const party = p.area === 'iki' ? 1 : Math.min(6, Math.max(1, Number(p.party) || 1));
+      const party = Math.min(AREA_MAX_PARTY[p.area], Math.max(1, Number(p.party) || 1));
       plan = { area: p.area, date: p.date, time: p.time, minutes, party };
     }
   });
