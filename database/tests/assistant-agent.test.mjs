@@ -97,7 +97,7 @@ test('Unmentioned date and time cannot be silently committed by the model', asyn
 
 test('Gemini resumes a signed tool exchange after a failed completion and retains full turns', async () => {
   const agent = createAgent();
-  const message = 'Bahçede yarın 23.00 üç saat bir kişi';
+  const message = 'Bahçede yarın 23.00 üç saat bir kişi olur mu?';
   const call = functionCall('update_draft', {
     area: 'bahce', date: '2026-12-15', time: '23:00', minutes: 180, party: 1,
     evidence: { date: 'yarın', time: '23.00', minutes: 'üç saat' },

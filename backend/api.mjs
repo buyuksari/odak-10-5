@@ -71,7 +71,7 @@ export function errorResponse(error) {
   return errorResponse(new ApiError(unavailable ? 503 : 500, unavailable ? 'unavailable' : 'internal'));
 }
 
-export async function body(req, fields, limit = 2048) {
+export async function body(req, fields, limit = 2048, optional = []) {
   if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
     throw new ApiError(415, 'unsupported_type');
   if (Number(req.headers.get('content-length')) > limit) throw new ApiError(413, 'too_large');
@@ -92,7 +92,8 @@ export async function body(req, fields, limit = 2048) {
     }
     const result = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
     if (!result || Array.isArray(result) || typeof result !== 'object' ||
-        Object.keys(result).length !== fields.length || !fields.every((key) => Object.hasOwn(result, key)))
+        !Object.keys(result).every((key) => fields.includes(key) || optional.includes(key)) ||
+        !fields.every((key) => Object.hasOwn(result, key)))
       throw new ApiError(400, 'bad_request');
     return result;
   } catch (error) {

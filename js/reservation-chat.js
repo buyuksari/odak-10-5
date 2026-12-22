@@ -20,6 +20,7 @@ export function mountChat(template, approve) {
   let reviewTimer;
   let mode = 'off';
   let pending = null;
+  let earlier = [];
   let ready = false;
   const confirmation = at('transfer');
 
@@ -80,6 +81,7 @@ export function mountChat(template, approve) {
     session = crypto.randomUUID();
     draft = empty();
     pending = null;
+    earlier = [];
     log.replaceChildren();
     input.value = '';
     status.textContent = '';
@@ -118,7 +120,7 @@ export function mountChat(template, approve) {
     try {
       const response = await fetch('/api/assistant/turn', { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.any([turn.signal, AbortSignal.timeout(mode === 'gemini' ? 65000 : 38000)]),
-        body: JSON.stringify({ session, message: text, draft, pending }) });
+        body: JSON.stringify({ session, message: text, draft, pending, earlier }) });
       const outcome = await response.json();
       if (request !== turn) return;
       if (!response.ok) {
@@ -130,6 +132,7 @@ export function mountChat(template, approve) {
         return;
       }
       input.value = '';
+      earlier = [...earlier, text.slice(0, 600)].slice(-4);
       at('options').replaceChildren();
       message('visitor', text);
       draft = outcome.draft;

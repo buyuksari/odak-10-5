@@ -85,9 +85,10 @@ export function assistantHandler({ origin, booking, secret, visitor }, env, {
     const metrics = { calls: 0, tokens: 0, reserved: 0, unreported: 0 };
     try {
       if (!provider) throw new ApiError(503, 'assistant_disabled');
-      const { session, message, draft, pending } = await body(request, ['session', 'message', 'draft', 'pending'], 4096);
+      const { session, message, draft, pending, earlier = [] } = await body(request, ['session', 'message', 'draft', 'pending'], 12288, ['earlier']);
       if (typeof session !== 'string' || !uuid.test(session) || typeof message !== 'string' || message.length > 600 ||
-          !validDraft(draft) || !([null, 'area', 'date', 'time', 'minutes', 'party', 'participation'].includes(pending) ||
+          !validDraft(draft) ||
+          !Array.isArray(earlier) || earlier.length > 4 || !earlier.every((text) => typeof text === 'string' && text.length <= 600) || !([null, 'area', 'date', 'time', 'minutes', 'party', 'participation'].includes(pending) ||
             typeof pending === 'string' && /^party:(?:[1-9]|[12]\d|30)$/.test(pending)))
         throw new ApiError(400, 'assistant_input');
       const screened = screenMessage(message);
@@ -130,7 +131,8 @@ export function assistantHandler({ origin, booking, secret, visitor }, env, {
                   failure?.status === 429 ? failure.retryAfter || 30 : null]);
             }
         };
-        const result = await agent.turn({ key, message: screened.text, now, nativeHistory: gemini,
+        const result = await agent.turn({ key, message: screened.text, now, nativeHistory: gemini, clientDraft: draft,
+          earlier: earlier.map((text) => screenMessage(text)).filter((item) => item?.message && safeForProvider(item)).map(({ text }) => text),
           lookup: (path, plan) => lookup(path, plan, ip),
           complete: async (payload) => {
             try { return await perform(payload); }

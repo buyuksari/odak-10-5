@@ -1,6 +1,7 @@
 import { business, areaDescriptions } from './assistant-business.mjs';
 import { ApiError } from './api.mjs';
 import { areaNames, blank, fields, istanbul, validDraft } from './assistant-plan.mjs';
+import { spokenDate, spokenTime } from './assistant-time.mjs';
 
 const properties = {
   area: { type: ['string', 'null'], enum: [...Object.keys(areaNames), null] },
@@ -44,7 +45,8 @@ function explicitDuration(message) {
   return Number.isFinite(value) ? { minutes: value * (unit === 'saat' ? 60 : 1), evidence: matches[0][1] } : null;
 }
 const { participation: staggeredPolicy, ...publicBusiness } = business;
-const splitReply = (text) => text.match(/(?:\d[.:](?=\d)|[^.!?\n])+[.!?]*/gu) || [];
+// "2. kat" gibi sıra sayılarındaki nokta cümle sonu değildir.
+const splitReply = (text) => text.match(/(?:\d[.:](?=\d)|\d\.(?=\s*\p{Ll})|[^.!?\n])+[.!?]*/gu) || [];
 const quoteKey = (value) => value.normalize('NFKC').toLocaleLowerCase('tr-TR')
   .replace(/[’‘]/g, "'").replace(/(?<=\d)\.(?=\d{2}\b)/g, ':').replace(/\s+/g, ' ').trim();
 const minutesBetween = (start, end) => {
@@ -54,17 +56,32 @@ const minutesBetween = (start, end) => {
 };
 const epoch = ({ date, time }) => Date.parse(date + 'T' + time + ':00+03:00');
 const asPlan = (draft) => Object.fromEntries(bookingFields.map((field) => [field, draft[field]]));
+const asksQuestion = (message) => /\?|(?<!\p{L})(?:m[ıiuü](?:y[ıiuü]m|y[ıiuü]z|s[ıiuü]n|s[ıiuü]n[ıiuü]z)?|fiyat\p{L}*|ücret\p{L}*|nasıl|neden|hangi\p{L}*|öner\p{L}*)(?!\p{L})/iu.test(message.toLocaleLowerCase('tr-TR'));
+const questions = { date: 'hangi gün', time: 'saat kaçta', minutes: 'kaç saat kalacaksınız', party: 'kaç kişi olacaksınız' };
+// Durum netse yanıtı sunucu yazar: eksik bilgi net sorulur, ikinci model çağrısı gerekmez.
+function stateReply(draft, ambiguous) {
+  const missing = bookingFields.filter((field) => draft[field] === null);
+  if (!missing.length) return 'Planın hazır ve şu an uygun görünüyor; henüz yer ayrılmadı. Aşağıdaki karttan kontrol edip onaylayabilirsin.';
+  if (ambiguous && draft.time === null)
+    return 'Saati netleştirelim: ' + ambiguous.map((time) => time.replace(':', '.') + ' olarak mı').join(', ') + '?';
+  if (missing.includes('area'))
+    return 'Not aldım. Hangi alanı istersin: bahçe, kafe, grup masaları, toplantı odası veya sessiz çalışma alanı?';
+  const parts = missing.map((field) => questions[field]);
+  const asked = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' ve ' + parts.at(-1) : parts[0];
+  return 'Not aldım. ' + asked[0].toLocaleUpperCase('tr-TR') + asked.slice(1) + '?';
+}
 
 export function createAgent() {
   const sessions = new Map();
   return {
     clear(key) { sessions.delete(key); },
-    async turn({ key, message, now, lookup, complete, nativeHistory = false }) {
+    async turn({ key, message, now, lookup, complete, nativeHistory = false, clientDraft = null, earlier = [] }) {
       const current = +now;
       for (const [id, entry] of sessions) if (current - entry.at >= ttl) sessions.delete(id);
       const prior = sessions.get(key);
       const pending = prior?.pending?.message === message ? prior.pending : null;
-      const initial = prior?.draft || blank();
+      // Sunucu belleği kalıcı değildir; tarayıcının gönderdiği taslak her zaman günceldir.
+      const initial = clientDraft || prior?.draft || blank();
       let draft = pending?.draft || initial;
       const { areas } = await lookup('/api/areas');
       const area = (code) => areas.find((entry) => entry.code === code);
@@ -73,7 +90,7 @@ export function createAgent() {
         areas: areas.map(({ code, name, max_party }) => ({ code, name, max_party, description: areaDescriptions[code] })) };
       const user = { role: 'user', content: message };
       const history = prior?.history || [];
-      const messages = [{ role: 'system', content: instructions + '\n' + JSON.stringify(context) },
+      const messages = [{ role: 'system', content: instructions },
         ...(pending?.exchange || [user])];
       const historySize = history.length;
       messages.splice(1, 0, ...history);
@@ -90,6 +107,17 @@ export function createAgent() {
       let availability = pending?.availability || null;
       let rule = pending?.rule || prior?.rule || null;
       const stated = nativeHistory ? explicitDuration(message) : null;
+      const spoken = nativeHistory ? spokenTime(message) : null;
+      const day = nativeHistory ? spokenDate(message, context.now.date) : null;
+      const remembered = [...earlier, ...history.filter(({ role, content }) => role === 'user' && content).map(({ content }) => content)];
+      let time = spoken?.time || null;
+      const ambiguous = spoken?.ambiguous || null;
+      const answer = /^(öğleden sonra|öğlen|gündüz|akşam|gece|sabah)(?: olan| olsun| lütfen)?[.! ]*$/u.exec(message.trim().toLocaleLowerCase('tr-TR'));
+      if (nativeHistory && answer && draft.time === null) {
+        const options = remembered.map((text) => spokenTime(text)).filter(Boolean).at(-1)?.ambiguous;
+        if (options) time = options[['gece', 'sabah'].includes(answer[1]) ? 0 : 1];
+      }
+      const lost = !history.length && earlier.length > 0;
       function reject(code, fields = {}) {
         rule = { code, ...fields };
         availability = null;
@@ -110,13 +138,29 @@ export function createAgent() {
         if (!checks.has(signature)) checks.set(signature, await lookup('/api/availability', plan));
         return checks.get(signature).available === true;
       }
+      const range = time && spoken?.endTime ? minutesBetween(time, spoken.endTime) : null;
+      const duration = range || stated?.minutes || null;
+      if (ambiguous && !pending) draft = { ...draft, time: null };
+      // Mesajda açıkça yazan gün, saat ve süre modele bağlı kalmadan taslağa geçer.
+      if (nativeHistory && !pending && !asksQuestion(message)) {
+        for (const [field, value] of [['date', day], ['time', time], ['minutes', duration]]) {
+          const next = { ...draft, [field]: value };
+          if (value !== null && validDraft(next) && !validate(next)) draft = next;
+        }
+      }
       async function invoke(name, args) {
         if (name === 'update_draft') {
-          const { evidence: quotes, endTime, ...patch } = args;
-          if (nativeHistory && stated && endTime == null) patch.minutes = stated.minutes;
+          let { evidence: quotes, endTime, ...patch } = args;
+          if (nativeHistory) {
+            if (day) patch.date = day;
+            if (time) patch.time = time;
+            if (ambiguous) delete patch.time;
+            if (duration) { patch.minutes = duration; endTime = null; }
+          }
+          const known = { date: day, time, minutes: duration };
           const acceptedLimit = rule?.code === 'max_duration' && /^(?:evet|olur|tamam|onaylıyorum|kabul ediyorum)(?:[.! ]*)$/iu.test(message.trim());
           if (acceptedLimit && patch.minutes == null) patch.minutes = 240;
-          const source = [...history.filter(({ role }) => role === 'user').map(({ content }) => content), message];
+          const source = [...remembered, message];
           const signals = {
             date: /\d|bugün|yarın|pazartesi|salı|çarşamba|perşembe|cuma|pazar|hafta|gün|ay/i,
             time: /\d|saat|buçuk|öğle|akşam|sabah|gece/i,
@@ -124,7 +168,8 @@ export function createAgent() {
           };
           const next = { ...draft, ...Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null)) };
           const uncertain = timing.filter((field) => next[field] !== null && next[field] !== draft[field] &&
-            !(field === 'minutes' && (stated && next.minutes === stated.minutes || acceptedLimit && next.minutes === 240)) &&
+            !(known[field] !== null && next[field] === known[field]) &&
+            !(field === 'minutes' && acceptedLimit && next.minutes === 240) &&
             !(typeof quotes?.[field] === 'string' && quotes[field].trim().length >= 2 &&
               signals[field].test(quotes[field]) && source.some((text) => quoteKey(text).includes(quoteKey(quotes[field])))));
           for (const field of uncertain) next[field] = draft[field];
@@ -180,15 +225,31 @@ export function createAgent() {
       let calls = 0;
       let reply;
       let replyRejected = false;
+      let written = false;
+      const direct = async () => {
+        if (!nativeHistory || rule || draft.later || asksQuestion(message)) return null;
+        if (!ambiguous && JSON.stringify(draft) === JSON.stringify(initial)) return null;
+        // Alan henüz seçilmediyse öneriyi model yapar.
+        if (!ambiguous && draft.area === null) return null;
+        if (bookingFields.every((field) => draft[field] !== null)) {
+          if (validate(draft)) return null;
+          availability = { available: await check(draft), checkedAt: now.toISOString() };
+          if (!availability.available) return null;
+        }
+        return stateReply(draft, ambiguous);
+      };
       let acceptedParts;
       const relevantBooking = () => bookingFields.some((field) => draft[field] !== null) || draft.later === true;
       if (stated?.minutes > 240 && !rule) reject('max_duration', { maximumMinutes: 240, requiresUserApproval: true });
       checkpoint();
       for (let round = 0; round < 4; round++) {
         messages[0] = { role: 'system', content: instructions + '\n' + JSON.stringify({ ...context, draft,
+          ...(lost && { earlierVisitorMessages: earlier }), ...(ambiguous && { ambiguousTime: ambiguous }),
           missing: bookingFields.filter((field) => draft[field] === null), verifiedAvailability: availability, rule, ...(stated && { explicitDuration: stated }), ...(draft.later && { participationPolicy: staggeredPolicy }) }) };
         const result = await complete({ messages, tools, tool_choice: nativeHistory && terminal ? 'none' : 'auto', parallel_tool_calls: false });
         if (!result.tool_calls?.length) {
+          reply = await direct();
+          if (reply) { written = true; break; }
           const candidate = result.content?.trim();
           const usable = (sentence) => {
             const unverified = !availability && !alternatives.length &&
@@ -198,7 +259,7 @@ export function createAgent() {
                 !rule && relevantBooking() && planLiteral.test(sentence)));
           };
           const safe = candidate && (usable(candidate) ? candidate :
-            nativeHistory ? splitReply(candidate).filter(usable).join(' ').trim() : '');
+            nativeHistory ? splitReply(candidate).map((part) => part.trim()).filter((part) => !/^\p{Ll}/u.test(part) && usable(part)).join(' ') : '');
           if (safe && /\p{L}[^\n]{5}/u.test(safe)) {
             acceptedParts = safe === candidate ? result.nativeParts : undefined;
             reply = safe.replace(/\*\*([^*]+)\*\*/g, '$1');
@@ -215,6 +276,7 @@ export function createAgent() {
         if (round === 3 || calls + result.tool_calls.length > 4) break;
         messages.push({ role: 'assistant', content: null, tool_calls: result.tool_calls, ...(result.nativeParts && { nativeParts: result.nativeParts }) });
         const native = Boolean(result.nativeParts);
+        let clean = true;
         for (const call of result.tool_calls) {
           const name = call.function?.name;
           const args = call.function?.arguments;
@@ -234,11 +296,26 @@ export function createAgent() {
           if (nativeHistory) terminal = Boolean(rule) || !result.error && !result.needsConfirmation?.length &&
             result.availability?.available !== false && result.available !== false;
           calls++;
+          clean &&= name === 'update_draft' && !result.error &&
+            !result.needsConfirmation?.some((field) => draft[field] !== null);
         }
         checkpoint();
+        if (clean) {
+          reply = await direct();
+          if (reply) { written = true; break; }
+        }
+      }
+      // Model kullanılabilir bir yanıt üretemezse ziyaretçi hata yerine sıradaki soruyu görür.
+      if (!reply && nativeHistory && !rule && !draft.later && relevantBooking() && availability?.available !== false &&
+          bookingFields.some((field) => draft[field] === null)) reply = stateReply(draft, ambiguous);
+      // Onay düğmesi yalnız tam planda görünür; eksik planda "onayla" denmez, eksik bilgi sorulur.
+      if (reply && !written && nativeHistory && !rule && !draft.later && relevantBooking() &&
+          bookingFields.some((field) => draft[field] === null) && /onayl|kartındaki|karttan|planın?ız? hazır/iu.test(reply)) {
+        reply = stateReply(draft, ambiguous);
+        written = true;
       }
       if (!reply || reply.length > 1600) throw new ApiError(502, 'assistant_output');
-      const final = { role: 'assistant', content: reply, ...(acceptedParts && { nativeParts: acceptedParts }) };
+      const final = { role: 'assistant', content: reply, ...(!written && acceptedParts && { nativeParts: acceptedParts }) };
       if (nativeHistory) {
         const groups = [...(prior?.groups || []), [...messages.slice(historySize + 1), final]].slice(-5);
         save({ draft, groups, history: groups.flat(), rule });
@@ -246,7 +323,7 @@ export function createAgent() {
       return { reply, draft, availability, alternatives, ...(rule && { rule }), inference: 'agent',
         missing: [...bookingFields.filter((field) => draft[field] === null), ...(draft.later ? ['participation'] : [])],
         ...(draft.later && { participationNote: staggeredPolicy }),
-        changed: fields.filter((key) => draft[key] !== (prior?.draft || blank())[key]),
+        changed: fields.filter((key) => draft[key] !== initial[key]),
         ...(draft.date && draft.time && draft.minutes && { end: istanbul(new Date(epoch(draft) + draft.minutes * 60_000)) }),
       };
     },
