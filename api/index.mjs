@@ -2,8 +2,13 @@ import reservations from '../netlify/functions/reservations.mjs';
 import assistant from '../netlify/functions/assistant.mjs';
 import crmBridge from '../netlify/functions/crm-bridge.mjs';
 import manage from '../netlify/functions/manage.mjs';
+import appRecords from '../netlify/functions/app-records.mjs';
+import { createAppAi } from '../backend/app-ai.mjs';
 import { createContactHandler } from '../backend/contact-mail.mjs';
 import { createOptionalGmailMail } from '../backend/gmail-smtp.mjs';
+
+const appAi = createAppAi();
+const APP_AI_PATHS = new Set(['/api/health', '/api/ai-chat', '/api/ai-plan', '/api/ai-transcribe']);
 
 let contactHandler;
 function contact(request, ip) {
@@ -28,6 +33,8 @@ function route(request) {
   const path = new URL(request.url).pathname;
   const ip = clientIp(request);
   if (path === '/api/contact') return contact(request, ip);
+  if (APP_AI_PATHS.has(path)) return appAi(request, { ip });
+  if (path === '/api/orders' || path === '/api/lockers') return appRecords(request, { ip });
   if (under(path, '/api/crm')) return crmBridge(request);
   if (under(path, '/api/assistant')) return assistant(request, { ip });
   if (under(path, '/api/manage')) return manage(request, { ip });

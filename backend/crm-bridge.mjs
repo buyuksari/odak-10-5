@@ -108,6 +108,18 @@ export function createCrmBridge({ db, origin, secret, staffPassword, local = fal
           ...(current.role !== 'admin' && { contact_value: maskContact(r.contact_value) }) }));
         return reply({ ok: true, syncedAt: new Date().toISOString(), reservations: list });
       }
+      if (path === '/api/crm/orders' && request.method === 'GET') {
+        const current = session(request);
+        if (!current) return reply({ ok: false, error: 'unauthorized' }, 401);
+        const { rows } = await db.query('select odak.crm_list_app_records() as rows');
+        let list = rows[0]?.rows ?? [];
+        if (typeof list === 'string') list = JSON.parse(list);
+        const records = list.map((r) => ({ ...r, customer: { ...r.customer,
+          contactKeys: ['email', 'phone'].map((channel) => contactKey(channel, r.customer?.[channel])).filter(Boolean),
+          ...(current.role !== 'admin' && { phone: maskContact(r.customer?.phone), email: maskContact(r.customer?.email) }),
+        } }));
+        return reply({ ok: true, syncedAt: new Date().toISOString(), records });
+      }
       if (path === '/api/crm/assistant' && request.method === 'POST') {
         if (!local && request.headers.get('origin') !== origin) return reply({ ok: false, error: 'forbidden' }, 403);
         const current = session(request);

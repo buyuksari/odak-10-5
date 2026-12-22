@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2F57">
+<title>ODAK 10,5</title>
+<link rel="icon" href="assets/icon192.png">
+<link rel="apple-touch-icon" href="assets/icon192.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<script>
+if(location.protocol==='file:'){
+ fetch('http://localhost:4105/health',{signal:AbortSignal.timeout(700)}).then(r=>r.ok&&location.replace('http://localhost:4105/')).catch(()=>{
+  document.addEventListener('DOMContentLoaded',()=>{
+   document.body.innerHTML='<div id="shell" class="file-guide"><main style="display:grid;place-items:center;padding:28px"><section style="text-align:center;padding:28px 22px"><div class="ai-orb" style="margin:0 auto 14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div><h2>ODAK 10,5</h2><p style="margin:12px 0">Canlı rezervasyon, ODAK AI ve e-posta doğrulaması yerel sunucu üzerinden çalışır.</p><p>Klasördeki <b>ODAK_10_5_Uygulamayi_Ac.bat</b> dosyasına çift tıklayarak uygulamayı başlat.</p><button class="cta" style="margin-top:16px" onclick="location.replace(\'http://localhost:4105/\')">Sunucu açıksa bağlan</button></section></main></div>'
+  })
+ })
+}
+</script>
+<div id="shell">
+ <header></header>
+ <div id="readyBanner" hidden></div>
+ <main></main>
+ <div id="cafeCartBar" hidden></div>
+ <nav></nav>
+ <aside role="status" hidden></aside>
+ <div id="celebrate" hidden></div>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/qr.js"></script>
+<script src="assets/live.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/crmSync.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, rm, writeFile, copyFile, cp, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,6 +44,20 @@ for (const file of files) {
     await copyFile(source, target);
   }
 }
+// Mobil uygulama: yalnız izinli türler kopyalanır; sw.js önbellek adı içerik özetiyle damgalanır.
+const appFiles = ['index.html', 'manifest.json'];
+for (const entry of await readdir(resolve(root, 'app/assets'), { withFileTypes: true })) {
+  if (entry.isFile() && /^[A-Za-z0-9_-]+\.(?:js|css|ttf|jpg|png|ico|txt)$/.test(entry.name)) appFiles.push('assets/' + entry.name);
+}
+const appHash = createHash('sha256');
+await mkdir(resolve(destination, 'app/assets'), { recursive: true });
+for (const file of appFiles.sort()) {
+  appHash.update(await readFile(resolve(root, 'app', file)));
+  await copyFile(resolve(root, 'app', file), resolve(destination, 'app', file));
+}
+const worker = await readFile(resolve(root, 'app/sw.js'), 'utf8');
+await writeFile(resolve(destination, 'app/sw.js'), worker.replace('__ODAK_VERSION__', appHash.digest('hex').slice(0, 12)));
+
 const crmSource = await (async () => {
   for (const candidate of [resolve(root, 'crm/dist'), resolve(root, 'crm-dist'), resolve(root, '../odak-crm/dist')]) {
     if (await stat(candidate).then((info) => info.isDirectory(), () => false)) return candidate;
@@ -55,4 +70,4 @@ if (crmSource) {
 } else {
   console.warn('Uyarı: CRM derlemesi bulunamadı (crm-dist veya ../odak-crm/dist); dist/crm oluşturulmadı.');
 }
-console.log('Netlify yayın dizini hazır (' + files.length + ' dosya).');
+console.log('Netlify yayın dizini hazır (' + files.length + ' site dosyası, ' + (appFiles.length + 1) + ' uygulama dosyası).');

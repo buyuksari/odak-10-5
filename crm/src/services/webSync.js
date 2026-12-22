@@ -7,6 +7,7 @@ import { resourceIds } from '../domain/constants.js';
 import { applyConsents } from './crmActions.js';
 
 const API_URL = '../api/crm/reservations';
+const ORDERS_URL = '../api/crm/orders';
 const TIMEOUT_MS = 5000;
 const DISCONNECTED = Object.freeze({ connected: false, count: 0, latestDay: null });
 
@@ -173,6 +174,45 @@ export function mergeWebRecords(state, records) {
   return { patch, added };
 }
 
+/**
+ * Mobil uygulamanın kafe siparişi ve dolap kayıtlarını ekler. Aynı `idempotencyKey` ikinci kez işlenmez
+ * (uygulama aynı tarayıcıda doğrudan yazmış olabilir).
+ */
+export function mergeAppRecords(state, records) {
+  let { Customers, Orders, OrderItems, LockerAssignments } = state;
+  let added = 0;
+  for (const r of records) {
+    if (!r?.order || !r.customer || !Array.isArray(r.orderItems) || Orders.some((o) => o.idempotencyKey === r.idempotencyKey)) continue;
+    const { contactKeys = [], ...incoming } = r.customer;
+    let customer = Customers.find((c) => contactKeys.includes(c.webContactKey))
+      ?? findCustomer(Customers, 'email', incoming.email)
+      ?? findCustomer(Customers, 'phone', incoming.phone);
+    if (!customer) {
+      customer = { ...incoming, ...(contactKeys[0] && { webContactKey: contactKeys[0] }) };
+      Customers = [...Customers, customer];
+    }
+    const { customerId } = customer;
+    Orders = [...Orders, { ...r.order, customerId }];
+    OrderItems = [...OrderItems, ...r.orderItems];
+    if (r.lockerAssignment) LockerAssignments = [...LockerAssignments, { ...r.lockerAssignment, customerId }];
+    added += 1;
+  }
+  return { patch: added ? { Customers, Orders, OrderItems, LockerAssignments } : {}, added };
+}
+
+/** Sipariş ucu yoksa ya da hata verirse rezervasyon eşitlemesi etkilenmez. */
+async function syncAppRecords(store, signal) {
+  try {
+    const response = await fetch(ORDERS_URL, { credentials: 'include', signal });
+    const body = response.ok ? await response.json() : null;
+    if (body?.ok !== true || !Array.isArray(body.records)) return;
+    const { patch, added } = mergeAppRecords(store.getState(), body.records);
+    if (added) store.commit(patch);
+  } catch {
+    // yerel mod sessizce sürer
+  }
+}
+
 let current = { ...DISCONNECTED, pendingRefs: [], pendingItems: [], syncing: false, syncedAt: null };
 let inFlight = null;
 
@@ -218,6 +258,7 @@ async function runSync(store) {
       result = { connected: true, count: records.length, added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt,
         pendingRefs: records.filter((r) => r.status === 'pending').map((r) => String(r.reference)),
         pendingItems: records.filter((r) => r.status === 'pending').map(toPendingItem).sort(byStart) };
+      await syncAppRecords(store, controller.signal);
     }
   } catch {
     // Ağ hatası, zaman aşımı ya da bozuk yanıt: yerel mod sessizce sürer.
