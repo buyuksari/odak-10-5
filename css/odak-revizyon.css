@@ -629,7 +629,6 @@ html[data-theme="dark"] .urun-detay-baglanti { color: #08101d; }
   border-radius: var(--o-kose-m);
   background: color-mix(in srgb, var(--o-yuzey-2) 55%, transparent);
 }
-.urun-detay-fiyat details[open] { background: var(--o-yuzey); border-color: color-mix(in srgb, var(--renk-lacivert) 40%, transparent); }
 .urun-detay-fiyat summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; list-style: none; }
 .urun-detay-fiyat summary::-webkit-details-marker { display: none; }
 .urun-detay-fiyat summary::after {
