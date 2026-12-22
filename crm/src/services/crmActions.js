@@ -118,7 +118,7 @@ function customerFields(state, payload, customerId) {
 }
 
 /** İzin durumunu günceller ve her değişikliği ConsentHistory'ye ekler. */
-function applyConsents(state, customerId, wanted, { at, key, source }) {
+export function applyConsents(state, customerId, wanted, { at, key, source }) {
   let { Consents, ConsentHistory } = state;
   const consentId = numberer(Consents, 'consentId', 'CNS');
   const historyId = numberer(ConsentHistory, 'historyId', 'CNH');

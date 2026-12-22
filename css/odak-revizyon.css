@@ -3274,3 +3274,7 @@ html[data-theme="dark"] #rez-form #rez-db-iptal:hover { background: rgb(248 113 
   .footer-alt .footer-yukari { grid-column: 1; grid-row: auto; justify-self: end; }
   .site-footer .footer-bilgiler nav a { min-block-size: 44px; }
 }
+
+/* Rezervasyon: isteğe bağlı kampanya izni */
+.rez-icerik .rez-izin { display: flex; align-items: flex-start; gap: .6rem; min-height: 44px; margin-block: .75rem; font-weight: 500; line-height: 1.5; cursor: pointer; }
+.rez-icerik .rez-izin input { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: .2rem 0 0; }

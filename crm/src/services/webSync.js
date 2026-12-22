@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { resourceIds } from '../domain/constants.js';
+import { applyConsents } from './crmActions.js';
 
 const API_URL = '../api/crm/reservations';
 const TIMEOUT_MS = 5000;
@@ -59,8 +60,15 @@ export function toIso(value) {
 const digits = (v) => String(v ?? '').replace(/\D/g, '').slice(-10);
 const WEB_STATUS = { pending: 'confirmed', confirmed: 'confirmed', cancelled: 'cancelled', expired: 'cancelled' };
 
-/** Aynı kişiyi telefon (son 10 hane) ya da e-posta ile bulur. */
-function findCustomer(customers, channel, value) {
+const isMasked = (value) => String(value ?? '').includes('*');
+
+/**
+ * Aynı kişiyi önce sunucunun eşleştirme anahtarıyla, sonra açık telefon (son 10 hane) ya da
+ * e-posta ile bulur. Maskeli değer hiçbir zaman eşleştirmede kullanılmaz.
+ */
+function findCustomer(customers, channel, value, contactKey) {
+  const byKey = contactKey ? customers.find((c) => c.webContactKey === contactKey) : undefined;
+  if (byKey || isMasked(value)) return byKey;
   if (channel === 'email') {
     const mail = String(value ?? '').trim().toLowerCase();
     return mail ? customers.find((c) => c.email?.toLowerCase() === mail) : undefined;
@@ -71,22 +79,29 @@ function findCustomer(customers, channel, value) {
 
 const shortId = (reference) => String(reference).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase();
 
+/** Eşleştirme anahtarını ve sonradan maskesiz (Yönetici) gelen iletişimi müşteriye işler. */
+function completeCustomer(customers, customerId, r) {
+  const holder = customers.find((c) => c.customerId === customerId);
+  if (!holder || holder.status === 'anonymized') return customers;
+  const patch = {};
+  if (r.contact_key && !holder.webContactKey) patch.webContactKey = r.contact_key;
+  const field = r.channel === 'email' ? 'email' : r.channel === 'phone' ? 'phone' : null;
+  const raw = String(r.contact_value ?? '').trim();
+  if (field && raw && !isMasked(raw) && (!holder[field] || isMasked(holder[field]))) patch[field] = raw;
+  return Object.keys(patch).length ? customers.map((c) => (c === holder ? { ...c, ...patch } : c)) : customers;
+}
+
 /** Tek bir web kaydını `{ customers, reservations }` listelerine uygular; değişiklik yoksa aynı diziyi döndürür. */
 function applyOne(r, customers, reservations) {
   const key = `WEB-${r.reference}`;
   const status = WEB_STATUS[r.status];
   const existing = reservations.find((x) => x.idempotencyKey === key);
   if (existing) {
-    // Maskeli gelmiş iletişim, sonradan maskesiz (Yönetici) gelirse gerçek değerle tamamlanır.
-    const field = r.channel === 'email' ? 'email' : r.channel === 'phone' ? 'phone' : null;
-    const raw = String(r.contact_value ?? '').trim();
-    const holder = field && raw && !raw.includes('*') ? customers.find((c) => c.customerId === existing.customerId) : undefined;
-    if (holder && (!holder[field] || String(holder[field]).includes('*'))) {
-      customers = customers.map((c) => (c === holder ? { ...c, [field]: raw } : c));
-    }
+    const { customerId } = existing;
+    customers = completeCustomer(customers, customerId, r);
     // Yerelde tamamlanan / gelmedi işaretlenen kayıt web durumuyla ezilmez.
-    if (!status || status === existing.status || !['confirmed', 'cancelled'].includes(existing.status)) return { customers, reservations, added: 0 };
-    return { customers, reservations: reservations.map((x) => (x === existing ? { ...x, status } : x)), added: 0 };
+    if (!status || status === existing.status || !['confirmed', 'cancelled'].includes(existing.status)) return { customers, reservations, added: 0, customerId };
+    return { customers, reservations: reservations.map((x) => (x === existing ? { ...x, status } : x)), added: 0, customerId };
   }
 
   const startsAt = toIso(r.starts_at ?? r.startsAt ?? (r.date && `${r.date}T${r.start_time ?? r.start ?? '00:00'}`));
@@ -94,7 +109,7 @@ function applyOne(r, customers, reservations) {
   const slot = startsAt && endsAt && Date.parse(endsAt) > Date.parse(startsAt) && status && mapWebPlace(r.area, r.place, reservations, startsAt, endsAt);
   if (!slot) return { customers, reservations, added: 0 };
 
-  let customer = findCustomer(customers, r.channel, r.contact_value);
+  let customer = findCustomer(customers, r.channel, r.contact_value, r.contact_key);
   let nextCustomers = customers;
   if (!customer) {
     const createdAt = toIso(r.created_at ?? r.createdAt);
@@ -107,8 +122,11 @@ function applyOne(r, customers, reservations) {
       status: 'active',
       // Kayıt, rezervasyon başlangıcından geç olamaz.
       createdAt: createdAt && Date.parse(createdAt) < Date.parse(startsAt) ? createdAt : startsAt,
+      ...(r.contact_key && { webContactKey: r.contact_key }),
     };
     nextCustomers = [...customers, customer];
+  } else {
+    nextCustomers = completeCustomer(customers, customer.customerId, r);
   }
   const reservation = {
     reservationId: `RSV-W${shortId(r.reference)}`,
@@ -116,7 +134,43 @@ function applyOne(r, customers, reservations) {
     ...slot,
     startsAt, endsAt, status, channel: 'Web', idempotencyKey: key,
   };
-  return { customers: nextCustomers, reservations: [...reservations, reservation], added: 1 };
+  return { customers: nextCustomers, reservations: [...reservations, reservation], added: 1, customerId: customer.customerId };
+}
+
+/**
+ * Rezervasyon formunda verilen kampanya iznini bir kez işler. Aynı kayıt tekrar çekildiğinde
+ * ya da kişi izni sonradan değiştirdiyse üzerine yazılmaz; işaretsiz kutu mevcut izni silmez.
+ */
+function applyWebConsent(r, customer, { Consents, ConsentHistory }) {
+  const at = toIso(r.marketing_consent_at);
+  const channel = r.channel === 'email' ? 'email' : r.channel === 'phone' ? 'sms' : null;
+  if (!at || !channel || !customer || customer.status === 'anonymized') return null;
+  const key = `WEB-CONSENT-${r.reference}`;
+  if (ConsentHistory.some((h) => h.idempotencyKey === key)) return null;
+  const current = Consents.find((c) => c.customerId === customer.customerId && c.consentChannel === channel);
+  if (current && Date.parse(current.updatedAt) >= Date.parse(at)) return null;
+  return applyConsents({ Consents, ConsentHistory }, customer.customerId, [[channel, true]], { at, key, source: 'Web' });
+}
+
+/** Sunucu kayıtlarını mevcut duruma uygular; `patch` yalnızca değişen tabloları içerir. */
+export function mergeWebRecords(state, records) {
+  let customers = state.Customers;
+  let reservations = state.Reservations;
+  let consents = { Consents: state.Consents, ConsentHistory: state.ConsentHistory };
+  let added = 0;
+  for (const r of records) {
+    const next = applyOne(r, customers, reservations);
+    ({ customers, reservations } = next);
+    added += next.added;
+    const granted = next.customerId && applyWebConsent(r, customers.find((c) => c.customerId === next.customerId), consents);
+    if (granted) consents = { Consents: granted.Consents, ConsentHistory: granted.ConsentHistory };
+  }
+  const patch = {
+    ...(customers !== state.Customers && { Customers: customers }),
+    ...(reservations !== state.Reservations && { Reservations: reservations }),
+    ...(consents.Consents !== state.Consents && consents),
+  };
+  return { patch, added };
 }
 
 let current = { ...DISCONNECTED, pendingRefs: [], pendingItems: [], syncing: false, syncedAt: null };
@@ -158,17 +212,10 @@ async function runSync(store) {
     const body = response.ok ? await response.json() : null;
     if (body?.ok === true && Array.isArray(body.reservations)) {
       const records = body.reservations.filter((r) => r?.reference);
-      let state = store.getState();
-      let acc = { customers: state.Customers, reservations: state.Reservations, added: 0 };
-      for (const r of records) {
-        const next = applyOne(r, acc.customers, acc.reservations);
-        acc = { ...next, added: acc.added + next.added };
-      }
-      if (acc.customers !== state.Customers || acc.reservations !== state.Reservations) {
-        store.commit({ Customers: acc.customers, Reservations: acc.reservations });
-      }
+      const { patch, added } = mergeWebRecords(store.getState(), records);
+      if (Object.keys(patch).length) store.commit(patch);
       const days = records.map((r) => toIso(r.starts_at ?? r.startsAt ?? (r.date && `${r.date}T00:00`))?.slice(0, 10)).filter(Boolean).sort();
-      result = { connected: true, count: records.length, added: acc.added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt,
+      result = { connected: true, count: records.length, added, latestDay: days.at(-1) ?? null, syncedAt: result.syncedAt,
         pendingRefs: records.filter((r) => r.status === 'pending').map((r) => String(r.reference)),
         pendingItems: records.filter((r) => r.status === 'pending').map(toPendingItem).sort(byStart) };
     }

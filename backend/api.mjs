@@ -166,6 +166,9 @@ async function notifySubmitted({ mail, businessEmail, publicOrigin, info, partic
   clearTimeout(timer);
 }
 
+// rezervasyon.html'deki izin metni değişirse bu sürümü de güncelle.
+const MARKETING_CONSENT_VERSION = '2026-12-22';
+
 export function createApi({ origin, secret, booking, admin, verifyAdmin, rateLimit, mail, businessEmail, publicOrigin }) {
   const windows = new Map();
   function limit(ip, group, max) {
@@ -261,11 +264,18 @@ export function createApi({ origin, secret, booking, admin, verifyAdmin, rateLim
       }
       if (action === 'submit') {
         if (rateLimit) await rateLimit(ip, 'submit');
-        const { participants } = await body(req, ['participants'], 49152);
+        const { participants, marketingConsent = false } = await body(req, ['participants'], 49152, ['marketingConsent']);
+        if (typeof marketingConsent !== 'boolean') throw new ApiError(400, 'bad_request');
         if (!Array.isArray(participants) || participants.length < 1 || participants.length > 30)
           throw new ApiError(422, 'invalid_participants');
         const people = participants.map(contact);
         await booking.query('select odak.submit_reservation($1,$2,$3)', [id, key, JSON.stringify(people)]);
+        // Kampanya izni yalnız rezervasyonu yapan kişiye yazılır. Yazılamazsa rezervasyon bozulmaz,
+        // izin verilmemiş sayılır.
+        if (marketingConsent) {
+          try { await booking.query('select odak.record_marketing_consent($1,$2,$3)', [id, key, MARKETING_CONSENT_VERSION]); }
+          catch { console.error('marketing_consent_error'); }
+        }
         const info = await summary(id, key);
         if (mail) {
           try { await notifySubmitted({ mail, businessEmail, publicOrigin: publicOrigin || origin, info, participants: people, id }); }

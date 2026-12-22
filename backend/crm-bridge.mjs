@@ -47,6 +47,13 @@ export function createCrmBridge({ db, origin, secret, staffPassword, local = fal
     } catch { return null; }
   }
 
+  // Maskeli roller de aynı kişiyi eşleştirebilsin diye: geri okunamayan, sunucu sırrıyla üretilen anahtar.
+  const contactKey = (channel, value) => {
+    const text = String(value ?? '').trim().toLowerCase();
+    const normalized = channel === 'email' ? text : text.replace(/\D/g, '').slice(-10);
+    return normalized ? createHmac('sha256', secret).update(`odak-crm-contact:${channel}:${normalized}`).digest('base64url').slice(0, 22) : '';
+  };
+
   // Onay/iptal sonrası ziyaretçiye e-posta. Hata CRM yanıtını asla etkilemez.
   async function notifyTransition(reference, status) {
     try {
@@ -97,7 +104,8 @@ export function createCrmBridge({ db, origin, secret, staffPassword, local = fal
         const { rows } = await db.query('select odak.crm_list_reservations($1, $2) as rows', [30, 60]);
         let list = rows[0]?.rows ?? [];
         if (typeof list === 'string') list = JSON.parse(list);
-        if (current.role !== 'admin') list = list.map((r) => ({ ...r, contact_value: maskContact(r.contact_value) }));
+        list = list.map((r) => ({ ...r, contact_key: contactKey(r.channel, r.contact_value),
+          ...(current.role !== 'admin' && { contact_value: maskContact(r.contact_value) }) }));
         return reply({ ok: true, syncedAt: new Date().toISOString(), reservations: list });
       }
       if (path === '/api/crm/assistant' && request.method === 'POST') {

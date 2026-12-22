@@ -376,8 +376,10 @@ async function holdPlan(plan) {
 }
 
 async function submitHeld(data) {
-  const submitted = await api('reservations/' + record.reference + '/submit', 'POST', { participants: data });
+  const submitted = await api('reservations/' + record.reference + '/submit', 'POST', { participants: data,
+    marketingConsent: byId('rez-kampanya').checked });
   participants.clear();
+  byId('rez-kampanya').checked = false;
   byId('rez-katilimci-ozet').textContent = '';
   showRecord(submitted, true);
 }
