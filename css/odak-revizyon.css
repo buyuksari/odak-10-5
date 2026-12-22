@@ -3275,6 +3275,18 @@ html[data-theme="dark"] #rez-form #rez-db-iptal:hover { background: rgb(248 113 
   .site-footer .footer-bilgiler nav a { min-block-size: 44px; }
 }
 
-/* Rezervasyon: isteğe bağlı kampanya izni */
-.rez-icerik .rez-izin { display: flex; align-items: flex-start; gap: .6rem; min-height: 44px; margin-block: .75rem; font-weight: 500; line-height: 1.5; cursor: pointer; }
-.rez-icerik .rez-izin input { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: .2rem 0 0; }
+/* Rezervasyon: isteğe bağlı kampanya izni.
+   Seçiciler, formun genel etiket ve giriş alanı stillerini geçecek kadar özgül olmalı. */
+.rez-yerlesim label[for].rez-izin {
+  display: flex; align-items: flex-start; gap: .75rem;
+  margin-block: 1rem; padding: .85rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: var(--o-kose-m);
+  font-size: .875rem; font-weight: 500; line-height: 1.5; cursor: pointer;
+}
+.rez-yerlesim label[for].rez-izin:has(:checked) { border-color: #ee5406; background: rgb(238 84 6 / 7%); }
+.rez-yerlesim .rez-izin input[type="checkbox"] {
+  flex: none; inline-size: 1.125rem; block-size: 1.125rem; min-inline-size: 0; min-block-size: 0;
+  margin: .1rem 0 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none;
+  accent-color: #ee5406; cursor: pointer;
+}
+.rez-yerlesim .rez-izin small { display: block; margin-block-start: .15rem; font-size: .8125rem; font-weight: 400; opacity: .72; }
