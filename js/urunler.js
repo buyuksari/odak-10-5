@@ -17,7 +17,6 @@ const urunIndeksi = new Map(urunler.map((urun) => [urun.id, urun]));
 
 function fiyatListesi(baslik, prices) {
   const section = document.createElement('details');
-  section.open = true;
   const heading = document.createElement('summary');
   const list = document.createElement('dl');
   heading.textContent = baslik;

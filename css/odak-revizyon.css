@@ -858,30 +858,46 @@ html[data-theme="dark"] .galeri-bina .maket-stage {
   backdrop-filter: blur(6px);
 }
 
-/* Tam ekran fotoğraf: tema bağımsız, koyu ışık kutusu */
+/* Büyütülmüş fotoğraf penceresi: seçili temayı izler */
 .galeri-detay {
+  border: 0;
+  border-radius: var(--o-kose-l);
+  background: var(--o-yuzey);
+  color: var(--renk-antrasit);
+  box-shadow: var(--o-golge-3);
+}
+.galeri-detay::backdrop { background: rgb(11 30 48 / 62%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.galeri-detay-gorsel { border-radius: var(--o-kose-s); max-block-size: min(68dvh, 760px); }
+.galeri-detay-aciklama { max-inline-size: 70ch; }
+.galeri-detay button {
+  padding-inline: 1.1rem;
+  border: 1px solid var(--o-cizgi-guclu);
+  border-radius: var(--o-hap);
+  background: var(--o-yuzey-2);
+  color: var(--renk-lacivert);
+}
+.galeri-detay button:hover { background: var(--renk-lacivert); border-color: var(--renk-lacivert); color: var(--o-yuzey); }
+.galeri-detay .galeri-kapat { inline-size: 44px; padding: 0; border-radius: 50%; }
+.galeri-detay button:focus-visible { outline: 2px solid var(--renk-turuncu); outline-offset: 3px; }
+
+/* Gece modu: koyu ışık kutusu */
+html[data-theme="dark"] .galeri-detay {
   --l-metin: #eee5d3;
   border: 1px solid rgb(238 229 211 / 12%);
-  border-radius: var(--o-kose-l);
   background: #0f1c28;
   color: var(--l-metin);
   box-shadow: 0 40px 90px -30px rgb(0 0 0 / 70%);
 }
-.galeri-detay::backdrop { background: rgb(6 12 18 / 86%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.galeri-detay h2 { color: var(--l-metin); }
-.galeri-detay-gorsel { border-radius: var(--o-kose-s); max-block-size: min(68dvh, 760px); }
-.galeri-detay-aciklama { color: rgb(238 229 211 / 82%); max-inline-size: 70ch; }
-.galeri-detay button {
-  padding-inline: 1.1rem;
-  border: 1px solid rgb(238 229 211 / 26%);
-  border-radius: var(--o-hap);
+html[data-theme="dark"] .galeri-detay::backdrop { background: rgb(6 12 18 / 86%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+html[data-theme="dark"] .galeri-detay h2 { color: var(--l-metin); }
+html[data-theme="dark"] .galeri-detay-aciklama { color: rgb(238 229 211 / 82%); }
+html[data-theme="dark"] .galeri-detay button {
+  border-color: rgb(238 229 211 / 26%);
   background: rgb(238 229 211 / 6%);
   color: var(--l-metin);
 }
-.galeri-detay button:hover { background: var(--l-metin); border-color: var(--l-metin); color: #0f1c28; }
-.galeri-detay .galeri-kapat { inline-size: 44px; padding: 0; border-radius: 50%; }
-.galeri-detay button:focus-visible { outline: 2px solid var(--renk-turuncu); outline-offset: 3px; }
-.galeri-sayac { color: rgb(238 229 211 / 70%); }
+html[data-theme="dark"] .galeri-detay button:hover { background: var(--l-metin); border-color: var(--l-metin); color: #0f1c28; }
+html[data-theme="dark"] .galeri-sayac { color: rgb(238 229 211 / 70%); }
 
 /* ---------- 11. Rezervasyon ---------- */
 .rez-giris h1 { letter-spacing: -.02em; }
