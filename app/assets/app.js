@@ -829,7 +829,8 @@ Object.assign(screens,{
  delete:()=>title('Hesabımı Kalıcı Sil')+card(`<form data-submit="${bind(d=>{if(!/^s[iıİI]l$/i.test(d.confirm.trim()))return toast('SİL yazarak onayla.','err');if(user.res.some(live))return toast('Önce aktif rezervasyonlarını iptal et.','err');store.remove();logout();toast('Hesabın silindi.')})}">${field('Fotoğrafın ve tüm yerel hesap kayıtların silinir. Onay için SİL yaz.','confirm','text','','required placeholder="SİL" autocomplete=off')}<button id="delBtn" class="cta" disabled>Hesabımı Kalıcı Sil</button></form>`)
 })
 if(location.protocol!=='file:'&&'serviceWorker' in navigator&&isSecureContext){
- let l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);navigator.serviceWorker.register('./sw.js')
+ if(!document.querySelector('link[rel="manifest"]')){let l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}
+ navigator.serviceWorker.register('./sw.js')
 }
 api('/api/health').then(()=>{aiMode='Canlı Asistan';if(page==='ai'||page==='chat')render()}).catch(()=>{})
 render(true);setInterval(tick,500);setInterval(refresh,12000);refresh()

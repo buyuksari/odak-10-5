@@ -1,1 +1,19 @@
-{"name":"ODAK 10,5","short_name":"ODAK","start_url":"./index.html","display":"standalone","theme_color":"#0B2F57","background_color":"#FAF7F1","icons":[{"src":"assets/icon192.png","sizes":"192x192","type":"image/png"},{"src":"assets/icon512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "id": "/app/",
+  "scope": "/app/",
+  "name": "ODAK 10,5 · Kütüphane & Kafe",
+  "short_name": "ODAK 10,5",
+  "description": "Bandırma 7/24 çalışma kütüphanesi & kafe — canlı rezervasyon, ODAK AI, kafe siparişi ve şifreli dolap uygulaması.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "tr",
+  "dir": "ltr",
+  "theme_color": "#0B2F57",
+  "background_color": "#FAF7F1",
+  "icons": [
+    { "src": "assets/icon192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
