@@ -24,7 +24,7 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 </div>
 
 > [!NOTE]
-> Bu bir **prototiptir**. Temel veri sentetiktir ve tarayıcıda (`localStorage`) saklanır; barındırılan kipte web sitesi rezervasyonları ile mobil uygulama kayıtları sunucudan eklenir. Rol seçici bir güvenlik önlemi değildir. Web köprüsü ve Gemini asistanı yalnızca barındırılan (Vercel + Supabase) kipte, sunucu tarafı yetkiyle çalışır.
+> Bu bir **prototiptir**. Temel veri sentetiktir ve tarayıcıda (`localStorage`) saklanır; barındırılan kipte web sitesi rezervasyonları ile mobil uygulama kayıtları sunucudan eklenir. Demo giriş hesapları ve tarayıcıdaki oturum bir güvenlik önlemi değildir. Web köprüsü ve Gemini asistanı yalnızca barındırılan (Vercel + Supabase) kipte, sunucu tarafı yetkiyle çalışır.
 
 ## Öne çıkanlar
 
@@ -49,15 +49,15 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/musteriler.png" alt="Müşteri yolculuğu grafiği ve günlük aktivite takvimi"><br><b>Müşteriler &amp; 360°</b></td>
-    <td width="50%"><img src="docs/screenshots/katlar.png" alt="3D kat görünümü, doluluk kartları ve 24 saatlik yoğunluk"><br><b>Katlar, Rezervasyon &amp; Dolaplar</b></td>
+    <td width="50%"><img src="docs/screenshots/katlar.png" alt="Son gelen rezervasyonlar tablosu, 3D kat görünümü ve doluluk kartları"><br><b>Katlar, Rezervasyon &amp; Dolaplar</b></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/satis.png" alt="Satış özeti ve aylık düzenli gelir trendi"><br><b>Satış &amp; Üyelikler</b></td>
+    <td><img src="docs/screenshots/satis.png" alt="Satış özeti, son siparişler akışı ve aylık düzenli gelir trendi"><br><b>Satış &amp; Üyelikler</b></td>
     <td><img src="docs/screenshots/destek.png" alt="Yanıt ve çözüm süreleri, kategori dağılımı ve destek kayıtları"><br><b>Destek &amp; Şikâyetler</b></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/pazarlama.png" alt="RFM segment haritası ve segment aksiyonları"><br><b>Pazarlama &amp; Analitik</b></td>
-    <td><img src="docs/screenshots/yonetim.png" alt="Rol yetki matrisi"><br><b>Yönetim &amp; Sistem</b></td>
+    <td><img src="docs/screenshots/yonetim.png" alt="Rol ve Yetki Matrisi"><br><b>Yönetim &amp; Sistem</b></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/screenshots/katlar-3d-rezerve.png" alt="Zemin Kat 3D görünümünde boş bahçe masası üzerinde Rezervasyon aç rozeti" width="70%"><br><b>3D'den tıkla–rezerve et</b></td>
@@ -104,7 +104,7 @@ Uygulama `http://localhost:5173` adresinde açılır.
 | Sipariş iadesi | ✅ | — | — | — |
 | Kayıt silme / anonimleştirme | ✅ | — | — | — |
 | Satış, rezervasyon ve müşteri yazma | ✅ | ✅ | — | — |
-| Destek talebi çözümü (yanıt ve çözüm süreleri) | ✅ | — | ✅ | — |
+| Destek ve hizmet süresi yönetimi | ✅ | — | ✅ | — |
 | Kampanya yönetimi | ✅ | — | — | ✅ |
 | Yönetim & Sistem | ✅ | — | — | — |
 
@@ -135,6 +135,7 @@ src/
 ├── domain/      şema, katalog, iş kuralları, KPI ve analitik
 ├── data/        sentetik veri üretici
 ├── services/    store, kalıcılık, site adaptörü, asistan
+├── lib/         küçük yardımcılar
 ├── components/  ortak arayüz ve 3D bina
 ├── modules/     ekranlar
 └── styles/      .odak-crm altında izole tema

@@ -58,8 +58,8 @@ Bu depo, konseptin dijital tarafının tamamını tek yerde toplar:
     <td><img src="docs/readme/hakkimizda.jpg" alt="Hakkımızda sayfası"><br><b>Hakkımızda</b>: marka hikâyesi ve işleyiş</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/galeri-3d.jpg" alt="3D mekân galerisi: bütün bina görünümü"><br><b>3D mekân galerisi</b>: bina, bahçe ve katlar</td>
-    <td><img src="docs/readme/galeri-3d-kat.jpg" alt="3D mekân galerisi: 1. kat planı"><br><b>Kat görünümü</b>: masalar, odalar ve yürüyüş yolları</td>
+    <td><img src="docs/readme/galeri-3d.jpg" alt="3D mekân galerisi: cam cepheli, çatılı üç katlı maket ve bahçe"><br><b>3D mekân galerisi</b>: üç katlı bina maketi ve bahçe</td>
+    <td><img src="docs/readme/galeri-3d-kat.jpg" alt="3D mekân galerisi: 1. katın açık izometrik görünümü"><br><b>Kat görünümü</b>: çatı kalkar; ortak masalar ve toplantı odaları görünür</td>
   </tr>
   <tr>
     <td><img src="docs/readme/rezervasyon.jpg" alt="Rezervasyon sayfası: klasik form ve Odak Asistanı seçimi"><br><b>Rezervasyon</b>: 6 sütunlu bento alan seçimi, canlı bilet özeti veya Odak Asistanı</td>
@@ -79,7 +79,7 @@ Bu depo, konseptin dijital tarafının tamamını tek yerde toplar:
 
 Tasarım 320 piksele kadar duyarlıdır; mobil menü klavyeyle ve ekran okuyucuyla kullanılabilir.
 
-### Mobil uygulama (/app/)
+### Mobil uygulama ekranları
 
 <table>
   <tr>
@@ -91,7 +91,7 @@ Tasarım 320 piksele kadar duyarlıdır; mobil menü klavyeyle ve ekran okuyucuy
 
 Masaüstü tarayıcıda uygulama bir akıllı telefon çerçevesi içinde ön izlenir; telefonda tam ekran açılır ve ana ekrana PWA olarak kurulabilir.
 
-### Odak CRM
+### Odak CRM ekranları
 
 <table>
   <tr>
@@ -116,11 +116,11 @@ Masaüstü tarayıcıda uygulama bir akıllı telefon çerçevesi içinde ön iz
 - **Sinematik hero:** Masaüstünde sessiz, durdurulabilir video; mobilde ve "hareketi azalt" tercihinde fotoğraf.
 - **Ana sayfa:** Sade kat vitrini (`Zemin Kat`, `1. Kat`, `2. Kat`; her kat kendi renkli noktasıyla, seçilince fotoğraf ve kısa tanıtım değişir), tıklanabilir giriş paketleri (`rezervasyon.html?paket=...`) ve dikey ortalanmış **dijital QR giriş kartı** önizlemesi.
 - **Keşfet:** Katlar için 3'lü yan yana mimari karşılaştırma kartları, destekleyici ürünler ve kafe deneyimi; kategori filtresi, erişilebilir detay pencereleri. Giriş paketleri 100–220 TL, haftalık paket 650 TL, aylık üyelik 1.950 TL, deneme 140 / 480 TL, şifreli dolap 350 TL; fiyatlar `js/business-pricing.js` içinde tek kaynaktan gelir.
-- **3D mekân galerisi:** Three.js ile kat kat incelenen bina maketi. Kat seçimi, bahçe, otomatik tur, fotoğraf filtresi, tam ekran görüntüleme ve yandaki rezervasyon paneli. Bahçe binanın yanlarına ve arkasına uzanır; yürüyüş yolları açık bırakılmıştır.
+- **3D mekân galerisi:** Three.js ile izometrik, üç katlı bina maketi (CRM dijital ikiziyle aynı kat modeli). `Bütün bina` görünümünde cam cephe, çatı ve ön bahçe; `Bahçe`, `Zemin kat`, `1. kat` veya `2. kat` seçilince çatı kalkar ve o katın açık planı görünür. Döndürme, yakınlaştırma, tepeden görünüm ve otomatik kat turu vardır. Seçim fotoğraf galerisini süzer; yandaki alan özeti seçili alanın fotoğrafını, adını ve `Rezervasyon Yap` bağlantısını gösterir. Fotoğraflar ayrıca alana göre filtrelenip tam ekran açılabilir.
 - **Yerel fontlar** (Fraunces, Manrope), WebP görseller, tasarım belirteçleri (`css/tokens.css`) ve marka profili (`design-dna.json`).
 
 ### Mobil uygulama (/app/)
-- **Kurulabilir PWA:** `manifest.json` ve sürüm damgalı `sw.js`; masaüstü tarayıcıda titanyum telefon çerçevesi ön izlemesi.
+- **Kurulabilir PWA:** `manifest.json` ve sürüm damgalı `sw.js`; masaüstü tarayıcıda telefon çerçevesi ön izlemesi.
 - **Görünüm:** 3 renk paleti (`ODAK İmza`, `Botanik`, `Kütüphane`) ve gündüz / gece / sistem teması.
 - **Rezervasyon:** 5 alanda canlı müsaitlik ve etkileşimli kat haritası.
 - **ODAK AI** (`gemini-3.5-flash-lite`): sesli ve yazılı sohbet; rezervasyon planı, kafe, Pomodoro ve fiyat kartları, yapay zekâ destekli çalışma programı.
@@ -137,8 +137,8 @@ Masaüstü tarayıcıda uygulama bir akıllı telefon çerçevesi içinde ön iz
 - **Giriş doğrulama:** Yönetici panelinde QR veya manuel kod.
 - **Yönetici paneli:** genel bakış, rezervasyon listesi ve filtreler, günlük/haftalık takvim, yer ve kapasite yönetimi, sistem ayarları, işlem geçmişi, yönetici hesapları.
 
-### Odak CRM
-- **7 ekran, %100 Türkçe arayüz:** Yönetici Paneli, Müşteriler (360°), Katlar & Rezervasyon, Satış & Üyelikler, Destek & Şikâyetler, Pazarlama & Analitik, Yönetim & Sistem. Terimler Türkçedir: Aylık Düzenli Gelir, Abonelik Kayıp Oranı, Yanıt ve Çözüm Süreleri, Rol ve Yetki Matrisi, 16/16 Veri Sağlığı.
+### CRM özellikleri
+- **7 ekran, %100 Türkçe arayüz:** Yönetici Paneli, Müşteriler (360°), Katlar, Rezervasyon & Dolaplar, Satış & Üyelikler, Destek & Şikâyetler, Pazarlama & Analitik, Yönetim & Sistem. Terimler Türkçedir: Aylık Düzenli Gelir, Abonelik Kayıp Oranı, Yanıt ve Çözüm Süreleri, Rol ve Yetki Matrisi, 16/16 Veri Sağlığı.
 - **Uygulama ve site kayıtları:** `/app/` kafe siparişleri ve dolap kiralamaları `/api/crm/orders` ile canlı aktarılır (`017_app_records.sql`); rezervasyondaki kampanya izni (`016`) müşteri profiline işlenir.
 - **Saate uyarlı 3D doluluk:** Demo günü içinde gerçek Türkiye saati izlenir; gece ve sabah saatlerinde 14:00 görünümü gösterilir.
 - **Pareto 80/20:** Segmentler `Kişi Sayısı` veya `Ciro (TL)` üzerinden incelenir.
@@ -256,9 +256,9 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 |---|---:|---|---:|
 | Müşteri | 800 | Rezervasyon | 1.260 |
 | Sipariş | 2.600 | Üyelik | 1.021 |
-| Sipariş kalemi | 3.839 | Dolap ataması | 183 |
-| Destek talebi | 120 | Kampanya / olay | 8 / 1.048 |
-| İzin kaydı / geçmişi | 2.400 / 2.508 | Denetim kaydı | 405 |
+| Sipariş kalemi | 3.855 | Dolap ataması | 183 |
+| Destek talebi | 120 | Kampanya / olay | 8 / 1.057 |
+| İzin kaydı / geçmişi | 2.400 / 2.512 | Denetim kaydı | 409 |
 
 **Roller ve yetkiler**
 
@@ -266,7 +266,7 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 |---|:---:|:---:|:---:|:---:|
 | Finans özeti, maskesiz kişisel veri, iade, silme/anonimleştirme | ✅ | — | — | — |
 | Satış, rezervasyon ve müşteri yazma | ✅ | ✅ | — | — |
-| Destek ve SLA çözümü | ✅ | — | ✅ | — |
+| Destek ve hizmet süresi yönetimi | ✅ | — | ✅ | — |
 | Kampanya yönetimi | ✅ | — | — | ✅ |
 | Yönetim & Sistem | ✅ | — | — | — |
 
@@ -274,7 +274,7 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 
 - Tutarlar **kuruş cinsinden tamsayı**, tarihler ISO 8601; silme yerine **anonimleştirme**; durum ve izinler **eklemeli tarihçeyle** tutulur.
 - Her yazma işlemi `idempotencyKey` ister; çift tıklama çift kayıt üretmez.
-- KPI'lar sabit yazılmaz: net satış, aylık düzenli gelir (MRR), aktif/yeni müşteri, AOV, tekrar alım oranı, gece payı, grup odası ve dolap doluluğu, abonelik churn'ü ve pasifleşme riski veriden hesaplanır. Formüller: [`crm/docs/kpi-sozlugu.md`](crm/docs/kpi-sozlugu.md).
+- KPI'lar sabit yazılmaz: net satış, aylık düzenli gelir, aktif/yeni müşteri, ortalama sipariş tutarı, tekrar alım oranı, gece payı, grup odası ve dolap doluluğu, abonelik kayıp oranı ve pasifleşme riski veriden hesaplanır. Formüller: [`crm/docs/kpi-sozlugu.md`](crm/docs/kpi-sozlugu.md).
 - Pazarlamada 10 segmentli **RFM haritası**, kohort elde tutma ve yalnızca **KVKK izni olan** kitleye kampanya.
 - **Odak Asistanı (CRM, hibrit):** sayısal sorgular ve yetki kontrolleri yerel motorda; açık uçlu sorular sunucu tarafında Gemini ile, anonimleştirilmiş bağlamla yanıtlanır (`Alt+A`). Ayrıca `Ctrl+K` komut paleti, gece teması ve yazdırma/PDF.
 - JSON **yedek alma/geri yükleme** (şema ve veri kalitesi denetimli) ve 16 maddelik veri kalitesi denetimi.
@@ -282,7 +282,7 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 **Web köprüsü.** Yayındaki `/api/crm/*` işlevi, imzalı bir oturum çerezi (`HttpOnly`, `SameSite=Strict`, 8 saat) arkasında sitenin gerçek rezervasyonlarını listeler; yalnızca yönetici ve resepsiyon rolü onay/iptal yapabilir, diğer roller iletişim bilgisini **maskeli** görür. CRM, çevrimiçi değilse sessizce yerel sentetik veriyle çalışmaya devam eder. Köprü **yalnızca barındırılan (Supabase) kipte** açıktır; yerel demo sunucusunda yoktur.
 
 > [!IMPORTANT]
-> CRM'in kendi verisi (`localStorage`, anahtar `odak_crm_v1`) ve arayüzdeki demo hesapları bir prototiptir; rol seçimi tek başına güvenlik sağlamaz. Sunucu tarafı yetki yalnızca köprü uçlarında vardır.
+> CRM'in kendi verisi (`localStorage`, anahtar `odak_crm_v1`) ve giriş ekranındaki demo hesapları bir prototiptir; tarayıcıdaki oturum tek başına güvenlik sağlamaz. Sunucu tarafı yetki yalnızca köprü uçlarında vardır.
 
 ## Güvenlik ve gizlilik
 
@@ -297,7 +297,7 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 | Gizlilik | Olay geçmişinde kişisel veri yok; asistan girdisi süzülür; `.env*` ve yerel kimlik bilgileri Git dışında |
 | Karşılaştırma | Sırlar ve imzalar `timingSafeEqual` ile sabit sürede doğrulanır |
 
-Üretimde `ODAK_TOKEN_SECRET` (64 hex), `ODAK_CRM_PASSWORD` ve veritabanı bağlantıları **mutlaka** Vercel ortam değişkeni olarak tanımlanmalı; örnek şablon: [`.env.example`](.env.example).
+Üretimde `ODAK_TOKEN_SECRET` (64 hex), `ODAK_CRM_PASSWORD` ve veritabanı bağlantıları **mutlaka** Vercel ortam değişkeni olarak tanımlanmalı. Örnek şablon: [`.env.example`](.env.example) (`ODAK_CRM_PASSWORD` ve `GEMINI_API_KEY` şablonda yer almaz, ayrıca eklenir).
 
 ## Teknoloji
 
@@ -390,7 +390,7 @@ npm --prefix crm ci && npm --prefix crm run build && node backend/build-netlify.
 2. `build-netlify.mjs` izinli site dosyalarını `dist/` altına kopyalar, CRM çıktısını `dist/crm/` altına ekler.
 3. `vercel.json`, `/api/*` isteklerini `api/index.mjs` işlevine yönlendirir; bu işlev `netlify/functions` içindeki işlevleri tek Web Fetch yönlendiricisiyle sarar. Güvenlik başlıkları (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) aynı dosyada tanımlıdır.
 
-**Ortam değişkenleri** ([`.env.example`](.env.example)): `ODAK_API_MODE=supabase`, `ODAK_ALLOWED_ORIGIN`, `ODAK_TOKEN_SECRET`, `ODAK_DATABASE_URL`, `ODAK_ADMIN_DATABASE_URL`, `ODAK_SUPABASE_URL`, `ODAK_CRM_PASSWORD`, e-posta için `ODAK_SMTP_HOST`, `ODAK_SMTP_PORT`, `ODAK_SMTP_USER`, `ODAK_SMTP_APP_PASSWORD`; mobil uygulama asistanı için `GEMINI_API_KEY`; diğer yapay zekâ ayarları örnek dosyada. Migration'lar sırayla uygulanır (`database/migrations/001…017`). Plan ve riskler: [`docs/deployment-plan.md`](docs/deployment-plan.md).
+**Ortam değişkenleri** ([`.env.example`](.env.example)): `ODAK_API_MODE=supabase`, `ODAK_ALLOWED_ORIGIN`, `ODAK_TOKEN_SECRET`, `ODAK_DATABASE_URL`, `ODAK_ADMIN_DATABASE_URL`, `ODAK_SUPABASE_URL`, `ODAK_CRM_PASSWORD`, e-posta için `ODAK_SMTP_HOST`, `ODAK_SMTP_PORT`, `ODAK_SMTP_USER`, `ODAK_SMTP_APP_PASSWORD`; mobil uygulama ve CRM asistanı için `GEMINI_API_KEY`; rezervasyon asistanının diğer ayarları örnek dosyada. Migration'lar sırayla uygulanır (`database/migrations/001…017`). Plan ve riskler: [`docs/deployment-plan.md`](docs/deployment-plan.md).
 
 ## Kapsam ve sınırlar
 
@@ -404,7 +404,7 @@ npm --prefix crm ci && npm --prefix crm run build && node backend/build-netlify.
 | İletişim ve rezervasyon e-postaları | ✅ Canlı; markalı Gmail SMTP (yerelde iletişim formu e-posta taslağı açar) |
 | Yönetici paneli (`/admin/`) | ✅ Yerel demoda çalışıyor |
 | Canlı güvenlik doğrulaması (Supabase Auth/MFA/RLS, yük) | ⏳ Planlı |
-| Tanıtım videosu | 🎬 Ana sayfadaki video konsept amaçlıdır |
+| Ana sayfa arka plan videosu (`odak-hero.mp4`) | 🎬 Masaüstünde sessiz, durdurulabilir konsept hero döngüsü; mobilde görsel |
 
 Ayrıntılı denetimler: [Sistem denetimi](docs/phase-2-audit.md) · [Kalite raporu](docs/quality-audit.md) · [Yayın öncesi denetim](docs/f305-prelaunch-audit.md) · [Gelecek geliştirmeler](docs/future-enhancements.md).
 
