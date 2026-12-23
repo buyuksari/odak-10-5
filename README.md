@@ -7,9 +7,9 @@
 **Senin alanın. Senin ritmin.**
 
 Bandırma için tasarlanan 7/24 çalışma kafesinin dijital platformu:<br>
-**ziyaretçi sitesi · 3D mekân galerisi · rezervasyon sistemi · yönetici paneli · CRM**
+**ziyaretçi sitesi · mobil uygulama · 3D mekân galerisi · rezervasyon sistemi · yönetici paneli · CRM**
 
-**Canlı demo:** [Ziyaretçi sitesi](https://odak-10-5.vercel.app) · [Odak CRM](https://odak-10-5.vercel.app/crm/)
+**Canlı demo:** [Ziyaretçi sitesi](https://odak-10-5.vercel.app) · [Mobil uygulama (/app/)](https://odak-10-5.vercel.app/app/) · [Odak CRM (/crm/)](https://odak-10-5.vercel.app/crm/)
 
 ![HTML5](https://img.shields.io/badge/Ön_yüz-HTML_·_CSS_·_Vanilla_JS-0F3D6E)
 ![Node](https://img.shields.io/badge/Node.js-22.18+-1F5A48?logo=nodedotjs&logoColor=white)
@@ -19,7 +19,7 @@ Bandırma için tasarlanan 7/24 çalışma kafesinin dijital platformu:<br>
 ![Vercel](https://img.shields.io/badge/Yayın-Vercel_·_Supabase-000000?logo=vercel&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Yapay_zekâ-Gemini_3.5_Flash_Lite-4285F4?logo=googlegemini&logoColor=white)
 
-[Proje](#proje) · [Ekranlar](#ekranlar) · [Özellikler](#özellikler) · [Mimari](#mimari) · [Rezervasyon](#rezervasyon-nasıl-çalışır) · [CRM](#odak-crm) · [Güvenlik](#güvenlik-ve-gizlilik) · [Çalıştırma](#çalıştırma) · [Testler](#testler) · [Yayın](#yayın-vercel--supabase) · [Kapsam](#kapsam-ve-sınırlar)
+[Proje](#proje) · [Ekranlar](#ekranlar) · [Özellikler](#özellikler) · [Mobil Uygulama](#mobil-uygulama-app) · [Mimari](#mimari) · [Rezervasyon](#rezervasyon-nasıl-çalışır) · [CRM](#odak-crm) · [Güvenlik](#güvenlik-ve-gizlilik) · [Çalıştırma](#çalıştırma) · [Testler](#testler) · [Yayın](#yayın-vercel--supabase) · [Kapsam](#kapsam-ve-sınırlar)
 
 <br>
 
@@ -39,6 +39,7 @@ Bu depo, konseptin dijital tarafının tamamını tek yerde toplar:
 | Parça | Ne yapar | Nerede |
 |---|---|---|
 | **Ziyaretçi sitesi** | Marka hikâyesi, ürün ve üyelik kataloğu, 3D mekân galerisi, iletişim | kök dizin (`*.html`, `css/`, `js/`) |
+| **Mobil uygulama (`/app/`)** | Telefona kurulabilen PWA: rezervasyon, ODAK AI, kafe siparişi, şifreli dolap | `app/`, `backend/app-ai.mjs`, `backend/app-records.mjs` |
 | **Rezervasyon sistemi** | Kapasiteye göre otomatik yer atama, onay akışı, e-posta, giriş kartı, yapay zekâ asistanı | `backend/`, `database/`, `api/`, `netlify/` |
 | **Yönetici paneli** | Onay ve iptal, takvim, kapasite, işlem geçmişi, QR ile giriş doğrulama | `admin/` |
 | **Odak CRM** | Müşteri 360°, satış, destek, pazarlama analitiği ve 3D dijital ikiz | `crm/` |
@@ -66,7 +67,7 @@ Bu depo, konseptin dijital tarafının tamamını tek yerde toplar:
   </tr>
 </table>
 
-### Mobil
+### Ziyaretçi sitesi, mobil görünüm
 
 <table>
   <tr>
@@ -78,6 +79,18 @@ Bu depo, konseptin dijital tarafının tamamını tek yerde toplar:
 
 Tasarım 320 piksele kadar duyarlıdır; mobil menü klavyeyle ve ekran okuyucuyla kullanılabilir.
 
+### Mobil uygulama (/app/)
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/readme/app-anasayfa.jpg" alt="Mobil uygulama ana sayfası: hızlı işlemler ve canlı mekân durumu"><br><b>Ana Sayfa</b>: canlı müsaitlik ve hızlı işlemler</td>
+    <td width="33%"><img src="docs/readme/app-ai.jpg" alt="ODAK AI ekranı: sesli ve yazılı asistan, odak araçları"><br><b>ODAK AI</b>: sesli/yazılı asistan ve odak araçları</td>
+    <td width="33%"><img src="docs/readme/app-kafe.jpg" alt="Kafe ekranı: sadakat kartı ve self-servis menü"><br><b>Kafe</b>: sadakat kartı ve self-servis sipariş</td>
+  </tr>
+</table>
+
+Masaüstü tarayıcıda uygulama bir akıllı telefon çerçevesi içinde ön izlenir; telefonda tam ekran açılır ve ana ekrana PWA olarak kurulabilir.
+
 ### Odak CRM
 
 <table>
@@ -87,7 +100,7 @@ Tasarım 320 piksele kadar duyarlıdır; mobil menü klavyeyle ve ekran okuyucuy
   </tr>
   <tr>
     <td><img src="docs/readme/crm-musteriler.jpg" alt="CRM müşteriler ve 360 derece profil ekranı"><br><b>Müşteriler & 360°</b>: yolculuk grafiği ve aktivite</td>
-    <td><img src="docs/readme/crm-pazarlama.jpg" alt="CRM pazarlama: RFM segment haritası"><br><b>Pazarlama</b>: RFM segmentleri, kohort</td>
+    <td><img src="docs/readme/crm-pazarlama.jpg" alt="CRM pazarlama: ciroya göre Pareto 80/20 eğrisi ve %80 eşiği"><br><b>Pazarlama</b>: RFM segmentleri, Pareto 80/20, kohort</td>
   </tr>
   <tr>
     <td><img src="docs/readme/crm-satis.jpg" alt="CRM satış ve üyelikler ekranı"><br><b>Satış & Üyelikler</b>: son siparişler akışı</td>
@@ -98,23 +111,37 @@ Tasarım 320 piksele kadar duyarlıdır; mobil menü klavyeyle ve ekran okuyucuy
 ## Özellikler
 
 ### Ziyaretçi sitesi
-- **Altı Türkçe sayfa:** Ana Sayfa, Hakkımızda, Keşfet, Galeri, Rezervasyon, İletişim. Yüzen cam menü, klavyeyle kullanılabilir mobil menü ve **gündüz / gece modu**.
+- **Yedi Türkçe sayfa:** Ana Sayfa, Hakkımızda, Keşfet, Galeri, Rezervasyon, İletişim, Gizlilik ve KVKK (`gizlilik.html`). Yüzen cam menü, klavyeyle kullanılabilir mobil menü ve **gündüz / gece modu**.
+- **Yayın hazırlığı:** Özel `404.html`, Vercel adresine `canonical` bağlantıları, `sitemap.xml` ve `robots.txt`.
 - **Sinematik hero:** Masaüstünde sessiz, durdurulabilir video; mobilde ve "hareketi azalt" tercihinde fotoğraf.
 - **Ana sayfa:** Sade kat vitrini (`Zemin Kat`, `1. Kat`, `2. Kat`; her kat kendi renkli noktasıyla, seçilince fotoğraf ve kısa tanıtım değişir), tıklanabilir giriş paketleri (`rezervasyon.html?paket=...`) ve dikey ortalanmış **dijital QR giriş kartı** önizlemesi.
 - **Keşfet:** Katlar için 3'lü yan yana mimari karşılaştırma kartları, destekleyici ürünler ve kafe deneyimi; kategori filtresi, erişilebilir detay pencereleri. Giriş paketleri 100–220 TL, haftalık paket 650 TL, aylık üyelik 1.950 TL, deneme 140 / 480 TL, şifreli dolap 350 TL; fiyatlar `js/business-pricing.js` içinde tek kaynaktan gelir.
 - **3D mekân galerisi:** Three.js ile kat kat incelenen bina maketi. Kat seçimi, bahçe, otomatik tur, fotoğraf filtresi, tam ekran görüntüleme ve yandaki rezervasyon paneli. Bahçe binanın yanlarına ve arkasına uzanır; yürüyüş yolları açık bırakılmıştır.
 - **Yerel fontlar** (Fraunces, Manrope), WebP görseller, tasarım belirteçleri (`css/tokens.css`) ve marka profili (`design-dna.json`).
 
+### Mobil uygulama (/app/)
+- **Kurulabilir PWA:** `manifest.json` ve sürüm damgalı `sw.js`; masaüstü tarayıcıda titanyum telefon çerçevesi ön izlemesi.
+- **Görünüm:** 3 renk paleti (`ODAK İmza`, `Botanik`, `Kütüphane`) ve gündüz / gece / sistem teması.
+- **Rezervasyon:** 5 alanda canlı müsaitlik ve etkileşimli kat haritası.
+- **ODAK AI** (`gemini-3.5-flash-lite`): sesli ve yazılı sohbet; rezervasyon planı, kafe, Pomodoro ve fiyat kartları, yapay zekâ destekli çalışma programı.
+- **Kafe ve dolap:** 5 damgalı sadakat kartı, self-servis sipariş, 60 PIN şifreli dolap kiralama.
+- **CRM aktarımı:** Sipariş ve dolap kayıtları `/api/orders` ve `/api/lockers` ile Supabase'e yazılır, CRM bunları `/api/crm/orders` üzerinden canlı okur. Uygulama hesabı ve kişisel tercihler cihazda saklanır.
+
 ### Rezervasyon ve yönetim
 - **İki yöntem:** **Klasik 4 adımlı rezervasyon** (6 sütunlu boşluksuz bento alan ızgarası, canlı bilet özeti, mobil uyumlu modern form) veya **Odak Asistanı** (`gemini-3.5-flash-lite`; ortalanmış editoryal sohbet, aşamalı beliren canlı plan kartı); ikisi aynı taslağı paylaşır.
 - **Dijital QR giriş kartı:** Onaylanan rezervasyon için biniş kartı görünümü, tek tıkla manuel kod kopyalama ve `900×1260` yüksek çözünürlüklü PNG indirme.
 - **Veritabanı garantili çakışma önleme:** İki kişi aynı anda aynı yeri isteyemez; son söz PostgreSQL'dedir.
 - **Yönetici onayı:** Talepler `pending` olarak düşer; yönetici onaylar veya iptal eder, ziyaretçinin ekranı kısa aralıkla kendiliğinden güncellenir.
-- **E-posta bildirimleri** (işlemle aynı transaction'da kuyruğa yazılır), onaylanan rezervasyon için **imzalı giriş kartı bağlantısı** ve yönetici panelinde **QR / manuel kod ile giriş doğrulama**.
+- **İsteğe bağlı KVKK kampanya izni:** Rezervasyonun iletişim adımında işaretlenir (`016_marketing_consent.sql`).
+- **Markalı HTML e-postalar** (`backend/email-templates.mjs` + Gmail SMTP): `POST /api/contact` iletişim mesajı ve ziyaretçiye otomatik onay, anlık rezervasyon talebi, CRM **Onayla / Reddet** bildirimleri; onay e-postasında HMAC imzalı **`Dijital QR Giriş Kartını Aç →`** butonu.
+- **Giriş doğrulama:** Yönetici panelinde QR veya manuel kod.
 - **Yönetici paneli:** genel bakış, rezervasyon listesi ve filtreler, günlük/haftalık takvim, yer ve kapasite yönetimi, sistem ayarları, işlem geçmişi, yönetici hesapları.
 
 ### Odak CRM
 - **7 ekran, %100 Türkçe arayüz:** Yönetici Paneli, Müşteriler (360°), Katlar & Rezervasyon, Satış & Üyelikler, Destek & Şikâyetler, Pazarlama & Analitik, Yönetim & Sistem. Terimler Türkçedir: Aylık Düzenli Gelir, Abonelik Kayıp Oranı, Yanıt ve Çözüm Süreleri, Rol ve Yetki Matrisi, 16/16 Veri Sağlığı.
+- **Uygulama ve site kayıtları:** `/app/` kafe siparişleri ve dolap kiralamaları `/api/crm/orders` ile canlı aktarılır (`017_app_records.sql`); rezervasyondaki kampanya izni (`016`) müşteri profiline işlenir.
+- **Saate uyarlı 3D doluluk:** Demo günü içinde gerçek Türkiye saati izlenir; gece ve sabah saatlerinde 14:00 görünümü gösterilir.
+- **Pareto 80/20:** Segmentler `Kişi Sayısı` veya `Ciro (TL)` üzerinden incelenir.
 - **4 rol** (görevler ayrılığı ve KVKK maskeleme) ve veriden hesaplanan canlı KPI'lar.
 - **Binanın 3D dijital ikizi:** kat seç, boş masaya tıkla, o kaynak seçili rezervasyon penceresi açılsın.
 - **Web köprüsü:** Siteden gelen rezervasyonlar CRM'e akar; CRM'den yapılan onay/iptal siteye geri yazılır.
@@ -130,6 +157,7 @@ flowchart LR
         S["Ziyaretçi sitesi<br>HTML · CSS · Vanilla JS"]
         A["Yönetici paneli<br>/admin/"]
         C["Odak CRM<br>React · /crm/"]
+        M["Mobil uygulama (/app/)<br>PWA · Vanilla JS"]
     end
 
     subgraph Vercel["Vercel (statik dist/ + /api/index.mjs)"]
@@ -138,6 +166,9 @@ flowchart LR
         F2["/api/manage/*<br>yönetici"]
         F3["/api/assistant/*<br>asistan"]
         F4["/api/crm/*<br>CRM köprüsü"]
+        F5["/api/contact<br>iletişim e-postası"]
+        F6["/api/ai-chat · ai-plan · ai-transcribe<br>uygulama asistanı"]
+        F7["/api/orders · /api/lockers<br>uygulama kayıtları"]
     end
 
     subgraph DB["PostgreSQL / Supabase"]
@@ -148,13 +179,17 @@ flowchart LR
     S --> R
     A --> R
     C --> R
-    R --> F1 & F2 & F3 & F4
+    M --> R
+    R --> F1 & F2 & F3 & F4 & F5 & F6 & F7
     F1 -->|odak_booking_writer| P
     F2 -->|odak_admin_bridge| P
     F4 -->|odak_admin_bridge| P
     F2 --- AU
     F3 -->|yalnız sunucuda| G["Gemini API<br>gemini-3.5-flash-lite"]
     F4 -->|anonim bağlam| G
+    F5 --> E["Gmail SMTP"]
+    F6 --> G
+    F7 -->|odak_booking_writer| P
 ```
 
 **Tasarım ilkeleri**
@@ -210,8 +245,8 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 - **Canlı yayında Gemini ile çalışır;** kota ve bütçe sınırları, sunucu tarafı süzme ve erişim ayarları geçerlidir. Yerelde varsayılan olarak sahte sağlayıcı kullanılır.
 
 ### Bildirim ve giriş kartı
-- Rezervasyon olayları aynı transaction'da `notification_outbox` tablosuna yazılır; Gmail SMTP (`nodemailer`) ile gönderilir, yerelde sahte sağlayıcı kullanılır.
-- Onaylanan rezervasyon için e-postaya, rezervasyon bitişine kadar geçerli **HMAC imzalı** bir giriş kartı bağlantısı eklenir. Yönetici panelinde bu kart QR tarayıcıyla (`jsQR`) ya da ayrı manuel kodla doğrulanır; doğrulama giriş kaydı oluşturmaz.
+- Rezervasyon talebi alındığında işletmeye ve ziyaretçiye, CRM'den onay veya ret verildiğinde ziyaretçiye markalı HTML e-posta Gmail SMTP (`nodemailer`) ile gönderilir. İletişim formu `POST /api/contact` kullanır.
+- Onay e-postasına, rezervasyon bitişine kadar geçerli **HMAC imzalı** bir giriş kartı bağlantısı eklenir. Yönetici panelinde bu kart QR tarayıcıyla (`jsQR`) ya da ayrı manuel kodla doğrulanır; doğrulama giriş kaydı oluşturmaz.
 
 ## Odak CRM
 
@@ -270,7 +305,7 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 |---|---|
 | Site | HTML5, CSS3, Vanilla JavaScript (derleme adımı yok), Three.js 0.180, yerel Fraunces & Manrope |
 | API | Node.js ≥ 22.18, `pg`, `jose`, `nodemailer`, `qrcode`, `jsqr`; Web `Request`/`Response` ile tek handler (yerel HTTP + Vercel işlevleri) |
-| Veri | PostgreSQL 17 (yerel taşınabilir) / Supabase; `btree_gist`, RLS, `security definer` işlevleri, **16 migration** |
+| Veri | PostgreSQL 17 (yerel taşınabilir) / Supabase; `btree_gist`, RLS, `security definer` işlevleri, **`001–017` (18 migration dosyası)** |
 | CRM | React 19, Vite 8, Tailwind CSS 4, Radix UI, ECharts 6, Recharts, Three.js, Motion |
 | Test | `node:test`, Playwright (Chrome), PostgreSQL üzerinde gerçek yarış durumu testleri |
 | Yapay zekâ | Gemini `gemini-3.5-flash-lite` (yalnız sunucu tarafında) |
@@ -280,12 +315,14 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 
 ```text
 .
-├── index.html · hakkimizda.html · kesfet.html · galeri.html · rezervasyon.html · iletisim.html
+├── index.html · hakkimizda.html · kesfet.html · galeri.html · rezervasyon.html · iletisim.html · gizlilik.html
+├── 404.html · robots.txt · sitemap.xml
 ├── css/ · js/ · assets/        # Stiller, ön yüz kodu, fontlar, görseller, videolar
+├── app/                        # Mobil uygulama (PWA): index.html, manifest.json, sw.js, assets/
 ├── admin/                      # Yönetici paneli (HTML + panel.js, QR çözücü)
 ├── backend/                    # API, yönetici, asistan, bildirim, CRM köprüsü, yerel sunucu, yayın betiği
 ├── database/
-│   ├── migrations/             # 001–015 şema, kurallar, kotalar, CRM köprüsü
+│   ├── migrations/             # 001–017 (18 dosya): şema, kurallar, kotalar, CRM köprüsü, izin, uygulama kayıtları
 │   ├── seed.sql                # Sentetik envanter (yerler ve kapasiteler)
 │   └── tests/                  # API, yarış durumu, tarayıcı ve denetim testleri
 ├── api/index.mjs               # Vercel girişi: netlify/functions/* işlevlerini saran Web Fetch yönlendiricisi
@@ -305,7 +342,7 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 ```powershell
 python -m http.server 8766 --bind 127.0.0.1
 ```
-Altı sayfa ve 3D galeri açılır; rezervasyon sayfası bu modda tarayıcı simülasyonuyla çalışır.
+Yedi sayfa ve 3D galeri açılır; rezervasyon sayfası bu modda tarayıcı simülasyonuyla çalışır.
 
 ### 2. Tam demo: site + gerçek veritabanı + yönetici paneli
 ```powershell
@@ -338,7 +375,7 @@ Giriş ekranındaki dört demo hesabı (yönetici, resepsiyon, destek, pazarlama
 | `npm run test:api` | Rezervasyon API'si, kapasite, yarış durumu | PostgreSQL |
 | `npm run test:integration` · `test:admin` | Chrome ile ziyaretçi ve yönetici akışları | PostgreSQL + Chrome |
 | `npm run test:sync` | İki bağımsız tarayıcıda talep → onay → iptal eşzamanlaması | PostgreSQL + Chrome |
-| `npm run test:booking-rules` · `test:email` · `test:audit` · `test:assistant` | Rezervasyon kuralları, e-posta kuyruğu, sistem denetimi, asistan | PostgreSQL |
+| `npm run test:booking-rules` · `test:email` · `test:audit` · `test:assistant` | Rezervasyon kuralları, e-posta bildirimleri, sistem denetimi, asistan | PostgreSQL |
 | `node backend/build-netlify.mjs` | Yayın dizininin izinli dosyalardan oluştuğunu doğrular | Node |
 
 ## Yayın (Vercel + Supabase)
@@ -353,18 +390,19 @@ npm --prefix crm ci && npm --prefix crm run build && node backend/build-netlify.
 2. `build-netlify.mjs` izinli site dosyalarını `dist/` altına kopyalar, CRM çıktısını `dist/crm/` altına ekler.
 3. `vercel.json`, `/api/*` isteklerini `api/index.mjs` işlevine yönlendirir; bu işlev `netlify/functions` içindeki işlevleri tek Web Fetch yönlendiricisiyle sarar. Güvenlik başlıkları (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) aynı dosyada tanımlıdır.
 
-**Ortam değişkenleri** ([`.env.example`](.env.example)): `ODAK_API_MODE=supabase`, `ODAK_ALLOWED_ORIGIN`, `ODAK_TOKEN_SECRET`, `ODAK_DATABASE_URL`, `ODAK_ADMIN_DATABASE_URL`, `ODAK_SUPABASE_URL`, `ODAK_CRM_PASSWORD`, isteğe bağlı SMTP ve yapay zekâ ayarları. Migration'lar sırayla uygulanır (`database/migrations/001…015`). Plan ve riskler: [`docs/deployment-plan.md`](docs/deployment-plan.md).
+**Ortam değişkenleri** ([`.env.example`](.env.example)): `ODAK_API_MODE=supabase`, `ODAK_ALLOWED_ORIGIN`, `ODAK_TOKEN_SECRET`, `ODAK_DATABASE_URL`, `ODAK_ADMIN_DATABASE_URL`, `ODAK_SUPABASE_URL`, `ODAK_CRM_PASSWORD`, e-posta için `ODAK_SMTP_HOST`, `ODAK_SMTP_PORT`, `ODAK_SMTP_USER`, `ODAK_SMTP_APP_PASSWORD`; mobil uygulama asistanı için `GEMINI_API_KEY`; diğer yapay zekâ ayarları örnek dosyada. Migration'lar sırayla uygulanır (`database/migrations/001…017`). Plan ve riskler: [`docs/deployment-plan.md`](docs/deployment-plan.md).
 
 ## Kapsam ve sınırlar
 
 | Alan | Durum |
 |---|---|
 | Ziyaretçi sitesi, 3D galeri, klasik rezervasyon | ✅ Canlı Vercel yayınında çalışıyor |
-| PostgreSQL modeli, API, yönetici paneli, QR giriş kartı | ✅ Yerel demoda çalışıyor |
-| Odak Asistanı (rezervasyon) ve CRM asistanı | ✅ Gemini (`gemini-3.5-flash-lite`) ile aktif; kota ve KVKK süzmesi sunucuda |
-| CRM ve web köprüsü | ✅ Çalışıyor; 16/16 veri sağlığı; köprü yalnızca barındırılan kipte |
-| E-posta ile otomatik bildirim | ⚙️ SMTP uygulama şifresi tanımlanınca etkinleşir |
-| İletişim formu | ⚙️ Yerelde e-posta uygulamasında taslak açar; üretim derlemesinde form işleme kipi hazır |
+| Mobil uygulama (`/app/`) | ✅ Canlı yayında; kurulabilir PWA |
+| PostgreSQL / Supabase API ve QR giriş kartı | ✅ Canlı yayında çalışıyor |
+| Gemini asistanları (rezervasyon, CRM, ODAK AI) | ✅ Canlı; anahtar yalnız sunucuda |
+| CRM ve web köprüsü | ✅ Canlı; 16/16 veri sağlığı; köprü yalnızca barındırılan kipte |
+| İletişim ve rezervasyon e-postaları | ✅ Canlı; markalı Gmail SMTP (yerelde iletişim formu e-posta taslağı açar) |
+| Yönetici paneli (`/admin/`) | ✅ Yerel demoda çalışıyor |
 | Canlı güvenlik doğrulaması (Supabase Auth/MFA/RLS, yük) | ⏳ Planlı |
 | Tanıtım videosu | 🎬 Ana sayfadaki video konsept amaçlıdır |
 

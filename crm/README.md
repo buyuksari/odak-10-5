@@ -24,7 +24,7 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 </div>
 
 > [!NOTE]
-> Bu bir **prototiptir**. Tüm veri sentetiktir ve yalnızca tarayıcıda (`localStorage`) saklanır; rol seçici bir güvenlik önlemi değildir. Web köprüsü ve Gemini asistanı yalnızca barındırılan (Vercel + Supabase) kipte, sunucu tarafı yetkiyle çalışır.
+> Bu bir **prototiptir**. Temel veri sentetiktir ve tarayıcıda (`localStorage`) saklanır; barındırılan kipte web sitesi rezervasyonları ile mobil uygulama kayıtları sunucudan eklenir. Rol seçici bir güvenlik önlemi değildir. Web köprüsü ve Gemini asistanı yalnızca barındırılan (Vercel + Supabase) kipte, sunucu tarafı yetkiyle çalışır.
 
 ## Öne çıkanlar
 
@@ -38,6 +38,10 @@ Müşteriler, rezervasyonlar, dolaplar, satışlar, destek ve pazarlama analiti�
 - **Müşteri 360°:** Sipariş, rezervasyon, abonelik, destek ve izin geçmişi tek profilde.
 - **Pazarlama analitiği:** 10 segmentli RFM haritası, kohort elde tutma ve yalnızca KVKK izinli kitleye kampanya.
 - **Odak Asistanı (hibrit):** Sayısal sorgular ve yetki kontrolleri yerel, deterministik motorda; açık uçlu strateji, yorum ve web rezervasyon önceliklendirme soruları sunucu tarafı `POST /api/crm/assistant` ile **Gemini (`gemini-3.5-flash-lite`)** tarafından yanıtlanır (`Alt+A`). Bağlam KVKK güvenli ve anonimleştirilmiştir (ad, telefon, e-posta gönderilmez); yönetici dışı rollerde finans alanları sunucuda temizlenir.
+- **Mobil uygulama eşitlemesi:** `/app/` kafe siparişleri ve dolap kiralamaları `/api/crm/orders` ile CRM'e aktarılır.
+- **Kampanya izni eşleştirmesi:** Web rezervasyonunda verilen isteğe bağlı izin (`016`) müşteri profiline işlenir.
+- **Saate uyarlı 3D doluluk:** Demo günü içinde gerçek Türkiye saati izlenir; gece ve sabah saatlerinde 14:00 gösterilir.
+- **Pareto 80/20:** Segment konsantrasyonu `Kişi Sayısı` veya `Ciro (TL)` üzerinden.
 - **Hızlı erişim:** `Ctrl+K` komut paleti, gündüz/gece teması, PDF / yazdırma.
 
 ## Ekranlar
