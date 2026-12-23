@@ -22,7 +22,7 @@ Kabul değerlendirmesinde doğru API yanıtı, doğru alan ve form aktarımı ay
 
 Kaynak uygulamaları: Araç kapsamını dar tutma ve ihtiyaç hâlinde adım ekleme [Anthropic](https://www.anthropic.com/research/building-effective-agents); çağrı ve sonuç eşleştirme [OpenAI](https://developers.openai.com/api/docs/guides/function-calling), [Groq Tool Use](https://console.groq.com/docs/tool-use/overview), [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs); konuşma ile işlem sonucunu ayrı puanlama [Anthropic Evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents); kullanıcıya düzeltme, çıkış ve yeniden deneme imkânı [Microsoft HAX](https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/), [NNGroup](https://www.nngroup.com/articles/ai-chatbots-design-guidelines/).
 
-320, 390, 768 ve 1440 px’de yatay taşma görülmedi. Sohbet açıldığında klasik adım göstergesi gizleniyor. [Masaüstü görünümü](assistant-agent/masaustu-arayuz.png) · [Mobil görünüm](assistant-agent/mobil-arayuz.png).
+320, 390, 768 ve 1440 px’de yatay taşma görülmedi. Sohbet açıldığında klasik adım göstergesi gizleniyor. Bu kontrole ait ekran görüntüleri depodan kaldırıldı; Git geçmişinde duruyor.
 
 Model sözleşmesi tarih, saat ve süre değişikliklerinde kullanıcı mesajından bir alıntı ister. Sunucu bu alıntının konuşmada bulunduğunu ve söz konusu zaman alanıyla ilgili bir işaret taşıdığını kontrol eder. Böylece yalnızca katılımcı sayısı verildiğinde modelin kendi başına gün veya saat seçmesi taslağa yansımaz. Alıntının varlığı her göreli tarih yorumunun doğru olduğunu kanıtlamaz; formda kullanıcı kontrolü ve API’de kesin kurallar sürer.
 

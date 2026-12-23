@@ -361,6 +361,7 @@ async function performanceFor(name, width) {
     for (const [name, fn] of Object.entries({ hero, menus, catalog, gallery, booking, bookingStartup, contact })) await check(name, fn);
     for (const width of [390,1440]) for (const name of pages) await check('perf '+width+' '+name, () => performanceFor(name,width));
   } finally { await browser.close(); }
+  fs.mkdirSync('docs/i10', { recursive: true });
   fs.writeFileSync('docs/i10/results.json', JSON.stringify(results, null, 2)+'\n');
   if (Object.values(results.checks).some((v) => v !== 'OK')) process.exitCode=1;
 })().catch(e => { console.error(e); process.exitCode=1; });

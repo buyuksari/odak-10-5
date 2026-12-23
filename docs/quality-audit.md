@@ -31,7 +31,7 @@ Normalize edilmiş header HTML’i altı sayfada eşleşti. Her sayfada tek doğ
 | **P2 — Mobil sayfa uzunluğu** | Ana içeriğe ve sonraki bağlantılara kolay erişilir. | Keşfet ve Galeri’de tek sütun, görsel oranları ve ortak altbilgi nedeniyle kaydırma mesafesi uzuyor. Görseller kesilmedi ve metinde taşma görülmedi. | Mevcut düzen korundu. css/urunler.css katalog yerleşimi, css/galeri.css satır 17–53, css/footer.css satır 81–94. | 320–390 px kontrolleri geçti. Bu görünüm onaylı tasarımın bir tercihi olarak kayıtlı. |
 | **P3 — Hata renk tokenı** | Aynı hata rengi ortak kaynaktan yönetilir. | İletişim ve rezervasyon kuralları aynı değeri ayrı ayrı tanımlıyordu. | Ortak --renk-hata tanımlandı. css/tokens.css satır 3–9, css/iletisim.css satır 115–122 ve 248–252, css/rezervasyon.css satır 76–77. | Renk değeri değişmedi. Boş ve geçersiz giriş testleri tekrar geçti. |
 | **P3 — Tekrarlı stil ve kapatma örüntüsü** | Ortak stiller ve davranışlar kolay takip edilir. | css/style.css satır 338–350 eski footer taban düzenini içeriyor. css/footer.css satır 1–11 yeni ortak düzeni tanımlıyor. Modern Web Guidance, js/gallery.js satır 40 ve js/urunler.js satır 68 için deklaratif kapatma önerdi. | Taşmayı önleyen footer katmanı ve mevcut tarayıcı uyumlu dialog kapatma dinleyicileri korundu. | Altbilgi ve iki dialog regresyonu geçti. Tarama 9 JS dosyasında iki öneri, 8 CSS dosyasında sıfır bulgu üretti. |
-| **P3 — Yayın paketinde kullanılmayan video** | Yalnızca kullanılan medya yayınlanır. | Depoda 6.139.822 baytlık odak-hero-temiz.mp4 arşiv kopyası bulunuyor. Altı sayfanın ve ziyaretçi CSS/JS kaynaklarının hiçbirinde çağrılmıyor. | Dosya ve Git geçmişi korundu. Yayın listesine yalnız yeni odak-hero.mp4 alınmalı. index.html satır 45–51. | Yerel isteklerde yeni sürümlü kaynak kullanıldı. Dağıtım paketi bu aşamada oluşturulmadı. |
+| **P3 — Yayın paketinde kullanılmayan video** | Yalnızca kullanılan medya yayınlanır. | Depoda 6.139.822 baytlık odak-hero-temiz.mp4 arşiv kopyası bulunuyor. Altı sayfanın ve ziyaretçi CSS/JS kaynaklarının hiçbirinde çağrılmıyor. | Dosya sonradan depodan silindi (Git geçmişinde duruyor). Yayın listesine yalnız yeni odak-hero.mp4 alınmalı. index.html satır 45–51. | Yerel isteklerde yeni sürümlü kaynak kullanıldı. Dağıtım paketi bu aşamada oluşturulmadı. |
 
 ## WCAG 2.2 AA kapsamındaki kontroller
 
@@ -87,13 +87,4 @@ Görsel envanteri 19 WebP dosyada toplam **3,17 MB**. Yeni H.264 MP4 **565.007 b
 
 ## Kanıt ve ekran görüntüleri
 
-[Test betiği](../tests/quality-audit.cjs) · [İlk ölçüm](i10/baseline.json) · [Son test sonuçları](i10/results.json) · [Videolu hero](i10/index-video-1440.jpg)
-
-| Sayfa | Masaüstü | Mobil |
-|---|---|---|
-| Ana sayfa | [1440 px](i10/index-1440.jpg) | [390 px](i10/index-390.jpg) |
-| Hakkımızda | [1440 px](i10/hakkimizda-1440.jpg) | [390 px](i10/hakkimizda-390.jpg) |
-| Keşfet | [1440 px](i10/kesfet-1440.jpg) | [390 px](i10/kesfet-390.jpg) |
-| Galeri | [1440 px](i10/galeri-1440.jpg) | [390 px](i10/galeri-390.jpg) |
-| Rezervasyon | [1440 px](i10/rezervasyon-1440.jpg) | [390 px](i10/rezervasyon-390.jpg) |
-| İletişim | [1440 px](i10/iletisim-1440.jpg) | [390 px](i10/iletisim-390.jpg) |
+[Test betiği](../tests/quality-audit.cjs). Bu denetimin ölçüm dosyaları ve ekran görüntüleri (`docs/i10/`) depodan kaldırıldı; gerekirse Git geçmişinden alınabilir.

@@ -8,7 +8,7 @@ const types = {
   '.webp': 'image/webp', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mp4': 'video/mp4',
 };
 const pages = new Set(['/', '/index.html', '/hakkimizda.html', '/kesfet.html',
-  '/galeri.html', '/mimari-maket.html', '/rezervasyon.html', '/iletisim.html', '/gizlilik.html']);
+  '/galeri.html', '/rezervasyon.html', '/iletisim.html', '/gizlilik.html']);
 
 export function preview(handler, origin, { databaseMode = false, assistant = false } = {}) {
   const host = new URL(origin).host;
@@ -21,7 +21,7 @@ export function preview(handler, origin, { databaseMode = false, assistant = fal
       const allowed = pages.has(pathname) || ['/admin/', '/admin/index.html', '/admin/panel.css', '/admin/panel-revizyon.css', '/admin/panel.js', '/admin/qr-decoder.js'].includes(pathname) ||
         /^\/(?:css|js)\/[a-z0-9-]+\.(?:css|js)$/.test(pathname) ||
         /^\/assets\/(?:fonts|images)\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:woff2|ttf|webp|png)$/i.test(pathname) ||
-        ['/assets/video/odak-hero.mp4', '/assets/video/odak-tanitim.mp4'].includes(pathname);
+        pathname === '/assets/video/odak-hero.mp4';
       if (!allowed) return errorResponse(new ApiError(404, 'not_found'));
       const path = pathname === '/' ? '/index.html' : pathname === '/admin/' ? '/admin/index.html' : pathname;
       try {

@@ -269,12 +269,12 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 | Alan | Kullanılan |
 |---|---|
 | Site | HTML5, CSS3, Vanilla JavaScript (derleme adımı yok), Three.js 0.180, yerel Fraunces & Manrope |
-| API | Node.js ≥ 22.18, `pg`, `jose`, `nodemailer`, `qrcode`, `jsqr`; Web `Request`/`Response` ile tek handler (yerel HTTP + Vercel / Netlify uyumlu işlevler) |
+| API | Node.js ≥ 22.18, `pg`, `jose`, `nodemailer`, `qrcode`, `jsqr`; Web `Request`/`Response` ile tek handler (yerel HTTP + Vercel işlevleri) |
 | Veri | PostgreSQL 17 (yerel taşınabilir) / Supabase; `btree_gist`, RLS, `security definer` işlevleri, **16 migration** |
 | CRM | React 19, Vite 8, Tailwind CSS 4, Radix UI, ECharts 6, Recharts, Three.js, Motion |
 | Test | `node:test`, Playwright (Chrome), PostgreSQL üzerinde gerçek yarış durumu testleri |
 | Yapay zekâ | Gemini `gemini-3.5-flash-lite` (yalnız sunucu tarafında) |
-| Yayın | Vercel (statik `dist/` + `api/index.mjs`), Supabase (PostgreSQL + Auth), Gmail SMTP; Netlify uyumluluğu (`netlify.toml`) korunur |
+| Yayın | Vercel (statik `dist/` + `api/index.mjs`), Supabase (PostgreSQL + Auth), Gmail SMTP |
 
 ## Klasör yapısı
 
@@ -289,11 +289,10 @@ Doğal dille ("yarın akşam 3 arkadaşla bahçede çalışmak istiyoruz" gibi) 
 │   ├── seed.sql                # Sentetik envanter (yerler ve kapasiteler)
 │   └── tests/                  # API, yarış durumu, tarayıcı ve denetim testleri
 ├── api/index.mjs               # Vercel girişi: netlify/functions/* işlevlerini saran Web Fetch yönlendiricisi
-├── netlify/functions/          # reservations · manage · assistant · notifications · crm-bridge
+├── netlify/functions/          # reservations · manage · assistant · crm-bridge · app-records
 ├── crm/                        # Odak CRM (React + Vite), kendi package.json'ı ve belgeleri
 ├── docs/                       # Mimari, veritabanı, API, panel, asistan, yayın ve denetim belgeleri
 ├── vercel.json                 # Derleme komutu, /api/* yönlendirmesi, güvenlik başlıkları
-├── netlify.toml                # Netlify uyumluluğu: derleme komutu, güvenlik başlıkları
 ├── design-dna.json             # Yapılandırılmış marka profili
 └── Yerel-Demo*.cmd / .vbs      # Windows tek tıkla yerel demo
 ```
@@ -344,7 +343,7 @@ Giriş ekranındaki dört demo hesabı (yönetici, resepsiyon, destek, pazarlama
 
 ## Yayın (Vercel + Supabase)
 
-`vercel.json` derlemeyi tek komutta yapar (`netlify.toml` aynı komutla Netlify uyumluluğunu korur):
+`vercel.json` derlemeyi tek komutta yapar:
 
 ```text
 npm --prefix crm ci && npm --prefix crm run build && node backend/build-netlify.mjs

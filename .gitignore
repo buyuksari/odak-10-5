@@ -68,3 +68,9 @@ crm/.impeccable/review/
 crm/.claude/settings.local.json
 crm/referans-katlar/
 .playwright-mcp/
+
+# Yerel araç dosyaları ve paketler (GitHub dışı)
+crm/.claude/
+crm/skills-lock.json
+crm/.impeccable/
+ODAK_10_5_Uygulama.zip
