@@ -13,7 +13,7 @@ function crmCustomerOf(u,atIso){
  return {
   customerId:id,
   fullName:String(u.name||'ODAK Müşterisi').trim(),
-  phone:crmPhone(u.tel)||'5550101050',
+  phone:crmPhone(u.tel),
   email:String(u.email||'').trim().toLowerCase(),
   channel:'Web',
   status:'active',

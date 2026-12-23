@@ -326,7 +326,10 @@ function rfmOption({ view, rows, selected, metric, finance, dark, narrow, chartR
           color: '#ee5406', lineStyle: { width: 2.5 }, z: 4,
           markLine: {
             silent: true, symbol: 'none', lineStyle: { type: 'dashed', width: 1.25, color: muted },
-            label: { position: 'insideEndTop', formatter: '%80 Eşiği', color: ink, fontSize: 11, fontWeight: 700 },
+            label: {
+              position: 'insideEndTop', formatter: '%80 Eşiği', color: ink, fontSize: 11, fontWeight: 700,
+              backgroundColor: card, padding: [2, 6], borderRadius: 4,
+            },
             data: [{ yAxis: 80 }],
           },
         },
@@ -436,6 +439,8 @@ function RfmTab({ role, onNavigate, animate, onBuildCampaign }) {
     () => rfmOption({ view, rows, selected, metric: chartMetric, finance, dark, narrow, chartRef }),
     [view, rows, selected, chartMetric, finance, dark, narrow],
   );
+  // Pareto'da sütun sırası değişince grafik baştan çizilir; yoksa geçiş animasyonu kümülatif çizgiyi düğümler.
+  const chartKey = view === 'pareto' ? `${view}-${chartMetric}-${option.xAxis.data.join('|')}` : view;
   const current = rows.find((row) => row.name === selected);
   const valueOf = (row) => (chartMetric === 'revenue' ? row.netKurus : row.count);
   const total = rows.reduce((t, row) => t + valueOf(row), 0);
@@ -488,7 +493,7 @@ function RfmTab({ role, onNavigate, animate, onBuildCampaign }) {
             </p>
           )}
           <div className="relative min-w-0">
-            <EChart key={view} instanceRef={chartRef} option={option} height={narrow ? 360 : 440} animate={animate} onChartClick={pick}
+            <EChart key={chartKey} instanceRef={chartRef} option={option} height={narrow ? 360 : 440} animate={animate} onChartClick={pick}
               label={`RFM ${VIEWS.find((v) => v.id === view).label}: ${rfm.segments.map((x) => `${x.name} ${x.count} kişi`).join(', ')}. Seçili: ${selected}.`} />
             {view === 'sunburst' && (
               <SunburstCenter name={selected} narrow={narrow} share={shareText(valueOf(current), total)}

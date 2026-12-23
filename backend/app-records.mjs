@@ -31,7 +31,7 @@ export function cleanRecord(kind, input, now = Date.now()) {
   const email = text(customer?.email, 254).toLowerCase();
   if (!id('ORD', orderId) || !id(kind === 'locker' ? 'LCK' : 'ORD', recordId) || (kind === 'order' && recordId !== orderId) ||
       input.idempotencyKey !== 'APP-' + recordId || !id('CUS', customer?.customerId) || !createdAt || !fullName ||
-      phone.length !== 10 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return null;
+      (phone && phone.length !== 10) || (!phone && !email) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return null;
 
   const items = input.orderItems;
   if (!Array.isArray(items) || !int(items.length, 1, 30)) return null;

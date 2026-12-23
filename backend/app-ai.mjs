@@ -4,8 +4,8 @@ import { createHmac } from 'node:crypto';
 import { environment } from './config.mjs';
 import { sharedRateLimit } from './rate-limit.mjs';
 
-const DEFAULT_MODEL = 'gemini-3.1-flash-lite-preview';
-const FALLBACK_MODELS = [DEFAULT_MODEL, 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODELS = [DEFAULT_MODEL, 'gemini-flash-lite-latest', 'gemini-flash-latest'];
 const AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav', 'audio/mpeg', 'audio/aac'];
 const PER_MINUTE = 12;
 
@@ -197,7 +197,7 @@ function requestFor(path, payload) {
 async function callGemini(env, body, fetcher) {
   // Vercel işlev süresi 30 sn: tüm model denemeleri tek bir süre sınırını paylaşır.
   const deadline = AbortSignal.timeout(25000);
-  for (const model of new Set([env.GEMINI_MODEL || DEFAULT_MODEL, ...FALLBACK_MODELS])) {
+  for (const model of new Set([env.ODAK_GEMINI_MODEL || env.GEMINI_MODEL || DEFAULT_MODEL, ...FALLBACK_MODELS])) {
     try {
       const response = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
